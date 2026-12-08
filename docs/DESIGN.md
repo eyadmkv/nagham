@@ -497,3 +497,85 @@ Sources consulted for the motion and material sections, read on 9 December 2026:
   client-side and returned no readable text to the fetch, so nothing here is quoted from
   them; the sheet and motion behaviour above is specified from the platform's observed
   behaviour and the Liquid Glass guide.
+
+## 15. Palette system
+
+Status: proposed, not decided. Section 1 still describes the two seeded schemes the mockups
+were drawn with. This section replaces them once the direction is chosen.
+
+### 15.1 What the research says
+
+**Material You / HCT** (m3.material.io/blog/science-of-color-design). One source colour yields
+five tonal palettes; a palette fixes hue and chroma and varies only tone; a role table then
+picks a tone per role. Contrast is expressed as a tone difference rather than a ratio: 50
+between a small element and its background, 40 for large ones. The model guarantees contrast
+against a *fixed* surface tone. On a player the surface is the artwork and changes per track,
+so the guarantee does not carry: the app must re-derive a scrim over the cover rather than
+trust the scheme's surface tone.
+
+**WCAG 2.2.** 4.5:1 for text below large scale, 3:1 for large text (18pt, or 14pt bold) and
+3:1 for non-text UI components (1.4.11). Computed values are not rounded, so 4.49:1 fails.
+(w3.org/WAI/WCAG22/Understanding/contrast-minimum.html, .../non-text-contrast.html)
+
+**Telegram.** A theme is `base_theme` plus a single `accent_color` integer plus optional
+`outbox_accent_color`, message colours and wallpaper; the client derives everything else, and
+themes are shareable by slug and deep link. One colour in, a whole theme out, and the theme is
+a portable object. (core.telegram.org/api/themes)
+
+Not yet grounded: how Apple Music, Spotify and YouTube Music expose theming. Do not state it
+until the pages are read.
+
+### 15.2 Presets, with provenance
+
+Text contrast is measured as primary text on the palette's surface.
+
+| preset | source | text contrast |
+| --- | --- | --- |
+| Auto (neutral chrome, accent from the cover) | ours | 15.7:1 |
+| Radix, grayDark + jadeDark | radix-ui.com/colors, @radix-ui/colors 3.0.0 | 16.3:1 |
+| IBM Carbon, gray100 + blue50 | @carbon/colors | 16.5:1 |
+| Nord, nord0-3 + nord8 | nordtheme.com | 10.8:1 |
+| Catppuccin Mocha | catppuccin.com palette.json | 11.3:1 |
+| Solarized Dark | ethanschoonover.com/solarized | 5.6:1 |
+
+Judged: Radix 8.7, Auto 8.6, Carbon 8.1, Catppuccin 7.9, Nord 7.4, Solarized 5.9.
+Radix first because its 12 steps define hover, border, low text and solid rather than leaving
+them to be invented. Solarized is not shipped as a preset: 5.6:1 body text and 4.7:1 secondary
+is below the floor for 11sp Arabic.
+
+### 15.3 Chrome is neutral
+
+No hue in surfaces, dividers, icons or type. The app has no signature colour of its own; a
+palette supplies the accent, the cover supplies the wash on the player, the wallpaper supplies
+the wash on Home. A palette that tints the chrome is a palette, not a theme.
+
+### 15.4 Accent derivation from one colour
+
+The user picks one colour. From it:
+
+1. Hue is taken as given. Chroma is clamped to 0.30-0.58; anything above reads as a toy at
+   large sizes, anything below stops being a colour.
+2. Tone: the accent sits at 78-86 for dark schemes, so white or near-white text on it clears
+   4.5:1. The container sits 40 tones below the accent, and its content 30 tones above it.
+3. The surface stays neutral. Only the accent and its container carry chroma.
+4. Contrast gate: the resulting palette must clear 4.5:1 for 12-14sp text, 3:1 for large
+   display type, and 3:1 for control outlines and the seek bar. A palette that fails is
+   refused with the measured numbers shown, not accepted with a warning.
+
+### 15.5 Covers the accent has to survive
+
+- **Monochrome cover** (grey or black art): the wash is neutral, so the accent is the only
+  colour on screen. It must carry at least 4.5:1 against the surface on its own, and the
+  player's play control switches from accent fill to a neutral fill with an accent glyph.
+- **Pale cover** (this mockup's beige): the wash washes out. The scrim over the cover is
+  raised until the title clears 4.5:1, and the accent is taken from the cover's *most
+  saturated* cluster, not its dominant one, or it comes out beige.
+- **Saturated cover** (a red or blue record sleeve): the wash competes with the accent. The
+  wash drops to 40% and the accent is desaturated toward the cover's hue so the two do not
+  vibrate against each other.
+
+### 15.6 Where it lives
+
+Settings → المظهر → لوحة الألوان, beside the font chooser: a list of presets with provenance
+and a three-swatch preview each, plus a custom entry that opens a hue rail, the derived roles,
+a live preview on the real player card, and the four contrast readouts. Screens 20 and 21.

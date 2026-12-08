@@ -124,3 +124,32 @@ Track, album and artist names come from the user's files and are never rewritten
 | إعادة المسح | "Rescan" |
 | تعذّر تشغيل هذا الملف | "Couldn't play this file", playback error |
 | ٣ مقاطع غير موجودة | "3 tracks not found", m3u import report |
+
+## Digits
+
+The number format is its own setting, not a side effect of the language switch.
+
+CLDR `defaultNumberingSystem`, read from cldr-numbers-full:
+
+| locale | default | native |
+| --- | --- | --- |
+| ar | latn | arab |
+| ar-EG | arab | arab |
+| en | latn | latn |
+
+So CLDR's own default gives plain Arabic Western digits and Egyptian Arabic Arabic-Indic,
+which is the reverse of what the mockups assume. Until the owner decides, the app keeps
+Arabic-Indic for both Arabic locales, and the setting can move either locale to Western.
+
+Strings:
+
+| key | ar | ar-EG | en |
+| --- | --- | --- | --- |
+| settings.digits | الأرقام | الأرقام | Digits |
+| settings.digits.system | حسب اللغة | حسب اللغة | Follow language |
+| settings.digits.arab | ١٢٣ عربية | ١٢٣ عربية | Arabic-Indic ١٢٣ |
+| settings.digits.latn | 123 غربية | 123 غربية | Western 123 |
+| settings.digits.note | يُطبَّق على المدد والتواريخ وأعداد الأغاني | بيظهر في المدد والتواريخ وعدد الأغاني | Applies to durations, dates and counts |
+
+Rules: digits follow the setting everywhere a number is rendered, including durations,
+timestamps, counts, track numbers and dates. Text the user typed is never converted.
