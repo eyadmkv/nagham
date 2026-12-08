@@ -579,3 +579,63 @@ The user picks one colour. From it:
 Settings → المظهر → لوحة الألوان, beside the font chooser: a list of presets with provenance
 and a three-swatch preview each, plus a custom entry that opens a hue rail, the derived roles,
 a live preview on the real player card, and the four contrast readouts. Screens 20 and 21.
+
+## 16. Icons
+
+Non-negotiable, and the first thing to check in review: **no Unicode glyphs, no emoji and no
+text standing in for an icon, anywhere in the app.** No `✓`, no `×`, no `→`, no `•••`, no `♪`,
+no emoji in a label, a toast, a snackbar, a button, a chip, an empty state or a dialog. If the
+interface needs a mark, it is a vector.
+
+### Source
+
+[Lucide](https://lucide.dev) (ISC licence): a 24×24 grid, 2px nominal stroke, round caps and
+joins, no fills. It is chosen because the geometry is honest at small sizes, the licence adds
+nothing to the release obligations, and it has a glyph for everything a player needs without
+borrowing a second set. Anything the app needs that Lucide does not have is drawn on the same
+grid and the same weight, and added to `mockups/icons/`.
+
+The wordmark is not an icon. نغم is set in the app's own type, at the app's own weight; there
+is no invented logo mark.
+
+### Sizes and stroke
+
+Stroke is not scaled linearly with the box. A 2px stroke at 16dp fills the counters of an
+Arabic-adjacent glyph and clogs; a 1.5px stroke at 30dp disappears on a dim screen.
+
+| Use | Box | Stroke | Notes |
+| --- | --- | --- | --- |
+| Inline with 11-12sp text | 14dp | 1.5 | never beside a label without 6dp gap |
+| List trailing, chips, section actions | 16-18dp | 1.6 | |
+| Icon buttons, navigation | 22dp | 1.8 | inside a 40dp target |
+| Transport secondary | 20dp | 1.7 | |
+| Transport skip | 28-30dp | 1.7 | larger box, slightly lighter stroke |
+| Primary play/pause | 26-27dp | 2.3, filled | the only filled glyph in the app |
+
+**Optical alignment.** An icon beside text is aligned to the text's cap height, not to its
+line box: with Cairo at 14sp that means the icon sits 1dp above the vertical centre of the line.
+In a row, icons align to the row's centre, except the trailing duration, which is a text
+baseline and never moves.
+
+### RTL
+
+Mirroring is about meaning, not direction of the artwork.
+
+- **Mirror:** chevrons (all), back and forward arrows, sort arrows, skip-back and skip-forward,
+  list indents, breadcrumb separators, any arrow that means "continue" or "go".
+- **Never mirror:** play, pause, shuffle, repeat, heart, clock, download, cloud, device,
+  search, settings, volume, microphone, cast, ellipsis, grip, plus, check, close, disc, music
+  note. These have no direction, and mirroring them looks broken.
+
+Transport order is mirrored in layout (previous on the right, next on the left in RTL) while
+the glyphs themselves are mirrored as above, so a skip-forward arrow points the same way the
+music moves.
+
+### Rules that go with it
+
+- No icon-only control without a content description; a decorative icon carries none and is
+  marked as such.
+- One meaning per glyph across the app: `list-music` is the queue everywhere, `text-quote` is
+  lyrics everywhere, and neither is reused for something else.
+- A glyph never replaces a word where the word is clearer: the settings rows are text with an
+  icon, not an icon alone.

@@ -91,3 +91,36 @@ This is the part that keeps the build honest against `../mockups/screens/`.
 - When the installer is `com.android.vending`, the manifest check returns null.
 - The manifest is the only network request the app makes, asserted by the same socket test
   used for the crash path, run over a full session.
+
+## No-glyph lint
+
+The icon rule in `DESIGN.md` section 16 is enforced by a build check, not by review.
+
+**What it scans.** Every `res/values*/strings.xml`, every Kotlin and Compose source, and every
+`.json` copy file, for characters that are pictographs, dingbats, arrows, bullets, geometric
+marks or emoji: U+2190–U+2BFF, U+1F000–U+1FAFF, U+2713, U+2714, U+2717, U+00D7, U+2022,
+U+2026, U+25A0–U+25FF, U+266A, U+266B, U+FE0F, and any character whose Unicode category is
+`So`, `Sk` or `Sm` when it appears outside a numeric or mathematical context.
+
+**What it fails on.** A hit anywhere except an explicit allowlist entry. The allowlist is for
+punctuation that is genuinely typography: the interpunct `·` in metadata lines, the Arabic
+comma and question mark, the en dash. Everything else fails with `file:line: U+2713 CHECK MARK
+is a glyph; use an ImageVector`.
+
+**Where it runs.** `./gradlew lintNoGlyphs` as part of `check`, so CI fails before a build is
+produced. A pre-commit hook runs the same task on staged files.
+
+**Second check, same task.** Every clickable `Image`/`Icon` must carry a `contentDescription`
+or an explicit `contentDescription = null` with a comment saying it is decorative. An
+icon-only control with neither fails.
+
+## Icon set audit
+
+Run once when the set is assembled and again whenever a glyph is added:
+
+- Every icon sits on the 24×24 grid with 2dp padding inside its box.
+- Stroke is 1.8 at 24dp for the set, drawn as vectors, no raster.
+- Round caps and joins everywhere; no mixed square/round within one icon.
+- No two icons share a silhouette; at 16dp the set is still distinguishable.
+- No filled glyphs except the primary play/pause.
+- Each icon's name matches its single meaning in the app.
