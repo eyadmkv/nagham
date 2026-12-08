@@ -1,87 +1,82 @@
 <div class="screen pg lyr">
 <style>
+/* Composition follows Apple Music's lyrics view: the sleeve becomes the room, a small header
+   carries the track, the words fill the screen and run under the scrubber, and the scrubber is
+   the only control. What differs for us is direction (right-aligned), the face (Cairo), the
+   digits, and the source badge that a ten-provider lyrics layer owes the user. */
 .lyr{--art2:#7A3B2E}
-/* the wash: the sleeve, out of focus, under two glows derived from it */
 .bg{position:absolute;inset:0;z-index:0;overflow:hidden}
-.bg img{position:absolute;inset:-18%;width:136%;height:136%;object-fit:cover;
-  filter:blur(72px) saturate(1.35) brightness(.55);transform:scale(1.15);opacity:.42}
-.bg::before{content:"";position:absolute;top:-24%;inset-inline:-40%;height:86%;
-  background:radial-gradient(52% 60% at 50% 34%,color-mix(in srgb,var(--art) 62%,transparent) 0%,transparent 72%)}
-.bg::after{content:"";position:absolute;inset-inline:-20%;bottom:-30%;height:70%;
-  background:radial-gradient(48% 58% at 50% 96%,color-mix(in srgb,var(--art2) 46%,transparent) 0%,transparent 76%)}
+.bg img{position:absolute;inset:-24%;width:148%;height:148%;object-fit:cover;
+  filter:blur(58px) saturate(2.9) brightness(.84) contrast(1.16);transform:scale(1.06)}
 .veil{position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(16,15,13,.52) 0%,rgba(16,15,13,.30) 18%,rgba(16,15,13,.34) 62%,rgba(16,15,13,.86) 88%,var(--surface) 100%)}
-.top{position:relative;z-index:2;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;flex:none}
-.top .src{font-size:10.5px;letter-spacing:.05em;color:var(--on-surface-variant);
-  border:1px solid color-mix(in srgb,var(--on-surface) 16%,transparent);border-radius:11px;padding:3px 10px}
-/* the sleeve shrinks into the header, as it does when the player opens */
-.track{position:relative;z-index:2;display:flex;align-items:center;gap:11px;padding:2px 20px 0;flex:none}
-.track img{width:38px;height:38px;border-radius:4px;object-fit:cover;box-shadow:0 6px 16px -8px rgba(0,0,0,.8)}
-.track .a{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.track .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
-.track .eqm{margin-inline-start:auto;display:flex;align-items:flex-end;gap:2px;height:13px;flex:none}
-.track .eqm b{width:2.5px;background:var(--primary);border-radius:1px}
-/* the lyric column: it fills the screen, and the edges dissolve rather than clip */
-.column{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow:hidden;
-  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 84%,transparent 100%);
-  mask-image:linear-gradient(180deg,transparent 0%,#000 13%,#000 84%,transparent 100%)}
-.lines{display:flex;flex-direction:column;padding:26% 22px 0;text-align:center}
-.line{flex:none;font-size:17px;font-weight:600;line-height:1.62;color:var(--on-surface);
-  opacity:.58;margin-bottom:16px;transform-origin:right center}
-.line.far{opacity:.3;font-size:16px;font-weight:500;filter:blur(.5px)}
-.line.now{opacity:1;font-size:23px;font-weight:700;color:var(--primary);line-height:1.5;margin:6px 0 20px;
-  filter:none;text-shadow:0 6px 24px color-mix(in srgb,var(--primary) 34%,transparent)}
-.line .w{opacity:.42;transition:opacity .18s linear}
-.line.now .w.on{opacity:1}
-.line .w.on{opacity:1}
-/* the scrubber is the lyric clock: it sits under the words it moves */
-.scrub{position:relative;z-index:2;flex:none;padding:6px 22px 0}
-.scrub .track2{height:4px;border-radius:2px;background:color-mix(in srgb,var(--on-surface) 16%,transparent);position:relative}
-.scrub .track2 b{position:absolute;right:0;top:0;bottom:0;width:41%;background:var(--primary);border-radius:2px}
-.scrub .track2 i{position:absolute;top:-4px;right:calc(41% - 6px);width:12px;height:12px;border-radius:6px;background:var(--primary);
-  box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.scrub .times{display:flex;justify-content:space-between;font-size:11px;color:var(--on-surface-variant);
-  font-variant-numeric:tabular-nums;margin-top:8px}
-.transport{position:relative;z-index:2;flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 14px 0}
-.transport .pb{width:52px;height:52px;border-radius:26px;background:var(--primary);color:var(--on-primary);
-  display:flex;align-items:center;justify-content:center;flex:none}
-.transport .pb svg{width:21px;height:21px;fill:currentColor;stroke:none}
-.transport .ibtn{width:46px;height:46px}
+  background:
+    radial-gradient(125% 85% at 50% 40%,transparent 34%,rgba(10,9,8,.40) 100%),
+    linear-gradient(180deg,rgba(10,9,8,.60) 0%,rgba(10,9,8,.20) 14%,rgba(10,9,8,.02) 42%,
+      rgba(10,9,8,.20) 78%,rgba(10,9,8,.78) 96%,rgba(10,9,8,.92) 100%)}
+/* header: sleeve, title, artist, and the two glass buttons on the trailing edge */
+.hd{position:relative;z-index:3;display:flex;align-items:center;gap:13px;padding:8px 30px 0;flex:none}
+.hd img{width:60px;height:60px;border-radius:9px;object-fit:cover;flex:none;
+  box-shadow:0 10px 26px -12px rgba(0,0,0,.9)}
+.hd .tx{min-width:0}
+.hd .t{font-size:18px;font-weight:700;line-height:1.2;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .s{font-size:14px;font-weight:500;line-height:1.3;color:rgba(255,255,255,.68);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .acts{margin-inline-start:auto;display:flex;gap:9px;flex:none}
+.hd .acts button{width:33px;height:33px;border-radius:17px;border:0;padding:0;
+  background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}
+.hd .acts svg{width:17px;height:17px}
+/* the words: right-aligned, the active line carrying the weight, the rest receding */
+.col{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 84%,transparent 99%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 7%,#000 84%,transparent 99%)}
+.lines{padding:2px 30px 104px;text-align:start}
+.ln{font-size:26px;font-weight:600;line-height:1.42;color:#fff;opacity:.44;margin-bottom:24px}
+.ln.f2{opacity:.26}
+.ln.f3{opacity:.15;filter:blur(.7px)}
+.ln.now{font-size:34px;font-weight:700;line-height:1.34;opacity:1;margin:10px 0 30px;
+  text-shadow:0 5px 26px rgba(0,0,0,.5)}
+.ln .w{opacity:.46}
+.ln .w.on{opacity:1}
+/* the scrubber floats over the fading words: the only control on the screen */
+.sc{position:absolute;z-index:4;inset-inline:30px;bottom:34px}
+.sc .tr{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.26)}
+.sc .tr b{position:absolute;inset-inline-start:0;top:0;bottom:0;width:41%;
+  border-radius:2px;background:rgba(255,255,255,.94)}
+.sc .tm{display:flex;justify-content:space-between;margin-top:9px;font-size:11.5px;font-weight:500;
+  color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+/* the badge: ten providers feed this screen, so the words say where they came from */
+.sc .src{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-bottom:11px;
+  font-size:11.5px;font-weight:500;color:rgba(255,255,255,.62)}
+.sc .src svg{width:12px;height:12px;opacity:.7}
+.sc .src b{font-weight:600;color:rgba(255,255,255,.78)}
 </style>
 <div class="bg"><img src="../../art/lekhfa.jpg"></div><div class="veil"></div>
 {{STATUS}}
-<div class="top">
-  <button class="ibtn"><svg class="i"><use href="#i-chevron-down"/></svg></button>
-  <div class="src">الكلمات من الوسوم</div>
-  <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+<div class="hd">
+  <img src="../../art/lekhfa.jpg" alt="">
+  <div class="tx"><div class="t">مزيكا وخوف</div><div class="s">لِخفة · مريم صالح</div></div>
+  <div class="acts">
+    <button aria-label="أضف إلى المفضلة"><svg class="i"><use href="#i-heart"/></svg></button>
+    <button aria-label="خيارات أخرى"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+  </div>
 </div>
-<div class="track">
-  <img src="../../art/lekhfa.jpg">
-  <div><div class="a">مزيكا وخوف</div><div class="b">لِخفة · مريم صالح</div></div>
-  <div class="eqm"><b style="height:5px"></b><b style="height:11px"></b><b style="height:7px"></b><b style="height:13px"></b></div>
-</div>
-<div class="column"><div class="lines">
-  <div class="line far">كان في صوت بيقول ارجع</div>
-  <div class="line far">وأنا اللي كنت فاكرني نسيت</div>
-  <div class="line far">والشارع فاضح خطوتي</div>
-  <div class="line">لقيتني واقف في نفس الحتة</div>
-  <div class="line">بستنى حاجة مش جاية</div>
-  <div class="line now">بصّيت لقيتني لسه هنا</div>
-  <div class="line">بتنفّس الصبح اللي فات</div>
-  <div class="line far">والليل بيعدّي بيعدّي</div>
-  <div class="line far">وبيسألني رايح فين</div>
-  <div class="line far">وأنا بعدّي معاه</div>
+<div class="col"><div class="lines">
+  <div class="ln f3">كان في صوت بيقول ارجع</div>
+  <div class="ln f2">وأنا اللي كنت فاكرني نسيت</div>
+  <div class="ln">والشارع فاضح خطوتي</div>
+  <div class="ln">بصّيت لقيتني</div>
+  <div class="ln now"><span class="w on">لسه</span> <span class="w">هنا</span></div>
+  <div class="ln">بتنفّس الصبح اللي فات</div>
+  <div class="ln f2">والليل بيعدّي بيعدّي</div>
+  <div class="ln f3">وبيسألني رايح فين</div>
+  <div class="ln f3">وأنا بعدّي معاه</div>
+  <div class="ln f3">والحكاية مالهاش آخر</div>
 </div></div>
-<div class="scrub">
-  <div class="track2"><b></b><i></i></div>
-  <div class="times"><span dir="ltr">٢:١٢</span><span dir="ltr">٥:٢٦</span></div>
-</div>
-<div class="transport">
-  <button class="ibtn"><svg class="i"><use href="#i-shuffle"/></svg></button>
-  <button class="ibtn"><svg class="i"><use href="#i-skip-back"/></svg></button>
-  <button class="pb"><svg><use href="#i-pause"/></svg></button>
-  <button class="ibtn"><svg class="i"><use href="#i-skip-forward"/></svg></button>
-  <button class="ibtn"><svg class="i"><use href="#i-repeat"/></svg></button>
+<div class="sc">
+  <div class="src"><span>الكلمات من</span><b dir="ltr">LRCLIB</b><svg class="i"><use href="#i-chevron-left"/></svg></div>
+  <div class="tr"><b></b></div>
+  <div class="tm"><span dir="ltr">٢:١٢</span><span dir="ltr">٥:٢٦</span></div>
 </div>
 {{GEST}}
 </div>

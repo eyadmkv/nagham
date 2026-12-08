@@ -139,7 +139,7 @@ committed mockup.
 | about.source | الشيفرة المصدرية | الكود المصدري | Source code |
 | about.credits | التراخيص | التراخيص | Licences |
 | about.credits.row | شكر وتقدير | شكر وتقدير | Credits |
-| about.credits.count | ١١ | ١١ | 11 |
+| about.credits.count | ١٩ | ١٩ | 19 |
 | credits.title | شكر وتقدير | شكر وتقدير | Credits |
 | credits.lead | نغم مبني على عمل أشخاص آخرين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة بجانبه. | نغم مبني على شغل ناس تانيين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة جنبه. | Nagham is built on other people's work. Each item is used under its licence, written beside it. |
 | credits.code | كود | كود | Code |
@@ -148,12 +148,24 @@ committed mockup.
 | credits.metrolist | مرجع عميل يوتيوب ميوزيك | مرجع عميل يوتيوب ميوزيك | Reference for the YouTube Music client |
 | credits.bitchord | مرجع في التصميم وكلمات الأغاني | مرجع في التصميم وكلمات الأغاني | Reference for the design and the lyrics |
 | credits.amilyrics | مرجع حركة الكلمات | مرجع حركة الكلمات | Reference for the lyrics motion |
-| credits.lrcred | مصدر الكلمات عند التفعيل | مصدر الكلمات عند التفعيل | Lyrics source when enabled |
+| credits.lrcred | lrc.red (كان اسمه BiniLyrics) — مفتاح ISRC وغلاف ولون | lrc.red (كان اسمه BiniLyrics) — مفتاح ISRC وغلاف ولون | lrc.red (formerly BiniLyrics) — ISRC key, cover and colour |
+| credits.lrclib | LRCLIB — كلمات متزامنة وبسيطة، بلا مفتاح | LRCLIB — كلمات متزامنة وبسيطة، بلا مفتاح | LRCLIB — synced and plain lyrics, no key |
+| credits.unison | Unison — مزامنة من المجتمع عبر معرّف الفيديو | Unison — مزامنة من المجتمع عبر معرّف الفيديو | Unison — community sync, keyed on the video id |
+| credits.betterlyrics | Better Lyrics — توقيت لكل مقطع (TTML) | Better Lyrics — توقيت لكل مقطع (TTML) | Better Lyrics — per-syllable timing (TTML) |
+| credits.simp | SimpMusic — كلمات عبر معرّف الفيديو | SimpMusic — كلمات عبر معرّف الفيديو | SimpMusic — lyrics keyed on the video id |
+| credits.megalobiz | Megalobiz — LRC متزامن | Megalobiz — LRC متزامن | Megalobiz — synced LRC |
+| credits.lyricsplus | LyricsPlus — مصدر تجريبي، مطفأ افتراضيًا | LyricsPlus — مصدر تجريبي، مطفأ افتراضيًا | LyricsPlus — experimental source, off by default |
+| credits.genius | Genius — روابط الشرح فقط، لا كلمات | Genius — روابط الشرح فقط، لا كلمات | Genius — annotation links only, never lyrics |
+| credits.kugou | KuGou — لا واجهة رسمية، لم يُستخدم | KuGou — لا واجهة رسمية، لم يُستخدم | KuGou — no public API, not used |
 | credits.terms | شروط الخدمة | شروط الخدمة | Terms of service |
+| credits.terms.free | استخدام حر | استخدام حر | Free to use |
+| credits.terms.noncommercial | غير تجاري | غير تجاري | Non-commercial |
+| credits.terms.metaonly | بيانات وصفية | بيانات وصفية | Metadata only |
+| credits.terms.unused | — | — | — |
 
 Notes. `about.made` is the owner's own wording, the same line he uses on Tessera; it is not
 reworded in any locale. Licence names (`GPL-3.0`, `MPL-2.0`, `ISC`, `OFL 1.1`), font family
-names, product names (Metrolist, BitChord, am-lyrics, lrc.red) and links are never translated
+names, product names (Metrolist, BitChord, am-lyrics, LRCLIB, lrc.red, Unison, Better Lyrics, SimpMusic, Megalobiz, LyricsPlus, Genius, KuGou) and links are never translated
 and are always set in an LTR isolate. `about.version.value` is built from the build, not typed.
 
 ### Shared / system
