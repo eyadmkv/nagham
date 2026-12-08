@@ -720,6 +720,11 @@ makes the bar readable at a glance and it is the only colour in the chrome.
 Above the bar, a 124dp gradient from transparent to `surface` sits behind it, so content
 passing under the pill fades instead of colliding with it.
 
+The 84dp is what a screen reserves for the bar. A scrolling list also gets bottom padding
+equal to the whole floating stack, the mini capsule, the gap and the bar, 152dp at the
+default density, so its last row always ends above the stack instead of being sliced by it.
+The 124dp scrim is what fades the rows that pass under; it never stands in for the padding.
+
 ### 18.2 The two states
 
 **Expanded, at rest.** Four destinations, the active one labelled, the mini player floating
@@ -732,6 +737,14 @@ artwork at 6dp, the title at 12.5/600 on one line, the artist at 10.5 in
 
 In the collapsed state the mini player is **not** shown: the capsule is the player. That is
 what makes it read as one floating element rather than a stack.
+
+**Why the collapsed bar carries the active destination, not Home.** Recorded here so it does
+not get "fixed" later: the collapsed bar shows where you are and where you can search, not
+where you start. Standing on Settings it reads الإعدادات and البحث. A bar that says Home
+while you stand on Settings strands you, and the glyph you would tap to get back is the one
+you are already on. A screen that is not one of the four destinations, an album, an artist, a
+playlist or a folder, keeps the destination that led to it, so a playlist opened from
+المكتبة shows المكتبة.
 
 ### 18.3 Thresholds
 
@@ -763,8 +776,11 @@ bar moves first and the labels follow.
 
 ## 19. Translucency
 
-Renders: `../mockups/screens/32-settings-after.png` (on) and `32-settings-after-solid.png`
-(off).
+Renders: `../mockups/screens/nav-translucency.png` (one scrolled screen on and off, side by
+side), with `40-home-collapsed.png` (on) and `40-home-collapsed-solid.png` (off) as the full
+frames. Settings cannot show this: its list is shorter than the screen, so nothing passes
+under the bar and the two states look identical. A translucency comparison has to be rendered
+over content that actually scrolls under the surface, or it proves nothing.
 
 ### 19.1 The setting
 

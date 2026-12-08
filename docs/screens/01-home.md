@@ -173,3 +173,11 @@ per session, in this order:
 
 Never an invented recommendation. If none of the three matches, the card falls back to (3),
 and if the library is empty the card is absent and the screen starts at the list.
+
+## Revision: at rest
+
+- The recents list carries bottom padding equal to the floating stack, 152dp, so the last row
+  ends above the mini player and the pill instead of being cut mid-row. The 124dp scrim fades
+  the rows that pass under the stack; the padding is what stops a row from being sliced.
+- The editorial card is 150dp tall, so the four-row recents list and the stack fit one 780dp
+  screen with no half row at the bottom.
