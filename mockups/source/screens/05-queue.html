@@ -1,0 +1,60 @@
+<div class="screen q">
+<style>
+.q{padding:0}
+.qbg{position:absolute;inset:-40px;z-index:0;overflow:hidden}
+.qbg img{width:100%;height:100%;object-fit:cover;filter:blur(60px) brightness(.7) saturate(1.2);transform:scale(1.3);opacity:.35}
+.qscrim{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(20,19,15,.35),rgba(20,19,15,.75) 45%,var(--surface) 72%)}
+.qbehind{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column}
+.qtop{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none}
+.qtop .src{text-align:center;font-size:11px;letter-spacing:.06em;color:var(--on-surface-variant);font-weight:500}
+.qart{margin:6px auto 0;width:312px;height:312px;border-radius:6px;object-fit:cover;display:block}
+.qdim{position:absolute;inset:0;z-index:3;background:rgba(12,11,9,.42)}
+.sheet{height:496px}
+.qhead{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px;flex:none}
+.qhead .t{font-size:18px;font-weight:700}
+.qhead .c{font-size:12px;color:var(--on-surface-variant);margin-inline-start:8px;font-weight:500}
+.qhead .e{font-size:13px;color:var(--primary);font-weight:600}
+.qlist{flex:1;overflow:hidden}
+.qr{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px 0 14px;position:relative}
+.qr .grip{color:var(--on-surface-variant);display:flex;flex:none;opacity:.6}
+.qr .grip svg{width:15px;height:15px}
+.qr img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
+.qr .tx{flex:1;min-width:0}
+.qr .tx .a{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qr .tx .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.qr .d{font-size:11.5px;color:var(--on-surface-variant);flex:none}
+.qr.now{background:rgba(245,185,117,.10)}
+.qr.now .a{color:var(--primary)}
+.qr.now .b{color:var(--on-surface-variant)}
+.qr::after{content:"";position:absolute;bottom:0;inset-inline:58px 14px;height:1px;background:var(--outline-variant)}
+.qr:last-child::after{display:none}
+.q .gest{position:absolute;bottom:0;inset-inline:0;z-index:6}
+</style>
+<div class="qbg"><img src="../../art/lekhfa.jpg"></div>
+<div class="qscrim"></div>
+<div class="qbehind">
+  {{STATUS}}
+  <div class="qtop">
+    <div class="ibtn"><svg class="i"><use href="#i-chevron-down"/></svg></div>
+    <div class="src">يُشغَّل الآن</div>
+    <div class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></div>
+  </div>
+  <img class="qart" src="../../art/lekhfa.jpg">
+</div>
+<div class="qdim"></div>
+<div class="sheet">
+  <div class="grab"></div>
+  <div class="qhead"><div style="display:flex;align-items:baseline"><div class="t">قائمة الانتظار</div><div class="c">٣ من ٩</div></div><div class="e">تعديل</div></div>
+  <div class="qlist">
+    <div class="qr now"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">يُشغَّل الآن</div></div><div class="eq"><b style="height:5px"></b><b style="height:11px"></b><b style="height:7px"></b><b style="height:12px"></b></div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">الشهوة والسعار</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٤:٢٥</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">تسكر تبكي</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٦:٢٦</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">وشوش الليل</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٣:٥٦</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">ماكنش واكون</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٥:٢٢</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">عايز أوصل</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٣:٥٥</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٣٠</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+    <div class="qr"><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">مريم صالح</div></div><div class="d" dir="ltr">٥:١٩</div><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div></div>
+  </div>
+</div>
+{{GEST}}
+</div>

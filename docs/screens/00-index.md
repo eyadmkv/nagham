@@ -1,0 +1,28 @@
+# Screen documentation
+
+One file per screen, written so the screen can be built from the file without opening the
+mockup. Where a file and a render disagree, the render is right and the file gets fixed.
+
+| Screen | File | Render |
+| --- | --- | --- |
+| Home — استمع | [01-home.md](01-home.md) | `mockups/screens/01-home.png` |
+| Library — المكتبة | [02-library.md](02-library.md) | `mockups/screens/02-library.png` |
+| Album | [03-album.md](03-album.md) | `mockups/screens/03-album.png` |
+| Now Playing | [04-now-playing.md](04-now-playing.md) | `mockups/screens/04-now-playing.png` |
+| Queue — قائمة الانتظار | [05-queue.md](05-queue.md) | `mockups/screens/05-queue.png` |
+| Folders — المجلدات | [06-folders.md](06-folders.md) | `mockups/screens/06-folders.png` |
+| Search — البحث | [07-search.md](07-search.md) | `mockups/screens/07-search.png` |
+
+Each file follows the same shape: layout with measurements, components and their M3 roles,
+every state, interactions with thresholds, RTL and numerals, motion, the strings it uses, and
+an acceptance list.
+
+The system the files refer to is in [`../DESIGN.md`](../DESIGN.md): colour roles, type scale,
+shape, spacing, translucency, and the motion and gesture specs. Screens do not restate it;
+they say which parts of it they use.
+
+Renders exist in two palettes: the warm default (`01-home.png`) and the cool wallpaper
+scheme (`01-home-b.png`). Every screen has both, which is how the dynamic-colour rule is
+checked: anything that does not re-theme is a bug.
+
+A contact sheet of all seven in the warm scheme is at `mockups/screens/00-overview.png`.

@@ -1,0 +1,146 @@
+# PRD.md — Nagham
+
+Product requirements for v1 of نغم / Nagham, a local music player for Android.
+
+## 1. Who it is for
+
+Someone with a large library of audio files already on their phone: albums ripped or
+downloaded over years, Egyptian and Arabic music first, plus whatever else they keep. They
+listen in the car, on walks, at night, and through headphones at a desk. They are not
+looking for new music inside a player; they are looking for *their* music, fast.
+
+The primary user is Eyad (Cairo, Android, Arabic). The design decisions in this document
+are his: local only, Material You, Arabic-first, mockups before code.
+
+## 2. The problem
+
+Android's built-in players and the big streaming apps all assume a network and an account.
+They bury local files under a "library" that mostly advertises their catalogue, they want a
+login, and their Arabic support is a translated afterthought: LTR transport, Latin digits,
+and a layout that was designed for English then mirrored by a framework.
+
+Meanwhile the phone already holds the music. What is missing is a player that treats those
+files as the whole product: fast to open, quick to search, honest about what is on the
+device, and laid out natively for Arabic.
+
+## 3. Goals
+
+1. Open the app and be one tap from playing something from the device library.
+2. Find a track by name, artist, album or folder in under five seconds.
+3. Look like it belongs to the phone (Material You) and to Arabic (Cairo, RTL, Arabic-Indic
+   numerals) rather than like a template.
+4. Never require a network, an account, or a permission beyond reading audio.
+5. Match the approved mockups 1:1 in the build.
+
+## 4. In v1
+
+- Library from MediaStore: tracks, albums, artists, folders, with a manual rescan.
+- Playback with a persistent mini player and a full Now Playing screen.
+- Queue: view, reorder, remove, jump to a track.
+- Playlists: create, rename, add/remove tracks, reorder.
+- Search across tracks, albums, artists and folders.
+- Resume where you left off, plus play counts and recently played.
+- `.m3u` / `.m3u8` import and export.
+- Dynamic colour from the wallpaper (Android 12+), with the committed warm scheme as the
+  fallback below 12.
+- Arabic RTL interface, Arabic-Indic numerals.
+- Settings: scan folders, rescan, sort order, resume behaviour, about.
+
+## 5. Explicitly not in v1
+
+- No streaming, no online catalogue, no recommendations, no radio.
+- No accounts, sign-in, sync, cloud backup or sharing between devices.
+- No network permission at all, so no analytics, no crash reporting upload, no ads.
+- No podcasts, audiobooks, video or lyrics fetching.
+- No equaliser, DSP, crossfade or gapless tuning beyond what Media3 gives for free.
+- No Android Auto, Wear OS, widgets, or home-screen shortcuts (v1.1 candidates).
+- No light theme in v1 (dark is the designed theme; light is a later pass).
+- No iOS or desktop app.
+
+## 6. Feature set, screen by screen
+
+### Home — استمع
+Greeting-free, wordmark + page title. A continue card for the last track ("تابع من حيث
+توقفت") with remaining time. Horizontally scrolling shelves: recently played, most played
+this month, recently added. A compact list of the most played tracks. Persistent mini
+player. Purpose: resume in one tap, or start something familiar.
+
+### Library — المكتبة
+Medium title with library totals (tracks · albums · size). Filter chips: all, songs,
+albums, artists, folders, recently added. Content switches between a 3-up album grid, an
+artist list, a folder list and a track list. Sorted by the user's chosen order.
+
+### Album
+Large centred artwork, album title, artist, year · track count · total duration, a play
+button, and the track list with numbers, durations and the playing track marked. Track
+actions: play, add to queue, add to playlist.
+
+### Now Playing
+Full-bleed artwork backdrop, 312dp artwork, title/artist/album, seek bar with elapsed
+(right) and remaining (left), transport (shuffle, previous, play/pause FAB, next, repeat),
+and a footer row (lyrics, queue, output). The player is reachable by dragging the mini
+player up and dismissable by dragging it down.
+
+### Queue
+The current track's artwork dimmed behind a bottom sheet listing the queue in order, the
+playing row tinted and marked "يُشغَّل الآن", a counter ("٣ من ٩"), an edit mode for
+reordering and removal, and tap-to-jump.
+
+### Folders — المجلدات
+The real local-player screen: internal storage → folders with track counts, a rescan row
+showing the last scan time and library size, and an explicit "إعادة مسح المكتبة" action.
+This is where the user sees what the app actually found.
+
+### Search — البحث
+A pill search field with cancel, filter chips (songs, albums, artists, recordings), and
+grouped results with a result count. Matches Arabic with diacritic-insensitivity and
+normalised alef/ya forms.
+
+## 7. Local-file behaviour
+
+- MediaStore is the source of truth. The app never copies, moves, renames or deletes a
+  user's audio file. Ever.
+- Scan filter: `IS_MUSIC` or a long-form audio MIME over 30 seconds, so ringtones, alarms
+  and voice notes stay out.
+- Permission: `READ_MEDIA_AUDIO` (API 33+), `READ_EXTERNAL_STORAGE` below. If the user
+  grants only a folder subset, that subset is the library.
+- New files appear through a `ContentObserver` re-query, not a background filesystem walk.
+- Files that disappear are marked unavailable rather than deleted from playlists, so a
+  playlist survives a storage unmount or a card swap.
+- Playlists travel as `.m3u8` through the system file picker, in both directions.
+
+## 8. Language and RTL stance
+
+- **v1 ships Arabic only.** Interface copy is Modern Standard Arabic with Egyptian
+  phrasing where it reads more naturally; track metadata stays as the user's files have it.
+- **RTL is the native layout**, not a mirrored one. The transport mirrors (previous on the
+  right, next on the left), the progress bar fills from the right, elapsed time sits on the
+  right and remaining on the left, and they always sum to the track length.
+- Numerals are Arabic-Indic (٠–٩), tabular in every time and count.
+- All strings live in `strings.xml` from the first commit; no user-facing string is
+  hardcoded in a composable. Adding English (and a third language) later is then a
+  translation pass, not a refactor. This is the stance to confirm: Nagham's three-language
+  question is open, and v1 does not ship English.
+- Latin content inside Arabic lines (file extensions, non-Arabic artist names) is wrapped
+  in a bidi isolate so it never reorders the line.
+
+## 9. Success criteria
+
+- Cold start to a usable library under 1.5s on a mid-range device with 2,000 tracks; a full
+  rescan of that library under 3s.
+- Search results appear within one frame of the last keystroke on the same library.
+- The mini player to Now Playing transition runs at 60fps and is interruptible at any
+  point.
+- Zero network permission in the merged manifest.
+- Every one of the seven screens matches its mockup within 2dp in the screenshot suite.
+- No crash, no ANR, and no empty state that leaves the user without a next action.
+
+## 10. Constraints
+
+- **Offline only.** No network permission, so nothing can leak or phone home.
+- **No login.** No identity in the app beyond what Android already knows.
+- **No streaming.** There is no catalogue and no server; the library is the device.
+- **Mockups first.** No implementation until the look is approved; the build then follows
+  the mockups rather than re-deciding them.
+- **One hand.** The project has no designer, artist or backend: art is the user's own
+  files, icons are an open set, and everything ships from one person's machine.

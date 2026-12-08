@@ -1,0 +1,65 @@
+<div class="screen fold">
+<style>
+.fold .appbar.medium{height:100px;padding-bottom:8px}
+.fold .appbar .tblock{padding:0 12px}
+.crumb{display:flex;align-items:center;gap:6px;margin:12px 16px 0;font-size:11.5px;color:var(--on-surface-variant);flex:none}
+.crumb .sep{opacity:.6}
+.flist{margin-top:12px;flex:none}
+.frow{display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;position:relative}
+.frow .ic{width:40px;height:40px;border-radius:12px;background:var(--sc-high);display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex:none}
+.frow .ic svg{width:19px;height:19px}
+.frow .ic.pri{background:var(--primary-container);color:var(--on-primary-container)}
+.frow .tx{flex:1;min-width:0}
+.frow .tx .a{font-size:14px;font-weight:600}
+.frow .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px}
+.frow .ch{color:var(--on-surface-variant);display:flex;flex:none}
+.frow .ch svg{width:18px;height:18px}
+.frow::after{content:"";position:absolute;bottom:0;inset-inline:70px 16px;height:1px;background:var(--outline-variant)}
+.frow:last-child::after{display:none}
+.scan{margin:12px 16px 0;padding:10px 14px;border-radius:12px;background:var(--sc-high);display:flex;align-items:center;gap:12px;flex:none}
+.scan .ic{width:36px;height:36px;border-radius:10px;background:var(--secondary-container);color:var(--on-secondary-container);display:flex;align-items:center;justify-content:center;flex:none}
+.scan .ic svg{width:18px;height:18px}
+.scan .t{font-size:13px;font-weight:600}
+.scan .s{font-size:10.5px;color:var(--on-surface-variant);margin-top:1px}
+.mini{flex:none;margin:0 8px 8px;height:56px;border-radius:14px;background:var(--sc-high);;display:flex;align-items:center;gap:10px;padding:0 8px;position:relative;overflow:hidden}
+.mini .bar{position:absolute;top:0;inset-inline:0;height:2px;background:var(--outline-variant)}
+.mini .bar b{display:block;height:100%;background:var(--primary)}
+.mini img{width:40px;height:40px;border-radius:6px;object-fit:cover}
+.mini .txt{flex:1;min-width:0}
+.mini .txt div:first-child{font-size:13px;font-weight:600}
+.mini .txt div:last-child{font-size:11px;color:var(--on-surface-variant)}
+.mini button{background:none;border:0;color:var(--on-surface);padding:6px;display:flex}
+</style>
+{{STATUS}}
+<div class="appbar medium">
+  <div class="tblock"><div class="t">المجلدات</div></div>
+  <div class="acts">
+    <button class="ibtn"><svg class="i"><use href="#i-sliders-horizontal"/></svg></button>
+    <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+  </div>
+</div>
+<div class="crumb"><span>التخزين الداخلي</span><span class="sep">/</span><span style="color:var(--on-surface)">الموسيقى</span></div>
+<div class="flist">
+  <div class="frow"><div class="ic pri"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Albums</div><div class="b">٦ مجلدات</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Download</div><div class="b">١٢٨ أغنية</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">WhatsApp Audio</div><div class="b">٤١ أغنية</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Telegram</div><div class="b">٢٦ أغنية</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Podcasts</div><div class="b">١٨ حلقة</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Voice notes</div><div class="b">٩ تسجيلات</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="frow"><div class="ic"><svg class="i"><use href="#i-folder-open"/></svg></div><div class="tx"><div class="a">Music</div><div class="b">٦٤ أغنية</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+</div>
+<div class="scan">
+  <div class="ic"><svg class="i"><use href="#i-arrow-up-down"/></svg></div>
+  <div><div class="t">إعادة مسح المكتبة</div><div class="s">آخر مسح ١١:٠٤ مساءً · ٢٫٤ جيجابايت</div></div>
+</div>
+<div style="flex:1"></div>
+<div class="mini">
+  <div class="bar"><b style="width:38%"></b></div>
+  <img src="../../art/lekhfa.jpg">
+  <div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+  <button><svg class="i"><use href="#i-pause"/></svg></button>
+  <button><svg class="i"><use href="#i-skip-forward"/></svg></button>
+</div>
+{{NAV library}}
+{{GEST}}
+</div>

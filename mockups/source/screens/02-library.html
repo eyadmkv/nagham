@@ -1,0 +1,78 @@
+<div class="screen lib">
+<style>
+.lib .appbar.medium{height:100px;padding-bottom:8px}
+.lib .appbar .tblock{padding:0 12px}
+.lib .chips{margin-top:4px;gap:6px;padding:0 16px}
+.lib .chip{height:30px;padding:0 10px;font-size:12px}
+.shelf{margin-top:16px;flex:none}
+.scroller{display:flex;gap:12px;padding:0 16px;overflow:hidden}
+.acard{width:100px;flex:none}
+.acard img{width:100px;height:100px;border-radius:6px;object-fit:cover;display:block}
+.acard .n{font-size:12.5px;font-weight:600;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acard .a{font-size:10.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin-bottom:8px}
+.shead .l{font-size:16px;font-weight:700}
+.shead .r{font-size:12px;color:var(--on-surface-variant)}
+.listhead{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin:14px 0 2px;flex:none}
+.listhead .l{font-size:16px;font-weight:700}
+.listhead .r{font-size:12px;color:var(--on-surface-variant)}
+.lib .li{height:58px}
+.li.playing .tx .a{color:var(--primary)}
+.li .eqart{width:48px;height:48px;border-radius:6px;position:relative;flex:none;overflow:hidden}
+.li .eqart img{width:100%;height:100%;object-fit:cover}
+.li .eqart .ov{position:absolute;inset:0;background:rgba(20,19,15,.6);display:flex;align-items:center;justify-content:center}
+.mini{flex:none;margin:0 8px 8px;height:56px;border-radius:14px;background:var(--sc-high);;
+  display:flex;align-items:center;gap:10px;padding:0 8px;position:relative;overflow:hidden}
+.mini .bar{position:absolute;top:0;inset-inline:0;height:2px;background:var(--outline-variant)}
+.mini .bar b{display:block;height:100%;background:var(--primary)}
+.mini img{width:40px;height:40px;border-radius:6px;object-fit:cover}
+.mini .txt{flex:1;min-width:0}
+.mini .txt div:first-child{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .txt div:last-child{font-size:11px;color:var(--on-surface-variant)}
+.mini button{background:none;border:0;color:var(--on-surface);padding:6px;display:flex}
+</style>
+{{STATUS}}
+<div class="appbar medium">
+  <div class="tblock"><div class="t">المكتبة</div></div>
+  <div class="acts">
+    <button class="ibtn"><svg class="i"><use href="#i-arrow-up-down"/></svg></button>
+    <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+  </div>
+</div>
+<div class="chips">
+  <div class="chip sel">الأغاني</div>
+  <div class="chip">الألبومات</div>
+  <div class="chip">الفنانون</div>
+  <div class="chip">المجلدات</div>
+</div>
+<div class="shelf">
+  <div class="shead"><div class="l">أُضيف حديثًا</div><div class="r">الكل</div></div>
+  <div class="scroller">
+    <div class="acard"><img src="../../art/lekhfa.jpg"><div class="n">لِخفة</div><div class="a">مريم صالح</div></div>
+    <div class="acard"><img src="../../art/roma.jpg"><div class="n">رومَا</div><div class="a">كايروكي</div></div>
+    <div class="acard"><img src="../../art/syrr.jpg"><div class="n">سِر</div><div class="a">مريم صالح</div></div>
+    <div class="acard"><img src="../../art/sahran.jpg"><div class="n">سهران</div><div class="a">عمرو دياب</div></div>
+  </div>
+</div>
+<div class="listhead"><div class="l">كل الأغاني</div><div class="r">٢٤٧</div></div>
+<div style="flex:none">
+  <div class="li playing">
+    <div class="eqart"><img src="../../art/lekhfa.jpg"><div class="ov"><div class="eq"><b style="height:5px"></b><b style="height:11px"></b><b style="height:7px"></b><b style="height:13px"></b></div></div></div>
+    <div class="tx"><div class="a">مزيكا وخوف</div><div class="b">مريم صالح، موريس لوقا وتامر أبو غزالة</div></div>
+    <div class="d" dir="ltr">٥:٢٦</div>
+  </div>
+  <div class="li"><img class="art" src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٣٠</div></div>
+  <div class="li"><img class="art" src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">مريم صالح</div></div><div class="d" dir="ltr">٥:١٩</div></div>
+  <div class="li"><img class="art" src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب</div></div><div class="d" dir="ltr">٤:٤٧</div></div>
+</div>
+<div style="flex:1"></div>
+<div class="mini">
+  <div class="bar"><b style="width:38%"></b></div>
+  <img src="../../art/lekhfa.jpg">
+  <div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+  <button><svg class="i"><use href="#i-pause"/></svg></button>
+  <button><svg class="i"><use href="#i-skip-forward"/></svg></button>
+</div>
+{{NAV library}}
+{{GEST}}
+</div>

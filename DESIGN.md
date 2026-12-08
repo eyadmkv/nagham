@@ -1,0 +1,499 @@
+# DESIGN.md — the Nagham system
+
+The design system for Nagham. Everything in `mockups/screens/` is built from the values on
+this page, and the Compose build must use these same values. If a screen and this document
+disagree, the screen is right and this document gets fixed.
+
+Contents
+1. How colour works
+2. Colour roles, both schemes
+3. Colour usage rules
+4. Type
+5. Shape
+6. Spacing and layout
+7. Depth: tonal surfaces, hairlines, scrims
+8. Components
+9. Motion
+10. Iconography
+11. Artwork treatment
+12. Fixed vs dynamic
+13. Implementation mapping
+
+---
+
+## 1. How colour works
+
+Nagham uses **Material You dynamic colour**: the palette is generated from the user's
+wallpaper. On Android 12 and later, `dynamicDarkColorScheme(context)` supplies it. The app
+consumes only M3 role names (`primary`, `surfaceContainerHigh`, …), never literal colours,
+so a new wallpaper re-themes every screen with no code change.
+
+Below Android 12, the app falls back to the committed scheme built from seed `#C98A3C`
+(scheme A), generated the same way. The two committed schemes exist so the mockups can show
+the range:
+
+| | Scheme A (default) | Scheme B (alternate) |
+| --- | --- | --- |
+| Seed (wallpaper source colour) | `#C98A3C` warm ochre | `#3D6FE0` cool blue |
+| Renders | `NN-*.png` | `NN-*-b.png` |
+| Character | warm, sand and amber, paper-like surfaces | cool, steel and blue, night-sky surfaces |
+
+Generation, as implemented in `mockups/source/scheme.py`: the seed is converted to OKLab,
+hue and chroma are kept, and a tonal palette is produced at the M3 tone targets
+(0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100). Roles are assigned by the standard
+Material 3 dark mapping (primary = P80, on-primary = P20, primary-container = P30,
+on-primary-container = P90, and so on), with neutral tones for surfaces and neutral-variant
+tones for outlines. Dark theme is the only theme designed so far.
+
+## 2. Colour roles, both schemes
+
+Values are the exact tokens in `mockups/source/base.css` (`:root` for scheme A, the
+`.screen.scheme-b` override for scheme B) and the exact values the renders use.
+
+### Scheme A — warm (default, seed `#C98A3C`)
+
+| Role | Value |
+| --- | --- |
+| primary | `#F5B975` |
+| on-primary | `#462900` |
+| primary-container | `#643D01` |
+| on-primary-container | `#FFDCB7` |
+| secondary | `#DEC1A1` |
+| on-secondary | `#422B0E` |
+| secondary-container | `#5A4125` |
+| on-secondary-container | `#FBDDBC` |
+| tertiary | `#B5D294` |
+| on-tertiary | `#233800` |
+| tertiary-container | `#385014` |
+| on-tertiary-container | `#D0EFAF` |
+| surface | `#151311` |
+| surface-dim | `#151311` |
+| surface-bright | `#3B3936` |
+| surface-container-lowest | `#100E0C` |
+| surface-container-low | `#1D1B19` |
+| surface-container | `#211F1D` |
+| surface-container-high | `#2C2927` |
+| surface-container-highest | `#373431` |
+| on-surface | `#E4E2E0` |
+| on-surface-variant | `#CDC5BD` |
+| outline | `#978F88` |
+| outline-variant | `#4C463F` |
+
+### Scheme B — cool (alternate, seed `#3D6FE0`)
+
+| Role | Value |
+| --- | --- |
+| primary | `#AAC7FF` |
+| on-primary | `#04247A` |
+| primary-container | `#1A3E96` |
+| on-primary-container | `#D5E3FE` |
+| secondary | `#ACC7FB` |
+| on-secondary | `#1B2E58` |
+| secondary-container | `#304572` |
+| on-secondary-container | `#D5E3FF` |
+| tertiary | `#E4B3E8` |
+| on-tertiary | `#461D4A` |
+| tertiary-container | `#5E3462` |
+| on-tertiary-container | `#FBD3FF` |
+| surface | `#121316` |
+| surface-dim | `#121316` |
+| surface-bright | `#38393C` |
+| surface-container-lowest | `#0D0E10` |
+| surface-container-low | `#1A1C1E` |
+| surface-container | `#1E2022` |
+| surface-container-high | `#282A2D` |
+| surface-container-highest | `#333538` |
+| on-surface | `#E1E2E5` |
+| on-surface-variant | `#C2C7D0` |
+| outline | `#8C919A` |
+| outline-variant | `#43474F` |
+
+Only these roles are used. No colour is invented anywhere in the app: everything else is
+`on-surface`, `on-surface-variant`, or one of the surface containers.
+
+## 3. Colour usage rules
+
+The discipline that keeps Nagham from looking like a stock Material demo: **primary means
+state, and almost nothing else.**
+
+| Role | Where it is allowed |
+| --- | --- |
+| primary | the playing track's title, the filled part of a slider, the play/pause glyph in the mini player, an active toggle (shuffle/repeat on), the "Edit" action, the position of the playhead |
+| primary-container | the 64dp play FAB on Now Playing and the 48dp play button on the continue card |
+| on-primary-container | the glyph inside those two buttons |
+| secondary-container | the navigation-bar indicator pill, the selected chip, the rescan icon tile in Folders |
+| on-secondary-container | icon and label inside those |
+| surface-container-high | cards (continue card, album cards' backdrop if any, scan row, mini player, search field) |
+| surface-container-low | the queue bottom sheet |
+| on-surface | primary text, icons at rest, the play/pause glyph in the transport |
+| on-surface-variant | secondary text, metadata, inactive icons, durations, dividers' text neighbours |
+| outline-variant | 1dp dividers, slider track, sheet grab handle, chip borders |
+| outline | only when a divider needs to survive on top of artwork |
+
+Explicitly **not** allowed: a coloured app bar, a coloured card, coloured body text,
+gradient buttons, coloured icons in the nav bar when inactive, or more than one accent on a
+screen at a time.
+
+Tints used as overlays:
+
+- Playing row in the queue: `primary` at 10% (`rgba(245,185,117,.10)` in scheme A; in the
+  build use `primary.copy(alpha = 0.10f)` so it follows the wallpaper).
+- Blurred artwork backdrop: artwork blurred 60px, saturation ×1.2, brightness ×0.7, at 30%
+  opacity on Now Playing and 35% behind the queue sheet, then covered by a vertical scrim
+  from the surface colour at 30% → 62% → 92% → opaque surface at the bottom.
+- Sheet backdrop: the screen behind the queue sheet is dimmed with `#0C0B09` at 42%.
+
+## 4. Type
+
+**Cairo**, variable, weights 400 / 500 / 600 / 700. Cairo is used for every string,
+Latin included; Inter is present in the mockup assets only for the small tabular times
+where Cairo's figures looked loose, and the build should use Cairo with tabular figures
+(`FontFeatureSetting "tnum"`) instead of a second family.
+
+| Token | Size | Line height | Weight | Tracking | Used for |
+| --- | --- | --- | --- | --- | --- |
+| display | 36 | 1.22 | 700 | −0.01em | the wordmark and the largest library numbers |
+| headline-l | 28 | 1.29 | 700 | −0.005em | medium top app bar title |
+| headline-s | 24 | 1.33 | 700 | 0 | Now Playing track title |
+| title-l | 22 | 1.27 | 600 | 0 | small top app bar title, section heads |
+| title-m | 16 | 1.5 | 600 | 0 | list primary text in dialogs, card titles |
+| title-s | 14 | 1.43 | 600 | 0 | dense list titles |
+| body-l | 16 | 1.5 | 400 | 0 | long-form text (about, lyrics) |
+| body-m | 14 | 1.43 | 400 | 0 | default body |
+| body-s | 12 | 1.33 | 400 | 0 | metadata lines, durations |
+| label-l | 14 | 1.43 | 500 | 0 | buttons, chips |
+| label-m | 12 | 1.33 | 500 | 0 | navigation labels, timestamps |
+| label-s | 11 | 1.45 | 500 | 0 | the smallest metadata, "يُشغَّل الآن" |
+
+Screen-specific sizes that deviate from the scale, and why:
+
+- List item titles: 15/600 (between title-s and title-m) because 14 is too light against
+  48dp artwork and 16 wraps in a 360dp column.
+- Now Playing artist: 13, album line: 11 at 80% opacity, so the hierarchy under a 24pt
+  title stays legible without competing.
+- Queue rows: title 13.5/600, artist 11, duration 11.5.
+- Seek times: 11.5, tabular, `on-surface-variant`.
+
+Rules:
+
+- Numerals are **Arabic-Indic** everywhere (٠١٢٣٤٥٦٧٨٩), tabular in every time, count and
+  duration so digits do not jitter as the clock runs.
+- Never set `letter-spacing` on Arabic body text; the negative tracking on display and
+  headline sizes is at most −1% and exists to tighten the large lines only.
+- Text is never smaller than 11sp. Text never sits on artwork without a scrim.
+- Truncation: single line with an ellipsis for titles, artists and album names. Never
+  shrink type to fit; never wrap a list title to two lines.
+
+## 5. Shape
+
+| Element | Radius |
+| --- | --- |
+| artwork (all sizes: 36, 40, 48, 84, 100–116, 168, 312dp) | **6dp** |
+| cards, tonal containers, icon tiles, scan row | 12dp |
+| chips | 8dp |
+| icon buttons (40dp) | 20dp (circle) |
+| filled / tonal buttons (40dp high) | 20dp (pill) |
+| search field (52dp high) | 26dp (pill) |
+| mini player (56dp high) | 14dp |
+| navigation indicator pill (58×30) | 15dp |
+| play FAB (64dp) | 32dp (circle) |
+| queue bottom sheet | 28dp top corners only |
+| slider track, handle | 2dp |
+
+The artwork radius is the signature: **6dp**, smaller than M3's default 12dp, so covers read
+as printed sleeves. Do not let a Material default of 12dp land on artwork.
+
+## 6. Spacing and layout
+
+- Frame: 360×780dp (rendered 1080×2340 at 3×).
+- Vertical chrome: status bar 26dp, gesture bar 22dp (104×4dp pill at 55% white), navigation
+  bar 76dp, mini player 56dp with 8dp side margins and 8dp below.
+- Page margin: **16dp**. Content edge to content edge.
+- Section rhythm: 24dp between sections; 12–14dp between a section head and its content.
+- List items: 60dp high, 48dp artwork, 12dp gap to text, divider inset to start at 76dp
+  from the leading edge (past the artwork) and 16dp from the trailing edge.
+- Album track rows: 52dp high, no artwork, divider inset 42dp.
+- Queue rows: 52dp, 36dp artwork, 10dp gap, drag handle on the leading edge, divider inset
+  58dp.
+- Album grid: 3 across on Library and Search (100–104dp art, 12dp gutter), 2.6 visible on
+  Home's shelf (116dp art) to signal horizontal scrolling.
+- Touch targets are at least 48dp even where the icon is 22dp (icon buttons are 40dp with
+  an expanded hit area).
+
+## 7. Depth
+
+No drop shadows anywhere. Depth comes from three things only:
+
+1. **Tonal ladder.** `surface` → `surface-container-low` → `container` → `high` →
+   `highest`. Cards sit one step above the surface they are on; sheets sit below it.
+2. **Hairlines.** 1dp `outline-variant` dividers between rows, and a 1dp inset ring of
+   `#E6E2D8` at 10% opacity around large artwork (≥168dp) so a dark cover does not bleed
+   into a dark surface.
+3. **Scrims.** Blurred artwork + vertical scrim for the player and queue; a 42% dim behind
+   the queue sheet.
+4. **Translucency.** Chrome that floats over content is frosted, so the content keeps
+   moving underneath it instead of being cut off by an opaque bar (see 9.5).
+
+### Translucent chrome
+
+Two surfaces in the app are frosted rather than opaque, and two become frosted while
+content is scrolled beneath them:
+
+| Surface | Fill | Blur | Hairline |
+| --- | --- | --- | --- |
+| Queue bottom sheet | `surface-container-low` at 86% | 34dp, saturation ×1.7 | none (its top radius separates it) |
+| Mini player (when floating over a scrolled list) | `surface-container-high` at 76% | 26dp, saturation ×1.7 | 1dp `outline-variant` at 55% |
+| Top app bar (Home, Library) once content is beneath it | `surface` at 82% | 20dp | 1dp `outline-variant`, fading in with scroll |
+| Now Playing top row | none: glyphs sit directly on the blurred artwork backdrop, no container | — | — |
+
+Frost is never used on cards, list rows, chips or buttons. On Android the implementation is
+`Modifier.blur()` on a backdrop layer (or `RenderEffect` on API 31+), with a flat
+`surface` fill at 92% on older versions where blur is unavailable. With reduce-transparency
+or reduce-motion on, frosted surfaces become opaque.
+
+## 8. Components
+
+**Navigation bar** — 76dp, `surface-container` background, four items: استمع (headphones),
+المكتبة, البحث, الإعدادات. Icon 22dp over an 11dp label, 3dp gap. The active item gets a
+58×30dp `secondary-container` pill behind a 22dp icon and `on-surface` label colour;
+inactive items are `on-surface-variant`.
+
+**Top app bar** — small (64dp) with a 22/600 title and up to three 40dp icon buttons;
+medium (112dp, bottom-aligned, 12dp bottom padding) with a 28/700 title, used on Home and
+Library where the title is the page's identity.
+
+**Icon button** — 40dp circle, 22dp glyph, `on-surface-variant`; `on-surface` when it is the
+active state of a toggle.
+
+**Chip** — 32dp high, 8dp radius, 1px `outline-variant` border, 13/500 label,
+`on-surface-variant`. Selected: `secondary-container` fill, no border, `on-secondary-container`
+label at 600, optional 16dp leading glyph.
+
+**List item** — 60dp, 48dp artwork at 6dp radius, title 15/600, subtitle 12 in
+`on-surface-variant`, trailing duration 12 tabular in `on-surface-variant`, hairline divider.
+
+**Album card** — square artwork at 6dp radius, then title 14/600 and artist 12 in
+`on-surface-variant`, 8dp below the art, 2dp between the two lines. No card background; the
+art is the card.
+
+**Continue card (Home)** — 84dp artwork, `surface-container-high` at 12dp radius, title
+14/600 ("تابع من حيث توقفت" label above the card), track name + "من {album}" + remaining
+time, and a 48dp `primary-container` circular play button at the trailing edge. Padding
+12dp, gap 12dp.
+
+**Mini player** — 56dp high, 8dp margins, 14dp radius, `surface-container-high`. 40dp
+artwork at 6dp, title 13/600 and artist 11, then a 40dp play/pause icon button in `primary`
+and a 40dp next button in `on-surface`. A 2dp `primary` progress line runs along the bottom
+edge of the container, inset to the radius.
+
+**Play FAB (Now Playing)** — 64dp circle, `primary-container`, 26dp glyph at 2.2 stroke.
+The only large filled surface on the screen.
+
+**Slider** — 4dp track in `outline-variant`, 4dp active segment in `primary` growing from
+the **start edge (the right, in RTL)**, and a 4×20dp `primary` handle with 2dp radius. The
+touch target is 48dp high.
+
+**Bottom sheet (Queue)** — 496dp tall, `surface-container-low`, 28dp top corners, 32×4dp
+grab handle in `outline-variant` at 10dp from the top. Header row: title 18/700, counter
+12/500 in `on-surface-variant`, "تعديل" action 13/600 in `primary`.
+
+**Search field** — 52dp high, 26dp radius, `surface-container-high`, 20dp search glyph,
+text 15, placeholder in `on-surface-variant`, and a trailing clear button when the field has
+content. "إلغاء" sits outside the field in `primary` at 14/600.
+
+**Empty state** — centred, 24dp glyph in `on-surface-variant`, a title at 16/600, one line
+of body at 13 in `on-surface-variant`, and at most one filled button. Never an illustration.
+
+## 9. Motion, gestures and feel
+
+Nagham moves like a current iOS app, expressed in Material terms: springs instead of linear
+easing, transitions the finger can grab and reverse, chrome that lets content pass
+underneath, and haptics at the moments that confirm an action. The mockups are stills, so
+this section is the spec the build is held to in motion (phase 3 in `ROADMAP.md`).
+
+### 9.1 Principles
+
+- **Interruptible.** Any transition the finger starts can be reversed from any point, and
+  the current velocity is carried into the spring that finishes it. No transition locks the
+  UI out until it completes.
+- **Springs, not durations.** Defaults: `dampingRatio 0.85`, `stiffness 500` for sheets,
+  expansion and the player; `dampingRatio 0.9`, `stiffness 400` for settling lists and
+  scroll. Durations below are the equivalent at default settings, quoted for spec and QA.
+- **Overshoot only where a physical object would.** The sheet, the artwork, and a list's
+  rubber band may overshoot. Type, colour and dividers never bounce.
+- **Direction means something.** Forward navigation grows out of the element that was
+  touched; dismissal shrinks back into it.
+- **Reduce motion.** With the system setting on, every transform becomes a 120ms cross-fade,
+  springs become linear, the rubber band clamps, and parallax stops.
+
+### 9.2 Transitions
+
+| Transition | Spec |
+| --- | --- |
+| Mini player → Now Playing | container transform, spring damping 0.85 / stiffness 500 (≈400ms); artwork grows 40dp → 312dp with its 6dp radius held constant; title and artist cross-fade in the last 40% of the expansion; the blurred backdrop fades in from 0 to 30% over the same interval |
+| Now Playing → mini player | the same transform reversed, 350ms, artwork shrinking into the mini player's slot; if dismissed by drag, the position is carried, not restarted |
+| Album → Now Playing | shared-axis X, 300ms forward / 250ms back; artwork is the shared element |
+| Tab switch (bottom nav) | fade-through 200ms, 30ms stagger; no slide |
+| Queue sheet open / close | spring, damping 0.85 / stiffness 500 (≈300ms); scrim fades to 42% over 200ms |
+| Track change | artwork and backdrop cross-fade 400ms; title/artist cross-fade 200ms with a 4dp rise |
+| Play / pause | glyph scale 0.9 → 1.0 over 150ms; the button itself does not cross-fade |
+| Slider drag | handle widens 4dp → 6dp while held, track stays 4dp; the fill follows the finger with no lag |
+| Chip select | container colour and border animate 150ms; no size change |
+| List item press | M3 bounded ripple; the row does not scale |
+| Scan in progress | indeterminate 2dp `primary` line under the scan row; no spinner dialogs |
+| Search results | results cross-fade 120ms when the query changes; the field never re-lays-out |
+
+### 9.3 Gestures
+
+| Gesture | Where | Spec |
+| --- | --- | --- |
+| Drag up on the mini player | any screen with the mini player | the player expands with the finger 1:1 from the drag distance; releasing past 25% of the screen height or with 600dp/s of upward velocity completes it, otherwise it springs back; grabbing it mid-expansion hands the transition back to the finger |
+| Drag down on Now Playing | player | the sheet follows the finger; the artwork scales down toward the mini player's 40dp rect as it travels; releasing past 20% of the height or 700dp/s downward dismisses; the scrim behind lightens proportionally |
+| Swipe the artwork | player | horizontal swipe to change track, the artwork following the finger with a 0.4 parallax on the neighbouring cover; commits at 25% of the width or 500dp/s; cancelled if vertical movement dominates; the transport does not move |
+| Drag the sheet | queue | one detent at 60% height and one at full; rubber-band resistance 0.35 beyond either; releasing past 40% of travel or 800dp/s settles to the nearer detent |
+| Long-press then drag | queue rows (edit mode), playlist rows | row lifts (elevation by tone, 2dp scale, soft haptic), others shift with a spring, drop settles in 200ms |
+| Pull down at the top of a list | all lists | iOS-style rubber band, resistance 0.3, spring back 300ms damping 0.9; no Android stretch or glow |
+| Pull down on the scan row | Folders | triggers a rescan at 72dp of travel, with the row's icon rotating 180° and a soft haptic |
+| Swipe a row | library track rows | reveals nothing in v1: no swipe actions until they are designed |
+
+### 9.4 Haptics
+
+| Moment | Feedback |
+| --- | --- |
+| Play / pause | light impact |
+| Chip select, filter change | selection tick |
+| Sheet crossing a detent | soft impact |
+| Drag-reorder pickup and drop | rigid impact, once each |
+| Rescan start | soft impact |
+| Track change by swipe | light impact at commit, none while dragging |
+| Scroll, hover, typing | none |
+
+Haptics respect the system setting; nothing is fired on a repeating timer.
+
+### 9.5 Edge-to-edge and translucent chrome
+
+- The app draws edge to edge. On Now Playing and Queue the blurred artwork runs under the
+  status bar and behind the gesture bar; status-bar icons are light, over the scrim, never
+  on their own bar.
+- The navigation bar sits on `surface-container`, opaque, so the content edge is crisp; the
+  gesture pill floats above it.
+- The mini player and the queue sheet are frosted (specs in section 7) so content reads
+  through them.
+- The top app bars on Home and Library start fully transparent over the surface and pick up
+  frost plus a hairline as content scrolls beneath them; the title collapses from 28 to 22
+  over the first 64dp of scroll and the wordmark and metadata fade out by 40dp.
+- Nothing is inset for the notch beyond the safe-area padding on the text columns.
+
+### 9.6 Borrowed from iOS, and what stayed Material
+
+Borrowed, because it makes a music player feel current:
+
+- Full-bleed artwork-derived background on the player, gradient from a lighter top to a
+  darker bottom, so the controls and scrubber read against it
+  ([YouTube Music's iOS Now Playing redesign](https://9to5google.com/2024/05/17/youtube-music-now-playing-gradient-iphone/)).
+- Swipe on the artwork to change track, with no chrome moving
+  ([YouTube Music for iOS, v7.04](https://www.phonearena.com/news/youtube-music-for-ios-finally-lets-you-swipe-for-next-or-previous-song_id159214)).
+- Secondary actions as floating text rather than boxed containers (the same redesign dropped
+  the containers around Up Next, Lyrics and Related).
+- A mini player that morphs into the full player when tapped or pulled up, as an interruptible
+  container transform ([SwiftUI Blocks: Expanding Mini Player](https://swiftuiblocks.dev/catalog/media/expanding-mini-player/)).
+- Translucency used only for the functional layer over content, never for decoration, and
+  sparingly, with custom backgrounds removed so the system effect is not fighting them
+  ([Apple: Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)).
+- Spring-driven, interruptible sheets with rubber-banding, and momentum that carries through
+  a release.
+- Large collapsing titles and a tight type rhythm, so the top of a page reads as one block
+  rather than a bar plus a heading.
+
+Stayed Material, because it is Nagham's and because the phone is Android:
+
+- M3 colour roles and dynamic colour from the wallpaper, not a gradient derived from art.
+- M3 navigation bar, chips, FAB, and the tonal surface ladder.
+- M3 ripple and the M3 state layers on interactive surfaces.
+- The 6dp artwork radius, hairlines and flat tonal surfaces.
+- Arabic RTL as the native layout, with the transport mirrored, which no iOS music app does.
+
+Rejected: glass on cards and list rows, icon-only toolbars with no labels in the navigation
+bar, and the iOS-style segmented control (chips do the same job in Material).
+
+## 10. Iconography
+
+- Source: Lucide, 1.8dp stroke, round caps and joins, 24dp grid, rendered at 22dp in app
+  bars and nav, 20dp in secondary controls, 28dp for the skip glyphs, 26dp inside the play
+  FAB, 18dp in buttons.
+- Play and pause are the only **filled** glyphs (they read better as solid shapes at
+  small sizes); everything else is stroked.
+- RTL: directional icons mirror (`arrow-left`/`arrow-right`, skip-previous/skip-next,
+  chevrons). Non-directional icons (shuffle, repeat, heart, cast, queue) never mirror.
+- Icons are drawn to the optical centre of their touch target, not the geometric centre of
+  the bounding box.
+
+## 11. Artwork treatment
+
+- Square, `ContentScale.Crop`, 6dp radius, no border at small sizes.
+- At 168dp and above, add the 1dp inset ring at 10% white so the edge is visible on a dark
+  cover.
+- Now Playing and Queue use the same artwork as a full-bleed blurred backdrop: blur 60px,
+  saturation 1.2, brightness 0.7, 30–35% opacity, scaled 1.3 to hide blur edges, then the
+  vertical scrim. The backdrop is always the *current* track's art.
+- Missing artwork: a `surface-container-highest` square at the same size and radius with a
+  22dp music-note glyph centred in `on-surface-variant` at 60%. Same footprint, no layout
+  shift.
+
+## 12. Fixed vs dynamic
+
+| Fixed | Dynamic |
+| --- | --- |
+| type scale, Cairo, Arabic-Indic numerals | every colour role |
+| shape scale, the 6dp artwork radius | surface ladder values |
+| spacing, page margins, row heights | divider tone |
+| icon set and stroke | FAB and play-button colour |
+| layout of all seven screens | the 10% tint on the playing row |
+| motion specs | the blurred backdrop's cast |
+
+## 13. Implementation mapping
+
+- `MaterialTheme.colorScheme` = `dynamicDarkColorScheme(context)` on Android 12+, else the
+  scheme built from seed `#C98A3C` (the values in section 2, scheme A).
+- `MaterialTheme.typography`: one `FontFamily` (Cairo), sizes and line heights from
+  section 4, with `letterSpacing` set per token and `fontFeatureSettings = "tnum"` on every
+  time and count style.
+- `MaterialTheme.shapes`: `extraSmall = 6.dp` (artwork), `small = 8.dp` (chips),
+  `medium = 12.dp` (cards), `large = 14.dp` (mini player), `extraLarge = 28.dp` (sheet).
+- Dividers: `HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)` with
+  `Modifier.padding(start = 76.dp, end = 16.dp)` on list rows.
+- The mockup CSS is the reference implementation; `mockups/source/base.css` holds every
+  token and component style, and re-rendering it is how a design change is validated.
+
+---
+
+## 14. Research
+
+Sources consulted for the motion and material sections, read on 9 December 2026:
+
+- Apple, *Adopting Liquid Glass* — https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass :
+  translucency as a distinct functional layer for controls and navigation, adapting to
+  overlap and focus, reducing custom backgrounds in bars and sheets, using it sparingly, and
+  honouring reduce-transparency and reduce-motion settings.
+- 9to5Google, *YouTube Music rolls out Now Playing gradient redesign on iPhone* (17 May 2024)
+  — https://9to5google.com/2024/05/17/youtube-music-now-playing-gradient-iphone/ : a gradient
+  background derived from the album art, lighter at the top and darker below so controls and
+  the scrubber stand out; Up Next, Lyrics and Related no longer in a container; swipe up for
+  the queue with no pull-tab indicator.
+- PhoneArena, *YouTube Music for iOS finally lets you swipe for next or previous song*
+  (10 June 2024) — https://www.phonearena.com/news/youtube-music-for-ios-finally-lets-you-swipe-for-next-or-previous-song_id159214 :
+  version 7.04 added a swipe on the album artwork to change track.
+- 9to5Google, *YouTube Music Now Playing redesign reorganizes controls* (20 Nov 2024) —
+  https://9to5google.com/2024/11/20/youtube-music-now-playing-controls/ : controls moved
+  directly under the title and artist and made larger, and the timeline drawn as a rectangle
+  whose playhead appears on interaction. Not adopted: Nagham keeps the transport below the
+  seek bar, which reads better in RTL and keeps the FAB in thumb reach.
+- SwiftUI Blocks, *Expanding Mini Player* — https://swiftuiblocks.dev/catalog/media/expanding-mini-player/ :
+  a mini player that morphs into a full player when tapped or pulled up.
+- Apple Human Interface Guidelines, *Materials*, *Motion* and *Sheets* —
+  https://developer.apple.com/design/human-interface-guidelines/materials ,
+  https://developer.apple.com/design/human-interface-guidelines/motion ,
+  https://developer.apple.com/design/human-interface-guidelines/sheets . These pages render
+  client-side and returned no readable text to the fetch, so nothing here is quoted from
+  them; the sheet and motion behaviour above is specified from the platform's observed
+  behaviour and the Liquid Glass guide.
