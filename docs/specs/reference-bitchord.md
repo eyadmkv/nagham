@@ -82,3 +82,44 @@ BitChord's v1.10.1 release removed the Musixmatch and PaxSenix lyrics sources af
 notice from Musixmatch, as reported. That is the most useful fact about lyrics architecture:
 any provider can be withdrawn, and an app that hard-depends on one ships a dead feature the day
 a letter arrives. The strategy that survives it is in `screens/15-sheet-lyrics.md`.
+
+## Where real screenshots of it exist, and where they do not
+
+Searched in the order that would have found them if they existed:
+
+| Place | Result |
+| --- | --- |
+| Repository images | `Banner.png`, `Logo.png`, `app/src/main/ic_launcher-playstore.png` only. No screenshots directory, no `fastlane/`, no store metadata. |
+| README | Badges only. No image but the shields. |
+| Release notes (v1.10.1 and v1.10) | Text only. No embedded screenshots. |
+| `bitchord.kushagrasingh.in` | The hero phone is an HTML/CSS mockup of the lyrics screen, not an image; the only image on the page is `logo-mark.svg`. `bitchord.app` is a text-only page. |
+| APKPure listing for `com.music.bitchord` | **Six real captures of the app.** Home ("Listen Now"), Library, Search, and three Settings pages. |
+| Reddit launch post | One image, and it is the TV render, not the phone. |
+
+The one screenshot that circulates as "BitChord's phone" in blog posts and on the site is a
+marketing render, not a capture. It is the lyrics screen and it matches the website hero.
+
+**Not this project:** the Google Play listing titled "BitChord - Music & Playlists"
+(`com.bitchord.offlineplayer`, publisher BUBLLC, "contains ads", 1.0 star, 100K+ downloads) is
+a different app under the same name. The real package is `com.music.bitchord` and it ships
+through GitHub releases, per `../RELEASING.md`.
+
+## What the real Home does that ours does not
+
+From the APKPure capture of the signed-out Home (`com.music.bitchord` 1.10.1):
+
+1. **A source-status surface is the first thing on Home.** A wide inset card states the account
+   state and carries one filled action at its trailing edge; below it, a centred connection
+   error with a Retry pill. Home answers "is the source working" before it shows any music.
+2. **A drawer, not only tabs.** Hamburger at the leading edge, avatar at the trailing edge, and
+   a bottom nav as well. The secondary surfaces live in the drawer.
+3. **A floating pill for the bottom nav**, fully rounded, translucent, with the active item's
+   glyph and label in the accent colour.
+4. **One wide card, not a row of three.** The only card on Home is the one that carries a state
+   and an action.
+5. **Error and empty states sit in the page at the same type scale** as content, not on a
+   separate screen.
+
+Consequence for Nagham: the two-source model needs (1) before it needs anything else. Both
+Home devices A and C should gain a source row: the active source's name, its health, and the
+one action that fixes it (re-authorise, rescan, go offline), above the first shelf.
