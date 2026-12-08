@@ -56,6 +56,23 @@ The provider returns TTML: `tt/body/div/p` for lines with `begin`/`end`, nested 
 words with their own `begin`/`end`. Parsing is a straight read of those attributes into the
 model above, with the document's own offset applied.
 
+## Provider strategy, after a provider was withdrawn
+
+BitChord's v1.10.1 release removed its Musixmatch and PaxSenix lyrics sources after a legal
+notice from Musixmatch. Any provider can be withdrawn, so the app must not depend on one:
+
+1. **Local first, always.** Embedded tag, then sidecar `.lrc`/`.ttml`. No network, no provider.
+2. **Providers are a list.** Ordered, user-reorderable in Settings, each individually
+   switchable, with lrc.red first among the network ones.
+3. **Remote kill switch.** Each provider has a flag the app reads at startup, so a withdrawal
+   is a config change, not a release.
+4. **Attribution wherever data is shown**, plus a credits list of every provider in About.
+5. **No lyric text in the APK**, ever.
+6. **Nothing depends on a provider.** Library, player and queue work with all of them off.
+
+A provider whose terms we cannot meet does not ship. lrc.red's two conditions (identify the
+client, credit and link back) we can meet; anything needing a licence we do not hold stays out.
+
 ## Fetch and cache
 
 - Fetched when the sheet opens, never prefetched for a library. One request per track, keyed by
