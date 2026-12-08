@@ -143,3 +143,21 @@ Three deliverables, all in Settings under المظهر:
 
 Gate: every screen re-renders under every preset without a hand-tuned exception, and the two
 cover edge cases (pale and monochrome) pass the contrast gate on the player.
+
+## Lyrics — word-synced, local first
+
+Ships with phase 3, not phase 5: it is a sheet, not a source.
+
+1. **Local first.** Embedded lyrics tag, then `.lrc` or `.ttml` beside the file. No network.
+2. **Word-synced model.** Line, word, start and end times, plus a per-track offset. Renders
+   line-synced sources as whole lines; word-synced sources word by word.
+3. **Network provider, opt-in.** lrc.red, the source Metrolist uses, under its two documented
+   conditions (identify the client with a User-Agent; credit and link back wherever its data is
+   shown) and its rate limit. Cached in Room, 30 days for hits, 7 for misses, 5 MB LRU cap,
+   cancellable, skipped when offline or when the toggle is off.
+4. **Native implementation, not a port.** `binimum/am-lyrics` (MPL-2.0) is the behavioural
+   reference for Apple Music's word-by-word rendering. It is a Web Component, so nothing of it
+   is reused in Kotlin; see `RELEASING.md` for what that means for the licence.
+
+Gate: a word-synced track highlights the right word at 60Hz with no layout shift, the credit
+line appears whenever provider data is shown, and the proxy log is empty when fetching is off.

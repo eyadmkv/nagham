@@ -119,3 +119,36 @@ able to get the corresponding source for the app **and** for that library at the
 pinned, so the release notes and the About screen name it with its version and point at
 `github.com/MetrolistGroup/innertubex` at that tag. Shipping the app's source without naming
 the library version is not enough.
+
+### Lyrics: MPL-2.0, the API's conditions, and the copyright question
+
+**The code.** `binimum/am-lyrics` is MPL-2.0. We do not copy or translate its source: it is a
+Web Component in TS/CSS and the app is Compose, so the lyrics sheet is written from its
+behaviour, not its files. If a file of theirs is ever ported, MPL-2.0 attaches to that file
+only (file-level copyleft, not project-wide), it is compatible with the app's GPL-3.0, and the
+file keeps its MPL notice. Until then, MPL-2.0 imposes nothing on the build, and the credit is
+a courtesy, not an obligation.
+
+**The API.** Consuming `lrc.red` over HTTP is not a code licence at all: it is the service's
+terms. Theirs are two conditions, and both are ours to meet:
+
+1. Identify the client. A `User-Agent` naming the app, with a link and a contact address, or an
+   `X-Client-ID`. Bulk requests without one can get the IP blocked.
+2. Credit lrc.red and link back to it wherever its data is shown, which is the credit line in
+   the lyrics sheet.
+
+Requests are rate limited, and more capacity is a conversation with the operator.
+
+**The part that is not settled by either licence.** The lyrics themselves are third-party
+copyrighted works. lrc.red publishes no statement that it licenses them, and the component's
+README thanks its providers for permission to use their lyrics *in that component*, which is
+not permission for this app. Displaying fetched lyrics in a distributed app is therefore a
+copyright exposure independent of GPL-3.0 and MPL-2.0. We do not redistribute lyric text in the
+APK, the fetch is opt-in and off by default for the local source, and the app is outside Play
+anyway (see the Play section above), but the exposure is real and it is the owner's to accept.
+
+**If the API disappears or refuses us.** The local path is the fallback and it is the primary
+path: embedded tags and sidecar `.lrc`/`.ttml` files keep working with no network at all. The
+provider is an enhancement behind a toggle; when it fails the sheet degrades to the local
+result or to the empty state, never to an error dialog. Nothing in the library, the player or
+the queue depends on it.
