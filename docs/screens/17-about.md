@@ -102,9 +102,9 @@ matches the licence file. Rows with a link carry the external-link glyph.
 
 ## RTL and numerals
 
-- The back chevron points right and sits at the right edge. External-link glyphs are mirrored
-  horizontally (the arrow points up-left in RTL), because they mean "leaves the app", which is
-  a direction.
+- The back chevron points right and sits at the right edge. The external-link glyph is not
+  mirrored: it marks "this opens elsewhere", not a direction of travel, and an up-left arrow
+  reads as neither. Chevrons are the only arrows on this screen that mirror.
 - Version, build and the credit count are Arabic-Indic under the default setting; the licence
   names (`GPL-3.0`, `MPL-2.0`, `ISC`, `OFL 1.1`) are Latin always, in an LTR isolate.
 - Font family names are Latin and stay LTR; each row is a bidi isolate so the row never
