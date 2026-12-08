@@ -114,6 +114,44 @@ Track, album and artist names come from the user's files and are never rewritten
 | استيراد قائمة تشغيل | "Import a playlist" |
 | عن التطبيق | "About" |
 
+### About — عن التطبيق (phase 2)
+| key | ar | ar-EG | en |
+| --- | --- | --- | --- |
+| about.title | عن التطبيق | عن التطبيق | About |
+| about.tagline | مشغّل موسيقى لملفاتك | مشغّل موسيقى لملفاتك | A player for your own music |
+| about.made | صنع في ملوي المنيا | صنع في ملوي المنيا | Made in Mallawi, Minya |
+| about.developer | المطوّر | المطوّر | Developer |
+| about.developer.name | اياد محمد | اياد محمد | Eyad Mohammed |
+| about.app | التطبيق | التطبيق | App |
+| about.version | الإصدار | الإصدار | Version |
+| about.version.value | ١٫٠٫٠ · بنية ١٢ | ١٫٠٫٠ · بنية ١٢ | 1.0.0 · build 12 |
+| about.crash | سجل الانهيار | سجل الكراش | Crash log |
+| about.crash.none | لا يوجد | مفيش | None |
+| about.crash.share | إرسال سجل الانهيار | ابعت سجل الكراش | Share crash log |
+| about.crash.clear | مسح السجل | امسح السجل | Clear log |
+| about.crash.subject | سجل انهيار نغم | سجل كراش نغم | Nagham crash log |
+| about.licence | الترخيص | الترخيص | Licence |
+| about.licence.gpl | رخصة GPL-3.0 | رخصة GPL-3.0 | GPL-3.0 licence |
+| about.source | الشيفرة المصدرية | الكود المصدري | Source code |
+| about.credits | التراخيص | التراخيص | Licences |
+| about.credits.row | شكر وتقدير | شكر وتقدير | Credits |
+| about.credits.count | ١١ | ١١ | 11 |
+| credits.title | شكر وتقدير | شكر وتقدير | Credits |
+| credits.lead | نغم مبني على عمل أشخاص آخرين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة بجانبه. | نغم مبني على شغل ناس تانيين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة جنبه. | Nagham is built on other people's work. Each item is used under its licence, written beside it. |
+| credits.code | كود | كود | Code |
+| credits.lyrics | الكلمات | الكلمات | Lyrics |
+| credits.fonts | الخطوط | الخطوط | Fonts |
+| credits.metrolist | مرجع عميل يوتيوب ميوزيك | مرجع عميل يوتيوب ميوزيك | Reference for the YouTube Music client |
+| credits.bitchord | مرجع في التصميم وكلمات الأغاني | مرجع في التصميم وكلمات الأغاني | Reference for the design and the lyrics |
+| credits.amilyrics | مرجع حركة الكلمات | مرجع حركة الكلمات | Reference for the lyrics motion |
+| credits.lrcred | مصدر الكلمات عند التفعيل | مصدر الكلمات عند التفعيل | Lyrics source when enabled |
+| credits.terms | شروط الخدمة | شروط الخدمة | Terms of service |
+
+Notes. `about.made` is the owner's own wording, the same line he uses on Tessera; it is not
+reworded in any locale. Licence names (`GPL-3.0`, `MPL-2.0`, `ISC`, `OFL 1.1`), font family
+names, product names (Metrolist, BitChord, am-lyrics, lrc.red) and links are never translated
+and are always set in an LTR isolate. `about.version.value` is built from the build, not typed.
+
 ### Shared / system
 | String | Meaning |
 | --- | --- |

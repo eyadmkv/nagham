@@ -20,7 +20,8 @@ Source: `../../mockups/source/screens/08-settings.html`, `08-settings-en.html`.
 
 Nine rows in four groups: المظهر (اللغة، الخط، المظهر), المكتبة (مجلدات المكتبة، ترتيب
 المكتبة، إعادة مسح المكتبة، استئناف من حيث توقفت), قوائم التشغيل (m3u import and export),
-عن التطبيق (الإصدار).
+عن التطبيق, which pushes [`17-about.md`](17-about.md): developer, version and build, the
+licence with the source link, the credits, and the crash log.
 
 ## Components and M3 roles
 
