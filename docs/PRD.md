@@ -153,3 +153,29 @@ normalised alef/ya forms.
   work. Anyone who receives a build can get its source; modified versions stay GPL-3.0.
 - **Outside Play.** The app is distributed as a signed APK and updates itself. See
   `RELEASING.md` for why a Play listing is not available to it.
+
+## 11. Appearance: palette, font, digits
+
+Three settings under المظهر, each a real feature rather than a preference toggle.
+
+**Palette.** The app has no signature colour: surfaces, dividers, icons and type are neutral,
+and colour arrives from the content (the cover on the player, the wallpaper on Home) or from a
+palette the user picks. Presets carry provenance and are complete schemes, not one accent each:
+Auto (cover-derived), Radix, IBM Carbon, Nord, Catppuccin, and the custom entry. A palette that
+fails contrast is refused, not accepted with a warning: 4.5:1 for 12-14sp text, 3:1 for large
+display type, 3:1 for control outlines and the seek bar, measured and shown. Status: proposed,
+pending the owner's pick. System in `DESIGN.md` section 15.
+
+**Font.** Six families ship, Cairo default, with the chooser beside the palette. Each family
+declares its weight ceiling (Readex Pro stops at 700, Almarai has three static cuts) so no
+screen falls back to a synthesised bold, plus its own line heights and optical sizes. The
+choice persists and applies app-wide.
+
+**Digits.** The number format is its own setting, not a side effect of the language switch.
+CLDR defaults ar to `latn` and ar-EG to `arab`; the app keeps Arabic-Indic for both Arabic
+locales until the owner decides otherwise, and the setting can move either locale to Western.
+It applies to durations, dates, counts and track numbers, never to text the user typed.
+
+**Why it is in v1 and not later.** These are the three things people change first in a music
+player, and each one is cheap while the app is one screen deep and expensive after the library
+and the player have been built around fixed tokens.

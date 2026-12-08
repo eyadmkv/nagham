@@ -127,3 +127,19 @@ GPL-3.0) rather than vendoring Metrolist's source. Pin an exact tag, verify it f
 quoted v0.11.9, the README install block shows v0.13.2. Gate three's subject is
 `InnerTubeExtractor.extract(...)` returning a playable audio stream; everything above it
 (player, cache, queue, downloads, UI states) is ours.
+
+## Appearance — palette, font and digits (lands with phase 3)
+
+Three deliverables, all in Settings under المظهر:
+
+1. **Neutral chrome.** Surfaces, dividers, icons and type carry no brand hue. Colour comes from
+   the cover on the player, the wallpaper on Home, or the chosen palette.
+2. **Palettes.** Presets with provenance (Radix, IBM Carbon, Nord, Catppuccin, plus the
+   cover-derived Auto) and a custom entry where one colour derives the rest. Contrast gate at
+   4.5:1 text, 3:1 large type, 3:1 outlines; a failing palette is refused with its numbers.
+   Design in `DESIGN.md` section 15, screens 20 and 21.
+3. **Digits.** Its own setting beside the language, defaulting per locale but overridable, with
+   CLDR's `defaultNumberingSystem` as the reference (`COPY.md`).
+
+Gate: every screen re-renders under every preset without a hand-tuned exception, and the two
+cover edge cases (pale and monochrome) pass the contrast gate on the player.
