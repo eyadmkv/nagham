@@ -12,6 +12,15 @@ mockup. Where a file and a render disagree, the render is right and the file get
 | Queue — قائمة الانتظار | [05-queue.md](05-queue.md) | `../../mockups/screens/05-queue.png` |
 | Folders — المجلدات | [06-folders.md](06-folders.md) | `../../mockups/screens/06-folders.png` |
 | Search — البحث | [07-search.md](07-search.md) | `../../mockups/screens/07-search.png` |
+| Settings — الإعدادات | [08-settings.md](08-settings.md) | `../../mockups/screens/08-settings.png`, `08-settings-en.png` |
+| Artist | [09-artist.md](09-artist.md) | `../../mockups/screens/09-artist.png` |
+| Playlist detail | [10-playlist.md](10-playlist.md) | `../../mockups/screens/10-playlist.png` |
+| Playlist create (sheet) | pending | `../../mockups/screens/11-playlist-create.png` |
+| Folder contents | pending | `../../mockups/screens/12-folder-contents.png` |
+| First run | [13-first-run.md](13-first-run.md) | `../../mockups/screens/13-first-run.png` |
+| Add to playlist (sheet) | pending | `../../mockups/screens/14-sheet-add-to-playlist.png` |
+| Lyrics (sheet) | pending | `../../mockups/screens/15-sheet-lyrics.png` |
+| Sleep timer (sheet) | pending | `../../mockups/screens/16-sheet-timer.png` |
 
 Each file follows the same shape: layout with measurements, components and their M3 roles,
 every state, interactions with thresholds, RTL and numerals, motion, the strings it uses, and
@@ -25,4 +34,5 @@ Renders exist in two palettes: the warm default (`01-home.png`) and the cool wal
 scheme (`01-home-b.png`). Every screen has both, which is how the dynamic-colour rule is
 checked: anything that does not re-theme is a bug.
 
-A contact sheet of all seven in the warm scheme is at `../../mockups/screens/00-overview.png`.
+A contact sheet of the first seven in the warm scheme is at
+`../../mockups/screens/00-overview.png`; it is regenerated when the set grows.
