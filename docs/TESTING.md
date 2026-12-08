@@ -59,3 +59,35 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   just red.
 - A lint gate for hardcoded strings (`HardcodedText`) and for any added permission, so the
   no-network rule cannot be broken quietly.
+
+## Crash blocker acceptance
+
+- A deliberate uncaught exception in the main process shows the error screen, writes
+  `cacheDir/share/last-crash.txt` with version, device, Android level and timestamp, and
+  exits without a loop.
+- An exception thrown inside the crash screen itself exits with the system handler; the
+  screen is never shown twice in one process.
+- The handler is not installed in `:crash` (unit test on the process-name check).
+- Restart returns to the last tab, the library rescans, and playback resumes within one
+  track change of where it died.
+- Share produces a plain-text intent carrying the trace, with the `FileProvider` grant.
+- About → crash log shows the last trace after a cold start.
+- The crash path makes no network call, proven by a test that fails on any socket opened
+  from the reporter.
+
+## Update gate acceptance
+
+- Manifest validation: bad version string, non-https URL, wrong host and a bad checksum are
+  each treated as "no update" with no crash and no user-visible error.
+- Newer `versionCode` shows the soft sheet; `mandatory: true` shows the blocking gate; equal
+  or older shows nothing.
+- Download: a checksum mismatch deletes the partial file and reports failure; a good download
+  installs in place through `PackageInstaller` and keeps the app's data.
+- `canRequestPackageInstalls()` false routes to the unknown-sources settings and resumes on
+  return.
+- Offline, HTTP 500, timeout and malformed JSON all leave the app opening normally, with no
+  dialog on launch.
+- Two launches inside six hours produce one check; the manual check in Settings always runs.
+- When the installer is `com.android.vending`, the manifest check returns null.
+- The manifest is the only network request the app makes, asserted by the same socket test
+  used for the crash path, run over a full session.

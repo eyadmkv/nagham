@@ -57,6 +57,32 @@ Four phases. Each one ends with something that can be looked at on a phone and c
 - **Done when:** a signed release build is installed from Play on the user's own phone and
   the seven screens still match the mockups.
 
+## Crash blocker — ships with the first installable build
+
+Not a phase-4 nicety: the first build anyone installs from the portfolio has no adb behind
+it, so the error screen has to exist before that build does.
+
+- `CrashReporter`: handler installed in `Application.onCreate`, skipped in `:crash`, trace
+  file with the version and device header, single-launch guard, process killed after.
+- `CrashActivity` in its own process, plain views only, states for checking, update
+  available, up to date and offline.
+- Restart, and share-the-details through a `FileProvider`.
+- About → crash log, so a trace can be read after a cold start.
+- **Done when:** a thrown exception opens the screen, restart returns to a working app, the
+  trace is shareable, and a failure inside the screen itself exits instead of looping.
+
+## Update gate — before the first public APK
+
+- Manifest endpoint on the portfolio, validation of version, host and checksum.
+- Check on launch with a six-hour floor, plus a manual check in Settings.
+- Soft sheet for a normal release; blocking gate for a breaking one.
+- Download with progress, SHA-256 verification, `PackageInstaller` session install, the
+  unknown-sources permission flow.
+- Stand down to Play In-App Updates when the installer is Play.
+- **Done when:** an older build updates itself in place from a hosted APK and keeps its
+  library, playlists and history, and a start with no network behaves exactly like a normal
+  launch.
+
 ## Later, if he wants it
 
 Light theme pass. English strings. Android Auto. Widgets. Lyrics from embedded tags.

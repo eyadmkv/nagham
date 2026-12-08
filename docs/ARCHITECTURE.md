@@ -1,8 +1,8 @@
 # ARCHITECTURE.md
 
 Nagham is a single-module Android app in Kotlin and Jetpack Compose. It plays audio files
-that are already on the device. There is no backend, no account, no sync and no network
-permission.
+that are already on the device. There is no backend, no account and no sync; the only
+network call in the whole app is the update manifest (see *Update gate*).
 
 ## Stack
 
@@ -121,6 +121,102 @@ covers restoring it after a reinstall.
   computed against `SystemClock.elapsedRealtime()` so it stays smooth without busy work.
 - Every screen's state is restorable across process death via `SavedStateHandle` where it
   matters (search query, scroll position, selected library tab).
+
+## Crash blocker
+
+Mirrors what Iqra ships, because the distribution is the same: an APK from the portfolio,
+installed by people who have no adb and cannot send a logcat. Three parts: a handler, a
+screen in its own process, and a log the user can reach later.
+
+**What catches the failure.** `CrashReporter.install(this)` runs in `Application.onCreate`.
+It returns immediately in the `:crash` process, then installs a
+`Thread.setDefaultUncaughtExceptionHandler`. On an uncaught exception it writes the trace to
+`cacheDir/share/last-crash.txt` with a header of version name and code, manufacturer and
+model, Android release and API level, and the timestamp; launches `CrashActivity` at most
+once per process (an `AtomicBoolean` guard, so a failure inside the error screen cannot
+loop); then kills the process with `exitProcess(10)`. Each step is wrapped in `runCatching`,
+so a failure in the handler still falls through to the system's own handling.
+
+**What the user sees.** `CrashActivity` is declared with `android:process=":crash"`, so it
+opens even when the main process is dead, and it is built from plain `View`s: no Compose, no
+Hilt, no Room, no shared state, because any of those may be the thing that just broke.
+`setContentView` is wrapped, and if even that fails the activity finishes quietly rather
+than risking a loop. The screen says Nagham stopped, shows the app version, and offers
+three actions in the order that actually helps:
+
+1. **Update**, when the update gate finds a newer version. It downloads and installs in
+   place, the same path as the update gate below.
+2. **Restart**, relaunching the launcher intent with `CLEAR_TASK`.
+3. **Send the details**, sharing the saved trace as text through the system chooser.
+
+It carries an explicit state model (checking, update available, up to date, offline) so it
+never sits on a spinner, and an offline result is reported as a network fact, never as the
+user's fault.
+
+**What gets logged.** One file, `cacheDir/share/last-crash.txt`, overwritten per crash. It is
+readable in Settings → About → crash log and shareable through a `FileProvider`
+(`${applicationId}.fileprovider`). Nothing is uploaded: there is no crash service, and the
+update manifest is the only network call the app makes.
+
+**What state survives.** The crash path touches no user data. The library is MediaStore, so
+it is intact by definition; playlists, history and the last position are in Room and
+DataStore, written on every pause and track change, so a crash loses at most the position of
+the track that was playing. Restart reopens the last tab with the library rescanned.
+
+## Update gate
+
+The app ships as a signed APK from the portfolio, so it has to be able to replace itself
+without Play. Same shape as Iqra's, with the install moved to `PackageInstaller`.
+
+**Manifest.** A JSON document at a fixed URL on the portfolio site
+(`https://eyadmkv.vercel.app/api/updates/nagham`), fetched over HTTPS from that host only:
+
+```json
+{ "versionName": "1.2.0", "versionCode": 12,
+  "downloadUrl": "https://eyadmkv.vercel.app/nagham/nagham-1.2.0.apk",
+  "sha256": "<64 hex>", "mandatory": false, "minSupported": "1.0.0", "notes": "…" }
+```
+
+Validation happens before anything is trusted: `versionName` matches `^\d+\.\d+\.\d+$`,
+`downloadUrl` is `https` and its host equals the manifest host, `sha256` is 64 hex
+characters. A malformed or partial document is treated as no update, never as an error the
+user sees.
+
+**The check.** On launch, once, off the main thread, with a 15s connect and 60s call timeout,
+and at most once every six hours (a timestamp in DataStore) unless the user taps "التحقق من
+التحديثات" in Settings. It compares `versionCode` first and `versionName` as a fallback, and
+acts only when the manifest is newer than the installed build.
+
+**Soft prompt versus hard gate.** With `mandatory: false`, a bottom sheet: what is new,
+"تحديث" and "لاحقًا". Dismissing leaves the app fully usable, and the sheet returns after the
+next interval, not on every launch. With `mandatory: true`, or when the installed version is
+below `minSupported`, the gate blocks: a full-screen, non-dismissable dialog that explains
+why, with the update as the only way forward and no route back into the app. Only a breaking
+change (a library schema migration, a media-session contract change) justifies setting it.
+
+**Download and install.** Download to `cacheDir/updates/nagham-<version>.apk.part` with a
+progress callback, verify the SHA-256 against the manifest, delete the partial file on any
+failure, then rename. Install in place through a `PackageInstaller.Session` (write the APK
+into the session, commit with a `PendingIntent`): it keeps the app's data, replaces the
+package under the same signing key, and reports success or failure back to a receiver. If
+`canRequestPackageInstalls()` is false, the flow opens
+`ACTION_MANAGE_UNKNOWN_APP_SOURCES` for this package first and resumes when the user comes
+back.
+
+**Failure and offline.** A failed check, a 500, a malformed document, a slow network or no
+network at all never blocks the app: the check fails silently, the app opens normally, and
+the next interval tries again. Only an explicit user-initiated check shows a failure ("تعذّر
+التحقق، جرّب بعدين"), and a hard gate always keeps "إعادة المحاولة" available so a bad
+connection can never become a dead end.
+
+**On Play.** If Nagham ships on Play, the manifest gate stands down: the checker returns
+null when the installer package is `com.android.vending`, and Play In-App Updates
+(`AppUpdateManager`) takes over, flexible for the soft case and immediate for the hard one.
+The manifest stays for direct-APK installs, which is the case it exists for.
+
+**Permission.** This is the one place the app needs the network: `INTERNET`, used only for
+the manifest and the APK. Nothing else opens a socket, and the privacy page says exactly
+that.
 
 ## Testing seams
 

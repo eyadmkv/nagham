@@ -50,7 +50,8 @@ device, and laid out natively for Arabic.
 
 - No streaming, no online catalogue, no recommendations, no radio.
 - No accounts, sign-in, sync, cloud backup or sharing between devices.
-- No network permission at all, so no analytics, no crash reporting upload, no ads.
+- No analytics, no crash reporting upload, no ads. The only network call is the update
+  manifest; nothing else opens a socket.
 - No podcasts, audiobooks, video or lyrics fetching.
 - No equaliser, DSP, crossfade or gapless tuning beyond what Media3 gives for free.
 - No Android Auto, Wear OS, widgets, or home-screen shortcuts (v1.1 candidates).
@@ -137,7 +138,9 @@ normalised alef/ya forms.
 
 ## 10. Constraints
 
-- **Offline only.** No network permission, so nothing can leak or phone home.
+- **Offline.** Everything works with no connection, forever. The single network call in the
+  app is the update manifest (see `ARCHITECTURE.md`), which exists because the app is
+  distributed as an APK outside Play.
 - **No login.** No identity in the app beyond what Android already knows.
 - **No streaming.** There is no catalogue and no server; the library is the device.
 - **Mockups first.** No implementation until the look is approved; the build then follows
