@@ -151,16 +151,18 @@ Ships with phase 3, not phase 5: it is a sheet, not a source.
 1. **Local first.** Embedded lyrics tag, then `.lrc` or `.ttml` beside the file. No network.
 2. **Word-synced model.** Line, word, start and end times, plus a per-track offset. Renders
    line-synced sources as whole lines; word-synced sources word by word.
-3. **Network provider, opt-in.** lrc.red, the source Metrolist uses, under its two documented
-   conditions (identify the client with a User-Agent; credit and link back wherever its data is
-   shown) and its rate limit. Cached in Room, 30 days for hits, 7 for misses, 5 MB LRU cap,
-   cancellable, skipped when offline or when the toggle is off.
+3. **A provider chain, opt-in.** Not one service: LRCLIB, lrc.red (formerly BiniLyrics), Unison,
+   SimpMusic, Megalobiz and Better Lyrics, in that order, with LyricsPlus off by default behind
+   "experimental sources". Genius is metadata only and KuGou is not shipped at all. Each source's
+   identity requirement, terms and attribution duty is in `specs/lyrics-providers.md`, and the
+   badge on the lyrics screen is where the credit happens. Cached in Room: 30 days for hits, 7 for
+   misses, 5 MB LRU cap, cancellable, skipped when offline or when the toggle is off.
 4. **Native implementation, not a port.** `binimum/am-lyrics` (MPL-2.0) is the behavioural
    reference for Apple Music's word-by-word rendering. It is a Web Component, so nothing of it
    is reused in Kotlin; see `RELEASING.md` for what that means for the licence.
 
-Gate: a word-synced track highlights the right word at 60Hz with no layout shift, the credit
-line appears whenever provider data is shown, and the proxy log is empty when fetching is off.
+Gate: a word-synced track highlights the right word at 60Hz with no layout shift, the badge
+names the source whenever provider data is shown, and the proxy log is empty when fetching is off.
 
 ## Phases 6–9 — after streaming, each with its own gate
 

@@ -98,7 +98,8 @@ Sheets are cached per track, keyed `(providerId, sourceId)`, in the same row tha
 track's other fetched data, so a played track has its lyrics offline afterwards. A cache hit
 never re-queries. The manual offset control is applied to playback time and never written into
 stored timestamps; rewriting the source's data would make the cache wrong for every later play.
-The cache keeps 300 sheets, least recently played evicted first.
+The cache keeps 300 sheets inside a 5 MB cap: 30 days for a hit, 7 for a miss, least recently
+played evicted first.
 
 ## Identity and keys
 
