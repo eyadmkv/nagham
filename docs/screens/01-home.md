@@ -124,3 +124,16 @@ See `COPY.md` → Home. Every string is in `strings.xml`; none is hardcoded.
 - The wordmark leaves the app bar. One title, استمع, at 34/700, leading-aligned.
 - The shelf is 3 cards at 96dp with 12dp gutters, no clipped fourth card.
 - الأكثر استماعًا becomes an inset grouped list, 56dp rows, hairlines inset to the text edge.
+
+## Three devices, rated
+
+Renders: `../../mockups/screens/30-home-after.png` (A), `35-home-cover.png` (B),
+`36-home-list.png` (C).
+
+| Device | What it is | Rating | Why |
+| --- | --- | --- | --- |
+| A · three blocks | continue row, album shelf, grouped list | 7 | Safe and complete, but three equal-weight blocks with nothing to look at first, and the neutral play control reads disabled beside an amber one. |
+| B · one hero | one 320dp cover for the current album, continue row under it, nothing else | 7.5 | The strongest single image, and the only one that makes the current album the subject. It only works when the cover is good: Arabic sleeves are often pale and calligraphic, and a pale cover plus the void below it is the weakest state. |
+| C · list first | continue row, then a grouped list of recent tracks at 68dp rows, no shelf | 8.5 | Fewest decisions before audio starts, the largest type, and the only structure that survives a bad cover. Album browsing moves one tap away into Library, which already has the shelf. |
+
+Recommendation: C. It is the only one whose worst case is still a good screen.
