@@ -269,3 +269,42 @@ app keeps working exactly as it does now.
 - `PlayerHolder` wraps `ExoPlayer` behind a small interface for the same reason.
 - Screenshot tests render real composables with the committed scheme, which is how builds
   get compared to `../mockups/screens/` (see `TESTING.md`).
+
+## innertubex: the extraction dependency
+
+`github.com/MetrolistGroup/innertubex`, GPL-3.0. Read from its README, not from the app.
+
+**Artifact.** Published on JitPack, so it is a dependency rather than vendored source:
+
+```kotlin
+// settings.gradle.kts
+maven("https://jitpack.io")
+// app/build.gradle.kts
+implementation("com.github.MetrolistGroup.innertubex:innertubex:v0.13.2")
+```
+
+The README's install block also pulls `com.github.MetrolistGroup.quackjs`, which the cipher
+deobfuscation needs. Version caveat: the owner quoted v0.11.9 as the latest release while the
+README install block shows v0.13.2. Verify the tag on the repository before pinning, and pin
+an exact version, never a branch.
+
+**What it covers.** Browse, search, account and playlist operations, player operations; SABR
+and UMP audio and video streaming with seekable segmented sources; SABR representation
+selection; cipher deobfuscation through a hosted QuackJS runtime; Faraday landmarks; isolated
+authenticated sessions; channel discovery; account switching; uploads; strict media URL
+validation; injectable logging, config and token providers.
+
+**What it leaves to us.** Media3 wiring and the player itself, the cache and the queue, the
+download store, history and playlist storage, and every UI state. It returns streams, not a
+player.
+
+**Gate three.** The extraction spike's subject is `InnerTubeExtractor.extract(videoId, hints =
+ContentHints(wantVideo = false), audioQuality = AudioQuality.HIGH)`, with the caller owning the
+`HttpClient`. If that returns a playable audio stream for a normal track, gate three passes and
+the phase proceeds; if it does not, the phase stops and the local player stands alone. That is
+the whole subject of the spike, and it is now a defined one.
+
+**Licence.** GPL-3.0, which matches the app. Depending on the published artifact does not make
+the app a fork of it, but the corresponding-source obligation travels: whoever receives a build
+must be able to get the source of the app and of the libraries it links. RELEASING.md carries
+that. Credit it in About and in the README.

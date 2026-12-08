@@ -111,3 +111,11 @@ The phase is gated in `ROADMAP.md`; these are the release-side consequences when
 - The privacy page gains the account and network disclosures above.
 - The streaming build is never offered on Play, and the listing copy says it is an unofficial
   client for personal use.
+
+### The innertubex obligation
+
+The app links `innertubex` (GPL-3.0) as a published artifact. Whoever receives a build must be
+able to get the corresponding source for the app **and** for that library at the version we
+pinned, so the release notes and the About screen name it with its version and point at
+`github.com/MetrolistGroup/innertubex` at that tag. Shipping the app's source without naming
+the library version is not enough.

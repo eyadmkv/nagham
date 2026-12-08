@@ -119,3 +119,11 @@ that is not on the device, and the queue when it mixes local and streamed items.
 
 Light theme pass. English strings. Android Auto. Widgets. Lyrics from embedded tags.
 Playback speed and sleep timer.
+
+### innertubex is the dependency, not a fork
+
+The streaming phase depends on `com.github.MetrolistGroup.innertubex:innertubex` (JitPack,
+GPL-3.0) rather than vendoring Metrolist's source. Pin an exact tag, verify it first: the owner
+quoted v0.11.9, the README install block shows v0.13.2. Gate three's subject is
+`InnerTubeExtractor.extract(...)` returning a playable audio stream; everything above it
+(player, cache, queue, downloads, UI states) is ours.
