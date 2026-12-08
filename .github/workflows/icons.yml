@@ -1,0 +1,29 @@
+name: icons
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-unicode-icons:
+    name: no Unicode icon glyphs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Every icon is a vector path. A character from an emoji, symbol, arrow or
+      # dingbat block standing in for one renders differently on every OEM font,
+      # cannot take the theme's tint, cannot mirror for RTL, and TalkBack reads it
+      # aloud. scripts/check_no_unicode_icons.py is the rule, and it runs here on
+      # the sources and on the mockup generator's output alike.
+      - name: Check for Unicode icon glyphs
+        run: python3 scripts/check_no_unicode_icons.py .

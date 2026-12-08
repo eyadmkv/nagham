@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window theme is a placeholder until the Compose theme lands; it
+         exists so the manifest and the resource merge are valid. -->
+    <style name="Theme.Nagham" parent="android:Theme.Material.NoActionBar" />
+</resources>

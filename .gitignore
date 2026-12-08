@@ -16,3 +16,8 @@ keystore.properties
 # Generated mockup HTML (rebuild with mockups/source/build.py)
 mockups/source/build/
 __pycache__/
+
+# Kotlin / tooling
+.kotlin/
+*.hprof
+app/release/

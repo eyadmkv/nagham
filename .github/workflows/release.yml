@@ -1,0 +1,100 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build and publish, for example v0.1-foundation'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read the version the tag claims
+        id: version
+        run: |
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if [ "v$name" != "$tag" ]; then
+            echo "::error::tag $tag does not match versionName $name in app/build.gradle.kts"
+            exit 1
+          fi
+
+      # The keystore is generated once and kept in the vault. Losing it means a
+      # build signed with a different key can never install over an existing one,
+      # so this step fails loudly rather than shipping an unsigned release.
+      - name: Write the signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NAGHAM_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.NAGHAM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NAGHAM_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NAGHAM_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set; the release would be unsigned"
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nagham-release.jks"
+          cat > keystore.properties <<PROPS
+          storeFile=$RUNNER_TEMP/nagham-release.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          PROPS
+
+      - name: Assemble the signed release
+        run: ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Prove the APK is signed with the release key
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$apksigner" verify --print-certs "$apk"
+
+      # GPL-3.0: whoever receives this APK is entitled to the source of exactly
+      # this build, so the corresponding source ships with it (docs/RELEASING.md).
+      - name: Archive the corresponding source
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          git archive --format=tar.gz --prefix="nagham-$tag/" \
+            -o "nagham-$tag-source.tar.gz" HEAD
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Nagham ${{ steps.version.outputs.name }}
+          draft: false
+          generate_release_notes: true
+          files: |
+            app/build/outputs/apk/release/*.apk
+            nagham-${{ steps.version.outputs.tag }}-source.tar.gz
+          body: |
+            Signed release APK, built from tag `${{ steps.version.outputs.tag }}`.
+
+            The corresponding source for this build is attached as
+            `nagham-${{ steps.version.outputs.tag }}-source.tar.gz`. Nagham is
+            GPL-3.0: the source is the licence's condition, not an extra.

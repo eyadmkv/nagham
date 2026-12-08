@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Scaffold manifest: no activity yet. The app has no screens until the mockups
+  are approved, and this file is here so the test source sets, lint and the
+  release pipeline have something real to build against.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Nagham" />
+
+</manifest>

@@ -54,11 +54,29 @@ This is the part that keeps the build honest against `../mockups/screens/`.
 
 ## 5. CI
 
-- `./gradlew test` and the screenshot suite on every pull request.
-- The screenshot job uploads the diff images as artifacts so a regression is visible, not
-  just red.
-- A lint gate for hardcoded strings (`HardcodedText`) and for any added permission, so the
+Five workflows in `.github/workflows/`, each with one job that can fail on its own:
+
+| Workflow | Runs | What it proves |
+| --- | --- | --- |
+| `build.yml` | push to main, every pull request | debug assembles, and release assembles with minification on |
+| `lint.yml` | push to main, every pull request | `lintDebug` clean, report uploaded even on failure |
+| `test.yml` | push to main, every pull request | `testDebugUnitTest`: plain JUnit plus Robolectric; report uploaded |
+| `icons.yml` | push to main, every pull request | no Unicode character stands in for an icon |
+| `release.yml` | a `v*` tag, or by hand | the APK is signed with the release key and the source ships with it |
+
+- **One task, two kinds of test.** `testDebugUnitTest` runs the plain JUnit tests and the
+  Robolectric ones together; `testOptions.unitTests.isIncludeAndroidResources = true` is what
+  gives Robolectric the merged manifest and resources. Robolectric's runtime image is cached
+  between runs, keyed on `gradle/libs.versions.toml`.
+- **Instrumented tests** run on an emulator in `test.yml` on main and on request, not on every
+  pull request: they need KVM, and the pull request loop should stay fast.
+- **The screenshot suite** (Paparazzi) joins the `test.yml` job when the first screen lands; its
+  diff images upload as artifacts so a regression is visible, not just red.
+- **Lint is a gate**, not advice: hardcoded strings and any added permission fail it, so the
   no-network rule cannot be broken quietly.
+- **The icon check** is `scripts/check_no_unicode_icons.py` and it runs locally too:
+  `python3 scripts/check_no_unicode_icons.py .` It already caught four check marks used as
+  glyphs in the palette mockup, which are now a vector icon.
 
 ## Crash blocker acceptance
 
