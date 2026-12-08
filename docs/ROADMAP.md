@@ -83,6 +83,37 @@ it, so the error screen has to exist before that build does.
   library, playlists and history, and a start with no network behaves exactly like a normal
   launch.
 
+## Phase 5 (optional) — YouTube Music, with gates
+
+Not part of v1 and not started. It is written down because it changes the licence, the
+privacy promise and the distribution of the whole app, so it has to be a decision, not a
+feature added quietly. Facts behind it are in `ARCHITECTURE.md` and `RELEASING.md`.
+
+**Gate 1 — licence and distribution.** He accepts that reusing Metrolist's GPL-3.0 protocol
+work makes the app GPL-3.0, that the full source of every build is published, and that this
+build cannot ship on Play. If any of those is a no, the phase stops here, or becomes a
+separate GPL-3.0 app with its own package name.
+
+**Gate 2 — accounts and privacy.** He decides whether sign-in exists (anonymous browsing
+only, or a real account), what is stored on the device, and rewrites the privacy promise
+accordingly. The network stops being the single exception and becomes a core capability.
+
+**Gate 3 — technical proof.** A spike, before any screen changes: one search, one album
+browse, one track playing through Media3 from an InnerTube-resolved stream, in a throwaway
+module. If that does not work cleanly, the phase ends there.
+
+**If the gates pass:**
+
+- Reuse Metrolist's API clients under GPL-3.0, credit them in About and the README, keep the
+  upstream notices.
+- Nagham's own work stays: every screen, the design system, the queue, the player, the local
+  library. Streaming becomes a second source, never a replacement, so the offline app keeps
+  working.
+- New screens in the same system: a source switcher, a sign-in state, a streamed track
+  indicator, and the offline-fallback state for a track that is not on the device.
+- Distribution: APK from the portfolio plus GitHub releases, self-updating through the update
+  gate; no Play listing for this build.
+
 ## Later, if he wants it
 
 Light theme pass. English strings. Android Auto. Widgets. Lyrics from embedded tags.

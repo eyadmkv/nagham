@@ -218,6 +218,48 @@ The manifest stays for direct-APK installs, which is the case it exists for.
 the manifest and the APK. Nothing else opens a socket, and the privacy page says exactly
 that.
 
+## YouTube Music (a later phase, not v1)
+
+Requested as a roadmap direction, modelled on Metrolist. Nothing here is built, and this
+section exists so the decision is made with the facts in front of us.
+
+**What Metrolist is.** `github.com/MetrolistGroup/Metrolist`, a Kotlin YouTube Music client
+for Android, iOS and desktop, roughly 15.8k stars, licensed **GPL-3.0**. It states plainly
+that it is not affiliated with, authorised or endorsed by YouTube or Google, and its own
+README warns that using it to access YouTube Music may violate YouTube's Terms of Service,
+that the user carries the risk, and that there have been no reported account bans but that
+this guarantees nothing.
+
+**How it works, read from its source.** It speaks YouTube Music's internal InnerTube API
+directly rather than through any public API: `shared/src/commonMain/kotlin/com/metrolist/shared/youtube/`
+and `.../api/` hold browse, search, playlist-edit, history and lyrics clients
+(`YouTubeBrowseOperations`, `YouTubeSearchOperations`, `YouTubePlaylistEdits`,
+`InnerTubeLyricsApi`), with playback extraction behind its own cooldown logic
+(`youtube/playback/ExtractionCooldown.kt`). The HTTP layer is Ktor; playback is Media3 /
+ExoPlayer, the same player Nagham already uses. Signing in is optional: it can run on
+anonymous visitor data or on a signed-in account.
+
+**What that implies for Nagham**, if the phase is taken on:
+
+- **Accounts become real.** A signed-in YouTube Music account means credentials on the
+  device, server-side library state (likes, playlists, history) that the local Room database
+  does not own, and a second source of truth next to MediaStore.
+- **The network stops being an exception.** Today the only socket is the update manifest.
+  A streaming phase makes the network a core capability, and the privacy page changes from
+  "reads files on your device" to "talks to YouTube on your behalf".
+- **The licence changes.** GPL-3.0 is copyleft: linking any Metrolist code makes Nagham a
+  GPL-3.0 work, which means the full corresponding source of every distributed build must be
+  published under the same terms, with the notices kept. That is a decision about the whole
+  app, not one feature.
+- **Distribution changes.** See `RELEASING.md`: an unofficial YouTube client cannot ship on
+  Play.
+
+**Boundary if it is built.** Reuse Metrolist's protocol work (its API clients) under GPL-3.0
+with the credit it requires, rather than re-deriving the InnerTube calls; keep every screen,
+the design system, the queue, the player and the local library as Nagham's own; make
+streaming additive (a source next to the local library), never a replacement, so the offline
+app keeps working exactly as it does now.
+
 ## Testing seams
 
 - `MediaStoreRepository` is an interface with a fake backed by an in-memory track list, so

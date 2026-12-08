@@ -48,7 +48,9 @@ device, and laid out natively for Arabic.
 
 ## 5. Explicitly not in v1
 
-- No streaming, no online catalogue, no recommendations, no radio.
+- No streaming, no online catalogue, no recommendations, no radio in v1. A YouTube Music
+  phase is written up in `ROADMAP.md` as an optional later phase with its own gates, because
+  it changes the licence, the privacy promise and the distribution of the whole app.
 - No accounts, sign-in, sync, cloud backup or sharing between devices.
 - No analytics, no crash reporting upload, no ads. The only network call is the update
   manifest; nothing else opens a socket.

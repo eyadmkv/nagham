@@ -58,3 +58,32 @@ build pass.
 Play keeps the previous release; a bad build is halted in the console rather than patched
 forward in a hurry. Because the library is the user's own files, a rollback never risks
 their music, only the app's own Room database, which Auto Backup restores.
+
+## If YouTube Music is added
+
+Three consequences, in the order they bite.
+
+**1. The licence of the whole app changes.** Metrolist is GPL-3.0. Linking any of its code
+makes Nagham a GPL-3.0 work: the complete corresponding source of every binary distributed
+has to be published under GPL-3.0, with copyright notices and the licence kept, and no
+additional restrictions may be layered on top. Nagham is MIT today; that would end. The
+clean way to keep the two apart is to keep the local-only player as it is and, if a
+streaming client is wanted, ship it as its own GPL-3.0 app with its own package name,
+listing and source repository.
+
+**2. It cannot ship on Google Play.** Play's Intellectual Property policy says, in its own
+words, that developers must not "create an app that encourages or facilitates the
+infringement of intellectual property rights (e.g. unauthorized streaming)". YouTube's Terms
+of Service forbid accessing the service other than through the public interface, which is
+exactly what an unofficial client does, and Metrolist's README says so itself. Google forced
+YouTube Vanced to shut down in March 2022 on these grounds. So a YouTube Music phase means
+APK distribution from the portfolio and GitHub, self-updating through the update gate, and
+no Play listing for that build. The local-only Nagham can still go to Play; the streaming
+build cannot.
+
+**3. The credit and the disclosures.** GPL-3.0 requires the notices and the source; beyond
+that, credit Metrolist by name in About and in the README ("built with the YouTube Music
+protocol work from Metrolist, GPL-3.0"), link the upstream repository, and state that the
+build is unofficial and not affiliated with YouTube or Google. The privacy page has to say
+that the app talks to YouTube and holds an account session, which is a different promise
+from the one the local player makes.
