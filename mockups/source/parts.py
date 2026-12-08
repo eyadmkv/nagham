@@ -5,8 +5,11 @@ STATUS = '''<div class="status"><div class="r"><span class="num" dir="ltr">١١:
 <svg viewBox="0 0 24 14" style="width:20px;height:12px"><rect x=".7" y=".7" width="18.6" height="12.6" rx="3.4" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".55"/><rect x="2.6" y="2.6" width="11.4" height="8.8" rx="2.1"/><path d="M21.2 5.2v3.6a2 2 0 0 0 0-3.6z"/></svg>
 </div></div>'''
 GEST = '<div class="gest"><i></i></div>'
-def nav(active):
+EN_LABELS={"home":"Listen","library":"Library","search":"Search","settings":"Settings"}
+def nav(active, lang="ar"):
     items=[("home","استمع","i-headphones"),("library","المكتبة","i-library"),("search","البحث","i-search"),("settings","الإعدادات","i-settings")]
+    if lang=="en":
+        items=[(k,EN_LABELS[k],ic) for k,_,ic in items]
     out='<div class="navbar">'
     for k,label,icon in items:
         cls=' class="on"' if k==active else ''

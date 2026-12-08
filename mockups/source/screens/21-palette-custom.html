@@ -1,0 +1,48 @@
+<div class="screen cus">
+<style>
+.cus .appbar{height:64px}
+.cus .big{margin:10px 16px 0;height:104px;border-radius:16px;background:var(--primary);position:relative;overflow:hidden}
+.cus .big .in{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.cus .big .hx{font-size:13px;font-weight:700;color:var(--on-primary);font-variant-numeric:tabular-nums}
+.cus .big .nm{font-size:15px;font-weight:700;color:var(--on-primary)}
+.cus .rail{margin:18px 16px 0;height:14px;border-radius:7px;position:relative;
+  background:linear-gradient(90deg,#FF5C5C,#FFB25C,#F2E85C,#5CE07A,#5CD8E0,#5C8CFF,#A55CFF,#FF5CB8,#FF5C5C)}
+.cus .rail .th{position:absolute;top:-5px;width:8px;height:24px;border-radius:4px;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.5);inset-inline-start:62%}
+.cus .roles{margin:20px 16px 0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.cus .role{border-radius:12px;padding:10px;height:66px;display:flex;flex-direction:column;justify-content:space-between}
+.cus .role .k{font-size:10px;font-weight:600;opacity:.8}
+.cus .role .v{font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.cus .prev{margin:20px 16px 0;border-radius:14px;background:var(--sc-high);padding:10px;display:flex;gap:12px;align-items:center}
+.cus .prev img{width:56px;height:56px;border-radius:6px;object-fit:cover}
+.cus .prev .tx{flex:1;min-width:0}
+.cus .prev .a{font-size:13.5px;font-weight:600}
+.cus .prev .b{font-size:11px;color:var(--on-surface-variant);margin-top:2px}
+.cus .prev .pf{width:44px;height:44px;border-radius:22px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;flex:none}
+.cus .prev .pf svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.cus .cc{margin:18px 16px 0;display:flex;flex-direction:column;gap:8px}
+.cus .cc .r{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.cus .cc .r .l{color:var(--on-surface-variant)}
+.cus .cc .r .v{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ok)}
+.cus .cc .r .v.warn{color:var(--error)}
+.cus .save{position:absolute;bottom:26px;inset-inline:16px}
+</style>
+{{STATUS}}
+<div class="appbar"><button class="ibtn"><svg class="i"><use href="#i-chevron-right"/></svg></button><div class="t" style="font-size:20px">لون مخصص</div><div style="width:40px"></div></div>
+<div class="big"><div class="in"><div><div class="nm">يشم غامق</div><div class="hx" dir="ltr" style="opacity:.7">#29A383</div></div><div style="color:var(--on-primary);opacity:.85"><svg class="i" style="width:22px;height:22px"><use href="#i-disc-3"/></svg></div></div></div>
+<div class="rail"><div class="th"></div></div>
+<div class="roles">
+  <div class="role" style="background:var(--primary);color:var(--on-primary)"><div class="k">اللون</div><div class="v" dir="ltr">#29A383</div></div>
+  <div class="role" style="background:var(--primary-container);color:var(--on-primary-container)"><div class="k">الحاوية</div><div class="v" dir="ltr">#0F2E22</div></div>
+  <div class="role" style="background:var(--sc-high);color:var(--on-surface)"><div class="k">السطح</div><div class="v" dir="ltr">#111111</div></div>
+</div>
+<div class="prev"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">لِخفة · مريم صالح</div></div><div class="pf"><svg><use href="#i-play"/></svg></div></div>
+<div class="cc">
+  <div class="r"><span class="l">النص على السطح</span><span class="v">١٦٫٣:١ ✓</span></div>
+  <div class="r"><span class="l">النص على اللون</span><span class="v">٧٫١:١ ✓</span></div>
+  <div class="r"><span class="l">العنوان الكبير</span><span class="v">٨٫٤:١ ✓</span></div>
+  <div class="r"><span class="l">حدود العناصر</span><span class="v">٣٫٢:١ ✓</span></div>
+</div>
+<button class="btn filled save">حفظ اللوحة</button>
+{{GEST}}
+</div>

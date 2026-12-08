@@ -1,18 +1,19 @@
-<div class="screen home">
+<div class="screen home" style="--art:#564129">
 <style>
 .tblock{display:flex;flex-direction:column;padding:0 12px}
 .wordmark{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--primary);line-height:1.2;margin-bottom:2px}
 .appbar.medium{align-items:flex-end;padding-bottom:10px;height:104px}
 .appbar.medium .acts{align-self:flex-start;margin-top:4px}
 .sub{padding:0 28px;font-size:12px;color:var(--on-surface-variant);flex:none}
-.hero{margin:14px 16px 0;padding:12px;border-radius:12px;background:var(--sc-high);display:flex;gap:12px;align-items:center;flex:none}
+.hero{margin:14px 16px 0;padding:12px;border-radius:12px;background:var(--sc-high);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-surface) 7%,transparent);display:flex;gap:12px;align-items:center;flex:none}
 .hero img{width:84px;height:84px;border-radius:6px;object-fit:cover;flex:none}
 .hero .tx{flex:1;min-width:0}
-.hero .k{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.02em}
+.hero .k{font-size:10.5px;font-weight:700;color:var(--primary);letter-spacing:.04em;opacity:.95}
 .hero .t{font-size:16px;font-weight:700;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero .meta{display:flex;align-items:center;gap:5px;margin-top:5px;font-size:12px;color:var(--on-surface-variant)}
 .hero .meta .tm{font-variant-numeric:tabular-nums}
-.hero .go{width:48px;height:48px;border-radius:24px;background:var(--primary-container);color:var(--on-primary-container);border:0;display:flex;align-items:center;justify-content:center;flex:none}
+.hero .go{width:48px;height:48px;border-radius:24px;background:var(--primary);color:var(--on-primary);border:0;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 10px 22px -8px color-mix(in srgb,var(--primary) 60%,transparent)}
 .hero .go svg{width:20px;height:20px;fill:currentColor;stroke:none}
 .shead{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin-bottom:10px}
 .shead .l{font-size:16px;font-weight:700}
@@ -40,11 +41,11 @@
 </div>
 <div class="sub">٢٤٧ أغنية · ١٨ ألبومًا · ٢٫٤ جيجابايت</div>
 <div class="hero">
-  <img src="../../art/lekhfa.jpg">
+  <img class="artx" src="../../art/lekhfa.jpg">
   <div class="tx">
     <div class="k">تابع من حيث توقفت</div>
     <div class="t">مزيكا وخوف</div>
-    <div class="meta"><span>لِخفة</span><span>·</span><span class="tm" dir="ltr">٢:٠٤</span><span>من</span><span class="tm" dir="ltr">٥:٢٦</span></div>
+    <div class="meta"><span style="display:flex;color:var(--primary)"><svg class="i" style="width:12px;height:12px"><use href="#i-smartphone"/></svg></span><span>لِخفة</span><span>·</span><span class="tm" dir="ltr">٢:٠٤</span><span>من</span><span class="tm" dir="ltr">٥:٢٦</span></div>
   </div>
   <button class="go"><svg><use href="#i-play"/></svg></button>
 </div>

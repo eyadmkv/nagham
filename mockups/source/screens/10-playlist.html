@@ -1,0 +1,41 @@
+<div class="screen pl">
+<style>
+.cover{width:168px;height:168px;border-radius:6px;margin:2px auto 0;object-fit:cover;display:block;box-shadow:inset 0 0 0 1px rgba(230,226,216,.10)}
+.pt{font-size:22px;font-weight:700;text-align:center;margin-top:12px}
+.pm{font-size:12px;color:var(--on-surface-variant);text-align:center;margin-top:4px}
+.pacts{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+.pr{display:flex;align-items:center;gap:10px;height:52px;padding:0 12px 0 14px;position:relative}
+.pr .grip{color:var(--on-surface-variant);opacity:.55;display:flex;flex:none}
+.pr .grip svg{width:15px;height:15px}
+.pr img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
+.pr .tx{flex:1;min-width:0}
+.pr .tx .a{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr .tx .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.pr .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.pr::after{content:"";position:absolute;bottom:0;inset-inline:58px 14px;height:1px;background:var(--outline-variant)}
+.pr:last-child::after{display:none}
+.pr.now .a{color:var(--primary)}
+</style>
+{{STATUS}}
+<div class="appbar"><button class="ibtn on"><svg class="i"><use href="#i-chevron-right"/></svg></button><button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+<img class="cover" src="../../art/lekhfa.jpg">
+<div class="pt">قائمتي الصباحية</div>
+<div class="pm">١٢ أغنية · ٥٤ دقيقة</div>
+<div class="pacts"><button class="btn filled"><svg><use href="#i-play"/></svg>تشغيل</button>
+<button class="ibtn"><svg class="i"><use href="#i-shuffle"/></svg></button>
+<button class="ibtn"><svg class="i"><use href="#i-plus"/></svg></button></div>
+<div style="flex:none;margin-top:8px">
+<div class="pr now"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٥:٢٦</div></div>
+<div class="pr"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب</div></div><div class="d" dir="ltr">٤:٤٧</div></div>
+<div class="pr"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٣٠</div></div>
+<div class="pr"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">سِر</div></div><div class="d" dir="ltr">٥:١٩</div></div>
+<div class="pr"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/nesay.jpg"><div class="tx"><div class="a">نساي</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٢٥</div></div>
+</div>
+<div style="flex:1"></div>
+<div class="mini"><div class="bar"><b style="width:38%"></b></div>
+  <img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+  <button><svg class="i"><use href="#i-pause"/></svg></button>
+  <button><svg class="i"><use href="#i-skip-forward"/></svg></button></div>
+{{NAV library}}
+{{GEST}}
+</div>

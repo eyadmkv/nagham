@@ -1,78 +1,104 @@
-<div class="screen np">
+<div class="screen np" style="--art:#564129">
 <style>
 .np{padding:0}
-.npbg{position:absolute;inset:-40px;z-index:0;overflow:hidden}
-.npbg img{width:100%;height:100%;object-fit:cover;filter:blur(60px) saturate(1.2) brightness(.7);transform:scale(1.3);opacity:.30}
-.npscrim{position:absolute;inset:0;z-index:1;
- background:linear-gradient(180deg,rgba(20,19,15,.30) 0%,rgba(20,19,15,.62) 34%,rgba(20,19,15,.92) 66%,var(--surface) 86%)}
-.np .status,.np-top,.np-body,.np .gest{position:relative;z-index:2}
 .np-top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none}
-.np-src{text-align:center}
-.np-src .k{font-size:11px;letter-spacing:.06em;color:var(--on-surface-variant);font-weight:500}
-.np-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:8px 24px 0;min-height:0}
-.np-art{position:relative;flex:none}
-.np-art img{width:312px;height:312px;border-radius:6px;object-fit:cover;display:block}
-.np-art::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(230,226,216,.10)}
-.np-meta{display:flex;align-items:flex-start;gap:8px}
+.np-src{display:flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:13px;
+  background:color-mix(in srgb,var(--on-surface) 7%,transparent);color:var(--on-surface-variant);font-size:11px;font-weight:600}
+.np-src svg{width:13px;height:13px}
+.np-body{flex:1;display:flex;flex-direction:column;padding:4px 22px 0;min-height:0}
+.np-art{position:absolute;top:0;inset-inline:0;height:404px;overflow:hidden;z-index:0;
+  -webkit-mask-image:linear-gradient(180deg,#000 74%,rgba(0,0,0,.35) 92%,transparent 100%)}
+.np-art img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
+.np-bleed{position:absolute;top:330px;inset-inline:-24%;height:230px;z-index:0;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 34%,transparent 88%)}
+.np-bleed img{width:100%;height:100%;object-fit:cover;filter:blur(56px) saturate(1.8) brightness(.85);opacity:.5;transform:scale(1.25)}
+.np-art::after{display:none}
+.np-top{position:relative;z-index:3;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none;margin-top:0}
+.np-top::before{content:"";position:absolute;inset:-26px 0 auto;height:120px;background:linear-gradient(180deg,rgba(10,9,8,.74),rgba(10,9,8,.34) 46%,transparent);z-index:2}
+.np-top .ibtn{color:#F6F1EA}
+.np-src{background:rgba(12,11,9,.42);color:#F2EDE6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.np .status{color:#FFF7EC;position:relative;z-index:3;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.np-body{padding-top:400px}
+.np-art img{width:100%;height:100%;border-radius:0;object-fit:cover;display:block}
+.np-art::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(235,230,222,.12)}
+.np-meta{margin-top:24px;display:flex;align-items:flex-start;gap:6px}
 .np-meta .txt{flex:1;min-width:0}
-.np-title{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-.np-artist{font-size:13px;color:var(--on-surface-variant);margin-top:5px}
-.np-alb{font-size:11px;color:var(--on-surface-variant);opacity:.8;margin-top:4px}
+.np-title{font-size:25px;font-weight:700;letter-spacing:-.012em;line-height:1.16;display:flex;align-items:center;gap:6px}
+.np-title .go{color:var(--on-surface-variant);opacity:.55;display:flex;flex:none}
+.np-title .go svg{width:17px;height:17px}
+.np-sub{margin-top:7px;font-size:12.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-sub .dot{opacity:.5}
+.np-sub .sbg{display:flex;color:var(--primary);opacity:.9}
+.np-sub .sbg svg{width:13px;height:13px}
+.np-meta .ibtn{color:var(--on-surface-variant)}
+.np-bottom{margin-top:auto;display:flex;flex-direction:column;gap:13px;padding-bottom:6px}
 .np-seek{width:100%}
-.seektimes{display:flex;justify-content:space-between;margin-top:6px;font-size:11.5px;color:var(--on-surface-variant);font-variant-numeric:tabular-nums}
-.np-controls{display:flex;align-items:center;justify-content:space-between;padding:0 2px}
+.np-seek .sl{position:relative;height:22px;display:flex;align-items:center;direction:rtl}
+.np-seek .tr{position:absolute;inset-inline:0;height:6px;border-radius:3px;background:color-mix(in srgb,var(--on-surface) 16%,transparent)}
+.np-seek .buf{position:absolute;inset-inline-start:0;width:56%;height:6px;border-radius:3px;background:color-mix(in srgb,var(--on-surface) 26%,transparent)}
+.np-seek .ac{position:absolute;inset-inline-start:0;width:38%;height:6px;border-radius:3px;background:var(--primary)}
+.np-seek .th{position:absolute;width:15px;height:15px;border-radius:8px;background:var(--primary);
+  box-shadow:0 2px 8px -1px color-mix(in srgb,var(--primary) 60%,transparent);transform:translateX(50%)}
+.seektimes{display:flex;justify-content:space-between;margin-top:5px;font-size:11px;font-weight:500;
+  color:var(--on-surface-variant);font-variant-numeric:tabular-nums;opacity:.9}
+.np-controls{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
 .np-controls button{border:0;background:none;color:var(--on-surface);padding:0;display:flex;align-items:center;justify-content:center}
-.np-controls .sec{width:44px;height:44px;color:var(--on-surface-variant);border-radius:22px}
+.np-controls .sec{width:42px;height:42px;border-radius:21px;color:color-mix(in srgb,var(--on-surface) 62%,transparent)}
 .np-controls .sec svg{width:20px;height:20px}
 .np-controls .sec.on{color:var(--primary)}
-.np-controls .skip{width:52px;height:52px}
-.np-controls .skip svg{width:28px;height:28px;stroke-width:1.9}
-.np-controls .playfab{width:64px;height:64px;border-radius:32px;background:var(--primary-container);color:var(--on-primary-container);display:flex;align-items:center;justify-content:center}
-.playfab svg{width:26px;height:26px;stroke-width:2.2}
-.np-foot{display:flex;align-items:center;justify-content:space-between;padding:0 12px;height:34px}
-.np-foot button{border:0;background:none;color:var(--on-surface-variant);padding:0;display:flex;align-items:center;gap:7px;font-family:Cairo;font-size:11.5px;font-weight:500}
-.np-foot svg{width:20px;height:20px}
-.np-foot .on{color:var(--on-surface)}
+.np-controls .sec.on::after{content:"";position:absolute;margin-top:30px;width:4px;height:4px;border-radius:2px;background:var(--primary)}
+.np-controls .skip{width:50px;height:50px}
+.np-controls .skip svg{width:29px;height:29px;stroke-width:1.7}
+.np-controls .playfab{width:68px;height:68px;border-radius:34px;background:var(--primary);color:var(--on-primary);
+  box-shadow:0 14px 30px -10px color-mix(in srgb,var(--primary) 62%,transparent),0 2px 6px rgba(0,0,0,.35)}
+.np-controls .playfab svg{width:27px;height:27px;stroke-width:2.3;fill:currentColor;stroke:none}
+.np-foot{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start;padding:0 8px}
+.np-foot button{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;
+  font-family:Cairo;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:3px 0;
+  color:color-mix(in srgb,var(--on-surface) 56%,transparent)}
+.np-foot button svg{width:21px;height:21px}
+.np-foot button.on{color:var(--on-surface)}
+.np-foot button.on svg{color:var(--on-surface)}
 </style>
-<div class="npbg"><img src="../../art/lekhfa.jpg" alt=""></div>
-<div class="npscrim"></div>
+<div class="amb"></div>
+<div class="amb-veil"></div>
+<div class="np-art"><img src="../../art/lekhfa.jpg" alt=""></div>
+<div class="np-bleed"><img src="../../art/lekhfa.jpg" alt=""></div>
 {{STATUS}}
-<div class="np-top">
+<div class="np-top ambz">
   <button class="ibtn"><svg class="i"><use href="#i-chevron-down"/></svg></button>
-  <div class="np-src"><span class="k">يُشغَّل الآن</span></div>
+  <div class="np-src"><svg class="i"><use href="#i-smartphone"/></svg>من جهازك</div>
   <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
 </div>
-<div class="np-body">
-  <div class="np-art"><img src="../../art/lekhfa.jpg" alt=""></div>
+<div class="np-body ambz">
   <div class="np-meta">
     <div class="txt">
-      <div class="np-title">مزيكا وخوف</div>
-      <div class="np-artist">مريم صالح، موريس لوقا وتامر أبو غزالة</div>
-      <div class="np-alb">لِخفة</div>
+      <div class="np-title">مزيكا وخوف<span class="go"><svg class="i"><use href="#i-chevron-left"/></svg></span></div>
+      <div class="np-sub"><span>مريم صالح، موريس لوقا وتامر أبو غزالة</span><span class="dot">·</span><span>لِخفة</span></div>
     </div>
     <button class="ibtn"><svg class="i"><use href="#i-heart"/></svg></button>
   </div>
-  <div class="np-seek">
-    <div class="slider">
-      <div class="track"></div>
-      <div class="active" style="width:38%"></div>
-      <div class="handle" style="inset-inline-start:38%"></div>
-      <div class="stop"></div>
+  <div class="np-bottom">
+    <div class="np-seek">
+      <div class="sl">
+        <div class="tr"></div><div class="buf"></div><div class="ac"></div>
+        <div class="th" style="inset-inline-start:38%"></div>
+      </div>
+      <div class="seektimes"><span dir="ltr">٢:٠٤</span><span dir="ltr">٣:٢٢</span></div>
     </div>
-    <div class="seektimes"><span dir="ltr">٢:٠٤</span><span dir="ltr">٣:٢٢</span></div>
-  </div>
-  <div class="np-controls">
-    <button class="sec on"><svg class="i"><use href="#i-shuffle"/></svg></button>
-    <button class="skip"><svg class="i"><use href="#i-skip-back"/></svg></button>
-    <button class="playfab"><svg class="i"><use href="#i-pause"/></svg></button>
-    <button class="skip"><svg class="i"><use href="#i-skip-forward"/></svg></button>
-    <button class="sec"><svg class="i"><use href="#i-repeat"/></svg></button>
-  </div>
-  <div class="np-foot">
-    <button><svg class="i"><use href="#i-text-quote"/></svg>الكلمات</button>
-    <button class="on"><svg class="i"><use href="#i-list-music"/></svg>التالي</button>
-    <button><svg class="i"><use href="#i-clock"/></svg></button>
-  </div>
+    <div class="np-controls">
+      <button class="sec on" style="position:relative"><svg class="i"><use href="#i-shuffle"/></svg></button>
+      <button class="skip"><svg class="i"><use href="#i-skip-back"/></svg></button>
+      <button class="playfab"><svg class="i"><use href="#i-pause"/></svg></button>
+      <button class="skip"><svg class="i"><use href="#i-skip-forward"/></svg></button>
+      <button class="sec"><svg class="i"><use href="#i-repeat"/></svg></button>
+    </div>
+    <div class="np-foot">
+      <button><svg class="i"><use href="#i-text-quote"/></svg><span>الكلمات</span></button>
+      <button class="on"><svg class="i"><use href="#i-list-music"/></svg><span>التالي</span></button>
+      <button><svg class="i"><use href="#i-clock"/></svg><span>مؤقت</span></button>
+    </div>
 </div>
 {{GEST}}
 </div>
