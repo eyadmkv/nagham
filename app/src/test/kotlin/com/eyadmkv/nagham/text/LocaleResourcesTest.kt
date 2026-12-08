@@ -1,4 +1,4 @@
-package io.github.eyadmkv.nagham.text
+package com.eyadmkv.nagham.text
 
 import android.content.Context
 import android.text.TextUtils
@@ -6,7 +6,7 @@ import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
-import io.github.eyadmkv.nagham.R
+import com.eyadmkv.nagham.R
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config

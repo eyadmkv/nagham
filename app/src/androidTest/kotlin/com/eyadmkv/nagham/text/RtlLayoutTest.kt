@@ -1,4 +1,4 @@
-package io.github.eyadmkv.nagham.text
+package com.eyadmkv.nagham.text
 
 import android.content.Context
 import android.view.View

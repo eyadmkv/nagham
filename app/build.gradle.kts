@@ -17,11 +17,11 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "io.github.eyadmkv.nagham"
+    namespace = "com.eyadmkv.nagham"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.eyadmkv.nagham"
+        applicationId = "com.eyadmkv.nagham"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
