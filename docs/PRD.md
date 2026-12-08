@@ -140,12 +140,16 @@ normalised alef/ya forms.
 
 ## 10. Constraints
 
-- **Offline.** Everything works with no connection, forever. The single network call in the
-  app is the update manifest (see `ARCHITECTURE.md`), which exists because the app is
-  distributed as an APK outside Play.
+- **Offline first.** The local player works with no connection, forever. The network is used
+  for two things only: the update manifest (see `ARCHITECTURE.md`), and, from phase 5, the
+  YouTube Music phase the user opts into.
 - **No login.** No identity in the app beyond what Android already knows.
 - **No streaming.** There is no catalogue and no server; the library is the device.
 - **Mockups first.** No implementation until the look is approved; the build then follows
   the mockups rather than re-deciding them.
 - **One hand.** The project has no designer, artist or backend: art is the user's own
   files, icons are an open set, and everything ships from one person's machine.
+- **GPL-3.0.** Decided at the start, because the YouTube Music phase reuses GPL-3.0 protocol
+  work. Anyone who receives a build can get its source; modified versions stay GPL-3.0.
+- **Outside Play.** The app is distributed as a signed APK and updates itself. See
+  `RELEASING.md` for why a Play listing is not available to it.

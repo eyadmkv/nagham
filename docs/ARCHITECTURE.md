@@ -209,10 +209,10 @@ the next interval tries again. Only an explicit user-initiated check shows a fai
 التحقق، جرّب بعدين"), and a hard gate always keeps "إعادة المحاولة" available so a bad
 connection can never become a dead end.
 
-**On Play.** If Nagham ships on Play, the manifest gate stands down: the checker returns
-null when the installer package is `com.android.vending`, and Play In-App Updates
-(`AppUpdateManager`) takes over, flexible for the soft case and immediate for the hard one.
-The manifest stays for direct-APK installs, which is the case it exists for.
+**No store channel.** Nagham is not on Play (see `RELEASING.md`), so the manifest gate is the
+only update path there is, and it has to be reliable: it runs on launch, it retries on the
+next interval, and the crash screen offers it as the first action. Play In-App Updates never
+enters the picture.
 
 **Permission.** This is the one place the app needs the network: `INTERNET`, used only for
 the manifest and the APK. Nothing else opens a socket, and the privacy page says exactly
@@ -247,12 +247,14 @@ anonymous visitor data or on a signed-in account.
 - **The network stops being an exception.** Today the only socket is the update manifest.
   A streaming phase makes the network a core capability, and the privacy page changes from
   "reads files on your device" to "talks to YouTube on your behalf".
-- **The licence changes.** GPL-3.0 is copyleft: linking any Metrolist code makes Nagham a
-  GPL-3.0 work, which means the full corresponding source of every distributed build must be
-  published under the same terms, with the notices kept. That is a decision about the whole
-  app, not one feature.
-- **Distribution changes.** See `RELEASING.md`: an unofficial YouTube client cannot ship on
-  Play.
+- **The licence is GPL-3.0, and that is decided.** Nagham is GPL-3.0 from the first commit,
+  so linking Metrolist's protocol work is consistent with it. The obligation is to the
+  recipient of a build: the corresponding source of that build is available, either as a
+  public tag or as a source archive beside the APK. Modified Nagham stays GPL-3.0. Code that
+  is never distributed may stay private; the repository does not have to be public for the
+  licence to be satisfied.
+- **Distribution is outside Play regardless.** See `RELEASING.md`: an unofficial YouTube
+  client cannot ship on Play, and the app already updates itself through its own gate.
 
 **Boundary if it is built.** Reuse Metrolist's protocol work (its API clients) under GPL-3.0
 with the credit it requires, rather than re-deriving the InnerTube calls; keep every screen,

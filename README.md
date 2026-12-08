@@ -28,8 +28,9 @@ dynamic-colour rule gets checked: anything that does not re-theme is a bug.
 ## Stack
 
 Kotlin, Jetpack Compose, Material 3 with dynamic colour, Media3 / ExoPlayer, Room for
-playlists and history, MediaStore as the source of truth for the library. Min SDK 26. No
-network permission in the manifest.
+playlists and history, MediaStore as the source of truth for the library. Min SDK 26. The
+manifest asks for one permission beyond reading audio: `INTERNET`, for the update manifest
+and, later, for streaming.
 
 ## Status
 
@@ -78,7 +79,20 @@ design token and component style; the values there are the values in
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+GPL-3.0. See [LICENSE](LICENSE). Nagham is copyleft from the first commit: anyone who gets a
+build is entitled to the source of that build, and a modified Nagham stays GPL-3.0. The repo
+is the source that satisfies it once a build is published.
+
+Nagham is distributed as a signed APK, not through Play. The streaming phase makes it an
+unofficial client of a Google service, which Play's intellectual-property policy does not
+allow, and the app updates itself through its own gate. Details in
+[RELEASING.md](docs/RELEASING.md).
+
+## Credit
+
+The YouTube Music phase (see [ROADMAP.md](docs/ROADMAP.md)) builds on the protocol work in
+[Metrolist](https://github.com/MetrolistGroup/Metrolist), GPL-3.0, by the Metrolist
+development team. Nagham is not affiliated with YouTube or Google.
 
 Album artwork in `mockups/art/` is real Egyptian release artwork, used so the mockups show
 the app with believable content. It is not part of the app and carries no licence from this

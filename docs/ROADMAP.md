@@ -51,11 +51,12 @@ Four phases. Each one ends with something that can be looked at on a phone and c
 - Screenshot CI comparing builds to `mockups/screens/` on every PR.
 - Accessibility pass: TalkBack labels for every control, 48dp targets, contrast checks on
   both schemes, reduce-motion fallbacks.
-- Play Console: listing copy, screenshots from the real build, data-safety form (no data
-  collected, no network), content rating.
-- Privacy page and APK hosting alongside the portfolio, as with Tessera.
-- **Done when:** a signed release build is installed from Play on the user's own phone and
-  the seven screens still match the mockups.
+- Release notes, the privacy page, and the APK hosted on the portfolio and as a GitHub
+  release, with the source for that build published alongside it (see `RELEASING.md`).
+- The update manifest pointed at the new build.
+- **Done when:** a signed release build installs over the previous one on his own phone,
+  updates itself from the manifest, keeps its library and playlists, and the screens still
+  match the mockups.
 
 ## Crash blocker — ships with the first installable build
 
@@ -78,41 +79,41 @@ it, so the error screen has to exist before that build does.
 - Soft sheet for a normal release; blocking gate for a breaking one.
 - Download with progress, SHA-256 verification, `PackageInstaller` session install, the
   unknown-sources permission flow.
-- Stand down to Play In-App Updates when the installer is Play.
 - **Done when:** an older build updates itself in place from a hosted APK and keeps its
   library, playlists and history, and a start with no network behaves exactly like a normal
   launch.
 
-## Phase 5 (optional) — YouTube Music, with gates
+## Phase 5 — YouTube Music
 
-Not part of v1 and not started. It is written down because it changes the licence, the
-privacy promise and the distribution of the whole app, so it has to be a decision, not a
-feature added quietly. Facts behind it are in `ARCHITECTURE.md` and `RELEASING.md`.
+A real phase, planned in the same way as the others, and the reason the app is GPL-3.0 and
+outside Play. The licence and the accounts decisions are made; what remains are the gates
+below, in order, before any screen changes.
 
-**Gate 1 — licence and distribution.** He accepts that reusing Metrolist's GPL-3.0 protocol
-work makes the app GPL-3.0, that the full source of every build is published, and that this
-build cannot ship on Play. If any of those is a no, the phase stops here, or becomes a
-separate GPL-3.0 app with its own package name.
+**Gate 1 — technical proof.** A spike in a throwaway module: one search, one album browse,
+and one track playing through Media3 from a stream resolved against YouTube Music's
+InnerTube API. If that does not work cleanly, the phase stops and the local player stands.
 
-**Gate 2 — accounts and privacy.** He decides whether sign-in exists (anonymous browsing
-only, or a real account), what is stored on the device, and rewrites the privacy promise
-accordingly. The network stops being the single exception and becomes a core capability.
+**Gate 2 — the account surface.** Decide and write down what a signed-in account means:
+whether sign-in is optional (anonymous browsing by default), what is stored on the device,
+what the library shows when a track exists both locally and on YouTube Music, and the
+privacy page rewritten to say the app talks to YouTube on the user's behalf.
 
-**Gate 3 — technical proof.** A spike, before any screen changes: one search, one album
-browse, one track playing through Media3 from an InnerTube-resolved stream, in a throwaway
-module. If that does not work cleanly, the phase ends there.
+**Gate 3 — design.** The new screens in the same system, mocked and approved before code: a
+source switcher, sign-in state, a streamed-track indicator, an offline fallback for a track
+that is not on the device, and the queue when it mixes local and streamed items.
 
-**If the gates pass:**
+**Then:**
 
-- Reuse Metrolist's API clients under GPL-3.0, credit them in About and the README, keep the
-  upstream notices.
+- Reuse Metrolist's InnerTube clients under GPL-3.0, credit them in About and the README,
+  keep the upstream notices.
 - Nagham's own work stays: every screen, the design system, the queue, the player, the local
-  library. Streaming becomes a second source, never a replacement, so the offline app keeps
-  working.
-- New screens in the same system: a source switcher, a sign-in state, a streamed track
-  indicator, and the offline-fallback state for a track that is not on the device.
-- Distribution: APK from the portfolio plus GitHub releases, self-updating through the update
-  gate; no Play listing for this build.
+  library. Streaming is a second source, never a replacement, so the offline app keeps
+  working exactly as it does now.
+- Distribution stays APK, from the portfolio and GitHub releases, self-updating through the
+  update gate; the source for each build is published with it.
+- **Done when:** a track from YouTube Music plays in the app with the same transport, queue
+  and artwork behaviour as a local one, a local track still plays with no connection, and the
+  source for the build is available to whoever receives it.
 
 ## Later, if he wants it
 
