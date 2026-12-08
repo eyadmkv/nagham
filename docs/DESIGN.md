@@ -828,3 +828,24 @@ Everything that is chrome, or that sits between the user and a surface, goes sol
 - Text over a translucent surface must clear 4.5:1 against the brightest blurred backdrop, not
   against the average. The 70% fill and the saturation are chosen for that, and a screenshot
   test at the palest cover in the set checks it.
+
+## Launcher icon (temporary)
+
+The icon in `app/src/main/res` is temporary: the نغم wordmark in orange on the app's own
+near-black ground, artwork at `assets/icon/icon-source.jpg`. It is a real adaptive icon, not one
+bitmap scaled up.
+
+- `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` compose three layers: the
+  background (the ground with its swirls, wordmark painted out), the foreground (the wordmark
+  alone on transparency) and a monochrome layer (the same silhouette in white, for Android 13
+  themed icons).
+- Every layer is rendered at five densities from a 108dp canvas, so each launcher scales from its
+  own asset rather than upscaling one bitmap.
+- The wordmark takes 56dp of that 108dp canvas, inside the 66dp safe zone, so no launcher mask
+  clips it. Checked against the safe-zone circle before committing.
+- Legacy square and round icons at 48/72/96/144/192, plus a 512px Play Store icon.
+
+Rebuild after replacing the artwork: `python3 scripts/build_icon.py`. It writes the layers, the
+two XMLs, the background colour in `values/ic_launcher_background.xml`, and a preview at
+`/tmp/icon-preview.png`. When the real icon lands, replace `assets/icon/icon-source.jpg` and run
+the script; nothing else changes.
