@@ -57,6 +57,7 @@ picker. Every string lives in resources, so a fourth language is a translation p
 | [docs/RELEASING.md](docs/RELEASING.md) | Signing, versioning, Play prep, distribution |
 | [docs/COPY.md](docs/COPY.md) | Every string in three locales, with the RTL and LTR rules |
 | [docs/screens/](docs/screens/) | One file per screen: layout, components, states, interactions, RTL, motion |
+| [eyadmkv.vercel.app/nagham](https://eyadmkv.vercel.app/nagham) | The app page on the portfolio, built from these mockups |
 | [mockups/README.md](mockups/README.md) | The index of every image in the repo: renders, comparison sheets, references |
 | `mockups/screens/` | The renders at 1080×2340 |
 | `mockups/sheets/` | Contact sheets, comparisons and iteration crops, each named for the question it answers |
