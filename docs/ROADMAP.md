@@ -165,10 +165,13 @@ line appears whenever provider data is shown, and the proxy log is empty when fe
 ## Phases 6–9 — after streaming, each with its own gate
 
 These come from studying BitChord's feature list. Each one is written as a phase with a gate
-so it cannot be half-built, and each names the screens it changes, because a feature that
-needs no screen change is either trivial or invisible.
+so it cannot be half-built, and each names the screens it changes, because a feature that needs
+no screen change is either trivial or invisible.
 
-### Phase 6 — Premium audio quality (signed in)
+None of them is a paid tier. Nagham has no monetisation anywhere: nothing is sold, nothing is
+upgraded, and no screen carries a price or an offer.
+
+### Phase 6 — Higher stream quality when signed in
 
 - **Gate:** phase 5 done, an account link that has survived seven days, and a playback
   history long enough to notice a regression (50 plays).
