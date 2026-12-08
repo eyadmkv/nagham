@@ -37,3 +37,9 @@ checked: anything that does not re-theme is a bug.
 
 A contact sheet of the first seven in the warm scheme is at
 `../../mockups/screens/00-overview.png`; it is regenerated when the set grows.
+
+The settled set, in the conventions the conventions pass established, is specified in
+`18-search.md` through `26-radio.md`: search, album, artist, playlist, queue, lyrics,
+downloads, account and premium, and radio with autoplay. Their renders are `41-search.png`
+through `49-radio.png`, and they carry the floating pill navigation, the 12dp grouped lists and
+the type scale as DESIGN sections 17 to 19 set them.
