@@ -1,0 +1,70 @@
+# Settings
+
+The list of everything the app lets you change. It is reached from the bottom navigation, so
+it is a top-level destination, not a detail screen.
+
+Render: `../../mockups/screens/08-settings.png` (Arabic, warm), `08-settings-en.png` (English,
+LTR), plus the `-b` variants.
+Source: `../../mockups/source/screens/08-settings.html`, `08-settings-en.html`.
+
+## Layout, top to bottom
+
+| Region | Height | Content |
+| --- | --- | --- |
+| Status bar | 26dp | transparent |
+| App bar | 88dp | medium app bar, title الإعدادات at 28/700, no actions |
+| Section head | 28dp | 11.5/700 in `primary`, letter-spaced |
+| Row | 50dp | 34dp icon tile, label 14/600, value 12 `on-surface-variant`, chevron at the trailing edge |
+| Switch row | 50dp | same, but the trailing element is a 46x28 switch |
+| Navigation bar | 76dp | Settings is the selected destination |
+
+Nine rows in four groups: المظهر (اللغة، الخط، المظهر), المكتبة (مجلدات المكتبة، ترتيب
+المكتبة، إعادة مسح المكتبة، استئناف من حيث توقفت), قوائم التشغيل (m3u import and export),
+عن التطبيق (الإصدار).
+
+## Components and M3 roles
+
+- **Icon tile.** 34dp square, 10dp radius, `surface-container-high` fill, 18dp glyph in
+  `on-surface-variant`. The tile is what makes a row scannable; no row carries a coloured tile
+  except the active source rows in the two-source layout.
+- **Value column.** `on-surface-variant` at 12, truncated with an ellipsis, never wrapped.
+  It states the current value so the row is readable without opening it.
+- **Switch.** Track 46x28, `primary` when on with the thumb at the trailing edge; off is
+  `surface-container-highest` with a 2dp `outline` ring and the thumb at the leading edge.
+  RTL mirrors the thumb, it does not reverse the meaning.
+- **Chevron.** `chevron-left` in RTL, `chevron-right` in LTR, 18dp at 60% opacity.
+
+## Language, font and digits
+
+- **اللغة** shows the current locale in its own language and script: العربية (فصحى),
+  العربية (مصر), English. The list is in `docs/COPY.md`.
+- **الخط** shows the family name in Latin (Cairo, Readex Pro, IBM Plex Sans Arabic, Almarai,
+  Alexandria, Noto Kufi Arabic) because the names are brands, not translatable strings. The
+  row opens the font chooser, which previews each family on the same two lines of real Arabic.
+- **الأرقام** is planned as its own row, not a side effect of the language switch. CLDR
+  defaults ar to `latn` and ar-EG to `arab`; the setting can move either locale to the other
+  system. Rules and strings are in `docs/COPY.md`.
+
+## Palette
+
+**لوحة الألوان** is planned beside الخط, in the same المظهر group: a list of presets with
+provenance and a three-swatch preview each, and a custom entry that opens a hue rail with the
+derived roles, a live preview on the player card, and four contrast readouts. A palette that
+fails 4.5:1 is refused with its measured numbers rather than accepted with a warning. Screens
+`20-palette` and `21-palette-custom`; the system is in `docs/DESIGN.md` section 15.
+
+## States
+
+- **Rescan in progress.** The rescan row's value becomes "جارٍ الفحص…" with a small progress
+  ring, and the row is not tappable until it finishes.
+- **No folders chosen.** The folders row shows "لم تُختر مجلدات" and its chevron takes the
+  user to the picker.
+- **English.** The layout mirrors to LTR, the app bar title moves to the left, values and
+  chevrons swap sides, and the section heads stay left-aligned with the rows.
+
+## Planned, not in this render
+
+The two-source split (`../specs/sources.md` section 9): Settings becomes three groups plus the
+account card, and جهازي / يوتيوب ميوزيك become entries into their own screens, because the
+flat list would pass the bottom of the screen once account, stream quality and downloads are
+added.
