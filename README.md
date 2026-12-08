@@ -57,7 +57,10 @@ picker. Every string lives in resources, so a fourth language is a translation p
 | [docs/RELEASING.md](docs/RELEASING.md) | Signing, versioning, Play prep, distribution |
 | [docs/COPY.md](docs/COPY.md) | Every string in three locales, with the RTL and LTR rules |
 | [docs/screens/](docs/screens/) | One file per screen: layout, components, states, interactions, RTL, motion |
+| [mockups/README.md](mockups/README.md) | The index of every image in the repo: renders, comparison sheets, references |
 | `mockups/screens/` | The renders at 1080×2340 |
+| `mockups/sheets/` | Contact sheets, comparisons and iteration crops, each named for the question it answers |
+| `mockups/references/` | Real captures of other apps, each folder with its source and date |
 | `mockups/source/` | The generator: HTML partials, `base.css`, palette and render scripts |
 | `mockups/art`, `mockups/fonts`, `mockups/icons` | The assets the mockups draw with |
 
