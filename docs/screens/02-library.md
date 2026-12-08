@@ -106,3 +106,15 @@ See `COPY.md` → Library.
 - The playing row is identifiable without colour alone (equaliser + weight), for
   colour-blind users.
 - Truncation never pushes the duration out of the row.
+
+## Revision: conventions pass
+
+`../../mockups/screens/31-library-after.png` (after) against `02-library.png` (before).
+
+- The four filter chips become a segmented control: one 9dp container, the selected segment
+  raised to `surface-container-highest`. The choice is a mode of the same list, so it reads as
+  a switch, not as a filter.
+- The title is one line at 34/700 with both actions on the same row.
+- The track list becomes an inset grouped list at 12dp radius with 56dp rows and hairlines
+  inset to the text edge, so the list ends above the mini player instead of running under it.
+- Artwork radius drops from 6dp to 4-5dp throughout.

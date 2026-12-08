@@ -114,3 +114,13 @@ See `COPY.md` → Home. Every string is in `strings.xml`; none is hardcoded.
   element.
 - The three states (empty, no permission, nothing played) each offer exactly one next action.
 - Long Arabic, long Latin and mixed titles truncate without moving anything else.
+
+## Revision: conventions pass
+
+`../../mockups/screens/30-home-after.png` (after) against `01-home.png` (before).
+
+- The continue row loses its card, its inset ring and the glow on the play button: artwork,
+  two lines of text and a neutral 46dp circular play on the bare surface.
+- The wordmark leaves the app bar. One title, استمع, at 34/700, leading-aligned.
+- The shelf is 3 cards at 96dp with 12dp gutters, no clipped fourth card.
+- الأكثر استماعًا becomes an inset grouped list, 56dp rows, hairlines inset to the text edge.

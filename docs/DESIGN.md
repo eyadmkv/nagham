@@ -639,3 +639,58 @@ music moves.
   lyrics everywhere, and neither is reused for something else.
 - A glyph never replaces a word where the word is clearer: the settings rows are text with an
   icon, not an icon alone.
+
+## 17. Platform conventions
+
+The rules below come from studying how Apple Music composes a screen, not from copying its
+layouts. They are what makes our screens stop reading as stock Material 3 while staying
+Material You underneath. Each one is a rule for the build.
+
+### Type
+
+- **One title per screen, leading-aligned, 32-34dp at rest**, collapsing to 20dp on scroll.
+  No eyebrow or wordmark above a screen title; the app name lives in the launcher and in
+  Settings.
+- Section heads: 17/700 for a shelf, 12/600 `on-surface-variant` for a settings group label.
+- Tracking is never negative. Arabic is joined script; at display sizes Cairo takes +1% to
+  +2% instead of the negative tracking the same design uses in Latin.
+
+### Surface
+
+- **No card for content.** Rows and shelves sit directly on `surface`. Artwork is the only
+  filled element in a content area. No outline rings, no drop shadows, no glow on any control.
+- **Inset grouped lists** for anything list-shaped: 12dp radius, 16dp page margins, 46-56dp
+  rows, 1px `outline-variant` hairlines inset to the text edge (never full-bleed), and the
+  group's label outside and above it.
+- **Segmented control** replaces chips where the choice is a mode of the same list (Library's
+  four cuts). Chips stay for filters that narrow a result.
+- Translucency belongs to the player only, where chrome sits over artwork. Lists are opaque.
+
+### Radii and spacing
+
+| Element | Radius |
+| --- | --- |
+| Album and track artwork | 4-5dp |
+| Grouped list container | 12dp |
+| Segmented control | 9dp |
+| Sheets | 28dp |
+| Buttons and switches | full |
+
+Page margins 16dp for lists, 20dp for shelves and titles. Section rhythm 22dp above a head,
+12dp below it.
+
+### Controls
+
+- A control's fill is neutral (`surface-container-highest`) unless it is the screen's primary
+  action, in which case it is `primary` with no glow and no halo.
+- The tab bar is icon plus label: active `on-surface` at full opacity, inactive
+  `on-surface-variant`, with no pill indicator.
+- Switches mirror in RTL (knob moves to the leading edge when on); they are not left-to-right.
+
+### What this changes in the build
+
+Library and Settings move to inset grouped lists, Library's chips become a segmented control,
+Home's continue row loses its card and its glow, and every screen's title becomes one large
+leading-aligned line. Renders: `mockups/screens/30-home-after.png`,
+`31-library-after.png`, `32-settings-after.png`, next to their `01-`, `02-` and `08-`
+counterparts.

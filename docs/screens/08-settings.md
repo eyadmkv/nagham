@@ -68,3 +68,15 @@ The two-source split (`../specs/sources.md` section 9): Settings becomes three g
 account card, and جهازي / يوتيوب ميوزيك become entries into their own screens, because the
 flat list would pass the bottom of the screen once account, stream quality and downloads are
 added.
+
+## Revision: conventions pass
+
+`../../mockups/screens/32-settings-after.png` (after) against `08-settings.png` (before).
+
+- Every section becomes an inset grouped list at 12dp radius, 46dp rows, hairlines inset to
+  the text edge, group labels 12/600 `on-surface-variant` above the group.
+- The 34dp icon tile on every row is gone: a label, a value and a chevron. The glyph was
+  decoration, not information.
+- لوحة الألوان and الأرقام are now rows in المظهر, the two settings the palette work needs.
+- قوائم m3u collapses to one row (the import/export picker is inside it), and the version
+  becomes a footer line rather than a one-row group.

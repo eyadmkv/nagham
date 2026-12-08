@@ -67,7 +67,7 @@ not asserted here.
 | Translucent chrome over content | Yes for the player only. Lists stay opaque: translucent rows over a wash is where legibility dies at 60% brightness. |
 | Inset grouped lists | Adopt for Library, Settings and the queue: one rounded 12dp container per group with hairlines inside, 16dp page margins. Less stock-Material, and symmetric in RTL, which full-bleed rows are not. |
 | Large title that shrinks | Adopt: 28-32dp at rest, collapsing to 20dp on scroll, with the back chevron and the previous screen's name. Our current medium app bar is static. |
-| Minimal tab bar | Replace the M3 pill indicator with a tinted icon and label. The pill is the most "stock Material 3" element we still ship. |
+| Minimal tab bar | Icon plus label, no pill indicator behind the active item (the mockups already ship none; the built M3 NavigationBar must drop it too). |
 | Air over density | 56-64dp rows, one fewer section per screen, larger section heads. |
 | Sheet corners | Keep 28dp, add a 1px top hairline and a lighter scrim so the player behind stays readable. |
 
