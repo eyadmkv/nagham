@@ -3,8 +3,8 @@
 Everything the scan found, cut four ways. Where Home is "play something now", Library is
 "find it".
 
-Render: `mockups/screens/02-library.png` (warm), `02-library-b.png` (cool).
-Source: `mockups/source/screens/02-library.html`.
+Render: `../../mockups/screens/02-library.png` (warm), `02-library-b.png` (cool).
+Source: `../../mockups/source/screens/02-library.html`.
 
 ## Layout, top to bottom
 

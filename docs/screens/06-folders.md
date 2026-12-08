@@ -3,8 +3,8 @@
 The screen that proves the app is local. It shows what the scan actually found on the
 device, and it is the only place the user can ask for a rescan.
 
-Render: `mockups/screens/06-folders.png` (warm), `06-folders-b.png` (cool).
-Source: `mockups/source/screens/06-folders.html`.
+Render: `../../mockups/screens/06-folders.png` (warm), `06-folders-b.png` (cool).
+Source: `../../mockups/source/screens/06-folders.html`.
 
 ## Layout, top to bottom
 

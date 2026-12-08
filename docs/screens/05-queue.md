@@ -3,8 +3,8 @@
 What plays next, in order, editable. It opens as a bottom sheet over Now Playing, never as a
 pushed screen, because the player stays the context.
 
-Render: `mockups/screens/05-queue.png` (warm), `05-queue-b.png` (cool).
-Source: `mockups/source/screens/05-queue.html`.
+Render: `../../mockups/screens/05-queue.png` (warm), `05-queue-b.png` (cool).
+Source: `../../mockups/source/screens/05-queue.html`.
 
 ## Layout, top to bottom
 

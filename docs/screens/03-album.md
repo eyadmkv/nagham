@@ -3,8 +3,8 @@
 One release, its facts, and its track list. The screen exists so that an album from the
 user's own files can be played in order in one tap.
 
-Render: `mockups/screens/03-album.png` (warm), `03-album-b.png` (cool).
-Source: `mockups/source/screens/03-album.html`.
+Render: `../../mockups/screens/03-album.png` (warm), `03-album-b.png` (cool).
+Source: `../../mockups/source/screens/03-album.html`.
 
 ## Layout, top to bottom
 

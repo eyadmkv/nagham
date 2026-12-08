@@ -5,13 +5,13 @@ mockup. Where a file and a render disagree, the render is right and the file get
 
 | Screen | File | Render |
 | --- | --- | --- |
-| Home — استمع | [01-home.md](01-home.md) | `mockups/screens/01-home.png` |
-| Library — المكتبة | [02-library.md](02-library.md) | `mockups/screens/02-library.png` |
-| Album | [03-album.md](03-album.md) | `mockups/screens/03-album.png` |
-| Now Playing | [04-now-playing.md](04-now-playing.md) | `mockups/screens/04-now-playing.png` |
-| Queue — قائمة الانتظار | [05-queue.md](05-queue.md) | `mockups/screens/05-queue.png` |
-| Folders — المجلدات | [06-folders.md](06-folders.md) | `mockups/screens/06-folders.png` |
-| Search — البحث | [07-search.md](07-search.md) | `mockups/screens/07-search.png` |
+| Home — استمع | [01-home.md](01-home.md) | `../../mockups/screens/01-home.png` |
+| Library — المكتبة | [02-library.md](02-library.md) | `../../mockups/screens/02-library.png` |
+| Album | [03-album.md](03-album.md) | `../../mockups/screens/03-album.png` |
+| Now Playing | [04-now-playing.md](04-now-playing.md) | `../../mockups/screens/04-now-playing.png` |
+| Queue — قائمة الانتظار | [05-queue.md](05-queue.md) | `../../mockups/screens/05-queue.png` |
+| Folders — المجلدات | [06-folders.md](06-folders.md) | `../../mockups/screens/06-folders.png` |
+| Search — البحث | [07-search.md](07-search.md) | `../../mockups/screens/07-search.png` |
 
 Each file follows the same shape: layout with measurements, components and their M3 roles,
 every state, interactions with thresholds, RTL and numerals, motion, the strings it uses, and
@@ -25,4 +25,4 @@ Renders exist in two palettes: the warm default (`01-home.png`) and the cool wal
 scheme (`01-home-b.png`). Every screen has both, which is how the dynamic-colour rule is
 checked: anything that does not re-theme is a bug.
 
-A contact sheet of all seven in the warm scheme is at `mockups/screens/00-overview.png`.
+A contact sheet of all seven in the warm scheme is at `../../mockups/screens/00-overview.png`.

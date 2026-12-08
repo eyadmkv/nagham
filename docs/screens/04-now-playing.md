@@ -3,8 +3,8 @@
 The full player. It opens from the mini player as a drag you can reverse, and it is the one
 screen where the artwork owns the background.
 
-Render: `mockups/screens/04-now-playing.png` (warm), `04-now-playing-b.png` (cool).
-Source: `mockups/source/screens/04-now-playing.html`.
+Render: `../../mockups/screens/04-now-playing.png` (warm), `04-now-playing-b.png` (cool).
+Source: `../../mockups/source/screens/04-now-playing.html`.
 
 ## Layout, top to bottom
 

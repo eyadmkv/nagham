@@ -20,12 +20,12 @@ prove.
 
 ## 2. Screenshot tests (the look)
 
-This is the part that keeps the build honest against `mockups/screens/`.
+This is the part that keeps the build honest against `../mockups/screens/`.
 
 - Render each of the seven screens in Robolectric/Paparazzi at 360×780dp, 3× density,
   with the committed warm scheme and a fixed fake library (the same album art and track
-  names the mockups use, from `mockups/art/`).
-- Compare against `mockups/screens/NN-*.png` with a small per-pixel tolerance, and fail the
+  names the mockups use, from `../mockups/art/`).
+- Compare against `../mockups/screens/NN-*.png` with a small per-pixel tolerance, and fail the
   build on drift.
 - Golden images are regenerated only when a design change is approved, and the mockups are
   updated in the same commit. A build that changes the look without changing the mockups is

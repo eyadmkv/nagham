@@ -61,7 +61,7 @@ out so they can find one and play it.
    be compared against a real build side by side.
 2. Each screen is rated honestly. Anything under 8/10 does not get shown.
 3. Feedback is applied literally, and everything not mentioned stays untouched.
-4. After approval, the Compose build is compared against `mockups/screens/` screenshot for
+4. After approval, the Compose build is compared against `../mockups/screens/` screenshot for
    screenshot; drift is a bug.
 
 ## What changes with the wallpaper

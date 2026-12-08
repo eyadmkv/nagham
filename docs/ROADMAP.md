@@ -25,7 +25,7 @@ Four phases. Each one ends with something that can be looked at on a phone and c
 - Search: query, chips, grouped results, empty and no-results states.
 - Playlists: create, rename, add/remove, reorder.
 - Settings: sort order, resume toggle, rescan, about.
-- Every empty, error and long-title state from `docs/screens/`.
+- Every empty, error and long-title state from `screens/`.
 - **Done when:** every screen in `mockups/screens/` exists in the build and matches it
   within 2dp in the screenshot suite.
 

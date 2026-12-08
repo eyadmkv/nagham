@@ -1,54 +1,69 @@
 # نغم · Nagham
 
 A music player for Android that plays the files already on your phone. No account, no
-streaming, no network library. You point it at your storage, it reads what is there, and
-it plays.
+streaming, no network library.
 
-The whole app is built on Material You: the colour comes from the device wallpaper, so
-Nagham takes on the phone's palette instead of forcing its own.
+<img src="mockups/screens/04-now-playing.png" width="300" alt="Nagham, Now Playing">
 
-## What it is
+Nagham reads the audio files on the device through MediaStore and treats them as the whole
+product: your albums, your artists, your folders, your playlists. It takes its colour from
+your wallpaper through Material You, lays out in Arabic right to left by default, and never
+asks for an account or a connection. The transport mirrors in RTL, the numerals are
+Arabic-Indic, and the type is Cairo.
 
-- **Local only.** The library is whatever MediaStore reports for audio on the device. The
-  app works in airplane mode, forever, with no sign-in screen anywhere.
-- **Material You.** Dynamic colour from the wallpaper, tonal surfaces, M3 component shapes
-  and motion. The type, the hairlines and the small artwork radius are Nagham's, so it does
-  not read as stock Material.
-- **Arabic first.** RTL layout, Arabic-Indic numerals, Cairo type. The transport mirrors in
-  RTL: previous on the right, next on the left, progress filling from the right.
-- **Seven screens.** Home (استمع), Library (المكتبة), Album, Now Playing, Queue, Folders,
-  Search.
+## The screens
+
+Seven screens, rendered at 1080×2340 from the same source, in two wallpaper palettes.
+
+| | |
+| --- | --- |
+| <img src="mockups/screens/01-home.png" width="240"><br>**Home** — resume, recently played, most played | <img src="mockups/screens/02-library.png" width="240"><br>**Library** — tracks, albums, artists, folders |
+| <img src="mockups/screens/03-album.png" width="240"><br>**Album** — artwork, facts, track list | <img src="mockups/screens/04-now-playing.png" width="240"><br>**Now Playing** — full-bleed art, mirrored transport |
+| <img src="mockups/screens/05-queue.png" width="240"><br>**Queue** — frosted sheet, reorder, jump | <img src="mockups/screens/06-folders.png" width="240"><br>**Folders** — what the scan actually found |
+| <img src="mockups/screens/07-search.png" width="240"><br>**Search** — as you type, grouped results | <img src="mockups/screens/00-overview.png" width="240"><br>**All seven** — contact sheet |
+
+Every screen also exists in a cool palette (`01-home-b.png` and so on), which is how the
+dynamic-colour rule gets checked: anything that does not re-theme is a bug.
+
+## Stack
+
+Kotlin, Jetpack Compose, Material 3 with dynamic colour, Media3 / ExoPlayer, Room for
+playlists and history, MediaStore as the source of truth for the library. Min SDK 26. No
+network permission in the manifest.
 
 ## Status
 
-Design stage. The seven screens exist as pixel-accurate mockups in `mockups/screens/` and
-are waiting on sign-off. Nothing is implemented until the look is approved, and the build
-then follows the mockups 1:1 rather than drifting from them.
+Design phase. The mockups are approved screen by screen and the build has not started; the
+build follows the mockups rather than re-deciding them. Progress and phases are in
+[ROADMAP.md](docs/ROADMAP.md).
+
+## Languages
+
+Three locales from the first commit: Modern Standard Arabic (`ar`), Egyptian Arabic
+(`ar-EG`) and English (`en`). The app follows the system language, and Settings has a
+picker. Every string lives in resources, so a fourth language is a translation pass.
 
 ## Repo map
 
 | Path | What it is |
 | --- | --- |
-| `DESIGN_BRIEF.md` | What Nagham is meant to feel like, and the rules that keep it there |
-| `DESIGN.md` | The M3 system in full: colour roles for both schemes, type, shape, spacing, motion |
-| `ARCHITECTURE.md` | Compose, MVVM, MediaStore scanning, playback, storage, offline behaviour |
-| `ROADMAP.md` | The build in four phases |
-| `TESTING.md` | Unit, screenshot and device tests, and how CI compares builds to the mockups |
-| `RELEASING.md` | Signing, versioning, Play prep, APK hosting |
-| `COPY.md` | Every Arabic string in the app, plus the RTL rules |
-| `mockups/screens/` | The seven renders at 1080×2340, plus the cool-palette variants and a contact sheet |
-| `mockups/source/` | The HTML/CSS/partials and the Python that generates the palette and renders the screens |
+| [docs/PRD.md](docs/PRD.md) | Product requirements: who it is for, what is in v1 and what is not |
+| [docs/DESIGN_BRIEF.md](docs/DESIGN_BRIEF.md) | What Nagham should feel like, and the rules that keep it there |
+| [docs/DESIGN.md](docs/DESIGN.md) | The system: colour roles for both schemes, type, shape, spacing, translucency, motion, gestures |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Compose, MVVM, MediaStore scanning, playback, storage, offline behaviour |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | The build in four phases |
+| [docs/TESTING.md](docs/TESTING.md) | Unit, screenshot and device tests, and the mockup comparison in CI |
+| [docs/RELEASING.md](docs/RELEASING.md) | Signing, versioning, Play prep, distribution |
+| [docs/COPY.md](docs/COPY.md) | Every string in three locales, with the RTL and LTR rules |
+| [docs/screens/](docs/screens/) | One file per screen: layout, components, states, interactions, RTL, motion |
+| `mockups/screens/` | The renders at 1080×2340 |
+| `mockups/source/` | The generator: HTML partials, `base.css`, palette and render scripts |
+| `mockups/art`, `mockups/fonts`, `mockups/icons` | The assets the mockups draw with |
 
-## Stack
+## Rebuilding the mockups
 
-Kotlin, Jetpack Compose, Material 3 (dynamic colour), Media3 / ExoPlayer, Room for
-playlists and play history, MediaStore as the source of truth for the library. Min SDK 26,
-target the current SDK.
-
-## Mockups
-
-The screens are built as HTML at 360×780dp and rendered at 3× to 1080×2340 through headless
-Chrome, so the type and spacing sit on the same grid a Compose layout will.
+The screens are HTML laid out at 360×780dp and rendered at 3× through headless Chrome, so
+the type and spacing sit on the same grid a Compose layout will.
 
 ```
 cd mockups/source
@@ -56,15 +71,15 @@ python3 build.py     # expands the partials into build/*.html
 python3 render.py    # renders every screen to mockups/screens/*.png
 ```
 
-`scheme.py` generates the full M3 tonal palette from a single wallpaper seed colour in
-OKLab, so any wallpaper can be dropped in and the screens re-rendered. The two schemes
-committed here are a warm seed (`#C98A3C`, the default) and a cool one (`#3D6FE0`), which
-is what the `-b` renders use.
-
-Album art in `mockups/art/` is real Egyptian release artwork, used so the mockups
-show the app with believable content. It is not shipped in the app and carries no licence
-from this repo.
+`scheme.py` generates a full M3 dark palette from one wallpaper seed in OKLab, so any
+wallpaper can be previewed by changing the seed and re-rendering. `base.css` holds every
+design token and component style; the values there are the values in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## Licence
 
-MIT, see `LICENSE`.
+MIT. See [LICENSE](LICENSE).
+
+Album artwork in `mockups/art/` is real Egyptian release artwork, used so the mockups show
+the app with believable content. It is not part of the app and carries no licence from this
+repository.

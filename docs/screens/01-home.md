@@ -2,8 +2,8 @@
 
 The screen the app opens on. It answers one question: what do I play right now?
 
-Render: `mockups/screens/01-home.png` (warm), `01-home-b.png` (cool).
-Source: `mockups/source/screens/01-home.html`.
+Render: `../../mockups/screens/01-home.png` (warm), `01-home-b.png` (cool).
+Source: `../../mockups/source/screens/01-home.html`.
 
 ## What is on it, top to bottom
 

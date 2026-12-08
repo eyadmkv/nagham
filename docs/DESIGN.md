@@ -1,6 +1,6 @@
 # DESIGN.md — the Nagham system
 
-The design system for Nagham. Everything in `mockups/screens/` is built from the values on
+The design system for Nagham. Everything in `../mockups/screens/` is built from the values on
 this page, and the Compose build must use these same values. If a screen and this document
 disagree, the screen is right and this document gets fixed.
 
@@ -38,7 +38,7 @@ the range:
 | Renders | `NN-*.png` | `NN-*-b.png` |
 | Character | warm, sand and amber, paper-like surfaces | cool, steel and blue, night-sky surfaces |
 
-Generation, as implemented in `mockups/source/scheme.py`: the seed is converted to OKLab,
+Generation, as implemented in `../mockups/source/scheme.py`: the seed is converted to OKLab,
 hue and chroma are kept, and a tonal palette is produced at the M3 tone targets
 (0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100). Roles are assigned by the standard
 Material 3 dark mapping (primary = P80, on-primary = P20, primary-container = P30,
@@ -47,7 +47,7 @@ tones for outlines. Dark theme is the only theme designed so far.
 
 ## 2. Colour roles, both schemes
 
-Values are the exact tokens in `mockups/source/base.css` (`:root` for scheme A, the
+Values are the exact tokens in `../mockups/source/base.css` (`:root` for scheme A, the
 `.screen.scheme-b` override for scheme B) and the exact values the renders use.
 
 ### Scheme A — warm (default, seed `#C98A3C`)
@@ -462,7 +462,7 @@ bar, and the iOS-style segmented control (chips do the same job in Material).
   `medium = 12.dp` (cards), `large = 14.dp` (mini player), `extraLarge = 28.dp` (sheet).
 - Dividers: `HorizontalDivider(thickness = 1.dp, color = colorScheme.outlineVariant)` with
   `Modifier.padding(start = 76.dp, end = 16.dp)` on list rows.
-- The mockup CSS is the reference implementation; `mockups/source/base.css` holds every
+- The mockup CSS is the reference implementation; `../mockups/source/base.css` holds every
   token and component style, and re-rendering it is how a design change is validated.
 
 ---

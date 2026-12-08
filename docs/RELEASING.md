@@ -31,7 +31,7 @@ build pass.
 ## Checklist before an upload
 
 1. `TESTING.md` suites green, including the screenshot comparison against
-   `mockups/screens/`.
+   `../mockups/screens/`.
 2. Merged manifest still has **no** `INTERNET` permission.
 3. Both schemes checked on a device: a warm wallpaper and a cool one.
 4. RTL spot-check: transport order, slider direction, times summing to duration.

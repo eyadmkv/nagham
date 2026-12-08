@@ -3,8 +3,8 @@
 Finding a track by typing part of a name. It is the fastest path to a specific song, so the
 field is the screen and results arrive as you type.
 
-Render: `mockups/screens/07-search.png` (warm), `07-search-b.png` (cool).
-Source: `mockups/source/screens/07-search.html`.
+Render: `../../mockups/screens/07-search.png` (warm), `07-search-b.png` (cool).
+Source: `../../mockups/source/screens/07-search.html`.
 
 ## Layout, top to bottom
 

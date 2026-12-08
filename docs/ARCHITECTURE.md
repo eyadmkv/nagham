@@ -128,4 +128,4 @@ covers restoring it after a reinstall.
   screens and view models are testable without a device.
 - `PlayerHolder` wraps `ExoPlayer` behind a small interface for the same reason.
 - Screenshot tests render real composables with the committed scheme, which is how builds
-  get compared to `mockups/screens/` (see `TESTING.md`).
+  get compared to `../mockups/screens/` (see `TESTING.md`).
