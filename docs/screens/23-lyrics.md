@@ -55,13 +55,39 @@ The word-by-word fill is the other half. Sung words are full white, the words st
 at 46%, so a line in progress looks like a line in progress and not like a rendering fault. That
 is why the provider layer cares about WORD-level sheets at all.
 
-## The background is the sleeve
+## The background is the sleeve, and it is dark on purpose
 
-The sleeve is blurred at 58dp, pushed to 2.9 saturation and pulled down to 86% brightness, then
-veiled: darker at the top for the status icons, nearly clear through the middle where the words
-are, and dark again at the foot so the scrubber has a floor and the last lines dissolve into it.
-A radial vignette keeps the corners from glowing. The result is a room made of the record rather
-than a flat fill, which is the same rule the player's wash follows.
+The sleeve is blurred at 58dp, pushed to 2.9 saturation, pulled to 55% brightness, and then
+veiled: darker at the top for the status icons, a floor at the foot, and a radial vignette in the
+corners. The mid-screen backdrop measures **L 0.049-0.056**, against **L 0.058** sampled from
+Apple's own capture, so the room is the same darkness and the words are what carries the screen.
+
+The first version of this screen had the wash at L 0.29-0.46, which is why the owner asked
+"wont the background be too bright?" on seeing it. A bright wash forces every text tier up and
+flattens the hierarchy: with a dark room the active line can be pure white and still the only
+thing that wins.
+
+## Contrast, measured against the local backdrop
+
+Every tier was measured on the render, in relative luminance, against the background pixels
+immediately beside it rather than against one average.
+
+| Tier | Text | Local background | Ratio | Apple's own capture |
+| --- | --- | --- | --- | --- |
+| Active | 34/700, white | 0.056 | **9.95:1** | 9.6:1 |
+| Adjacent | 26/600 at 55% | 0.050 | **4.6:1** | 3.9:1 |
+| Next | 26/600 at 37% | 0.045 | **3.0:1** | 1.7:1 |
+| Distant | 25/500 at 22% + 0.7dp blur | 0.039 | **1.9:1** | 1.2-1.5:1 |
+| Pending words in the active line | white at 52% | 0.056 | **3.9:1** | — |
+| Header title | 18/700 | 0.030 | **13.1:1** | — |
+| Source badge | 11.5/500 at 62% | 0.015 | **10.3:1** | — |
+| Times | 11.5 at 66% | 0.009 | **5.6:1** | — |
+
+Every tier that carries meaning clears 3:1, which is the AA threshold for text this size. The
+one exception is deliberate and named: the blurred distant tier sits at 1.9:1 because it is
+depth of field rather than content, and it is still brighter than Apple's own equivalent at
+1.2-1.5:1. If a future palette makes the sleeve darker still, these opacities go up rather than
+the background going up: the background is the thing that must not move.
 
 ## Decisions
 
