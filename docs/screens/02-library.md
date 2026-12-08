@@ -117,4 +117,6 @@ See `COPY.md` → Library.
 - The title is one line at 34/700 with both actions on the same row.
 - The track list becomes an inset grouped list at 12dp radius with 56dp rows and hairlines
   inset to the text edge, so the list ends above the mini player instead of running under it.
+- The ٢٤٧ count sits immediately beside كل الأغاني at 13/600 rather than alone at the far edge.
+  A number at the opposite end of a head row reads as an orphan, not as a count.
 - Artwork radius drops from 6dp to 4-5dp throughout.

@@ -114,6 +114,10 @@ Track, album and artist names come from the user's files and are never rewritten
 | استيراد قائمة تشغيل | "Import a playlist" |
 | عن التطبيق | "About" |
 
+The two m3u strings above are unconfirmed: the owner has been asked whether he wants playlist
+import/export. They stay here so the answer is a one-line change, and they are not in the
+committed mockup.
+
 ### About — عن التطبيق (phase 2)
 | key | ar | ar-EG | en |
 | --- | --- | --- | --- |

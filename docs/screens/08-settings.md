@@ -79,5 +79,8 @@ added.
 - The 34dp icon tile on every row is gone: a label, a value and a chevron. The glyph was
   decoration, not information.
 - لوحة الألوان and الأرقام are now rows in المظهر, the two settings the palette work needs.
-- قوائم m3u collapses to one row (the import/export picker is inside it), and the version
-  becomes a footer line rather than a one-row group.
+- The m3u import/export rows are **out of the mockup**. The earlier decision that dropped m3u
+  turned out to be a misreading of "Material You"; the owner has been asked whether he wants
+  playlist import/export at all, and nothing ships until he answers. The strings stay in
+  `../COPY.md` so the answer is a one-line change either way.
+- The version becomes a footer line under the last group rather than a one-row group.
