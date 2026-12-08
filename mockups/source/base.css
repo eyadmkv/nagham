@@ -222,11 +222,14 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
   background:color-mix(in srgb,var(--sc-high) 70%,transparent);
   -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-surface) 10%,transparent),0 14px 32px -18px rgba(0,0,0,.75)}
-.pillnav a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:100%;color:var(--on-surface-variant)}
-.pillnav a svg{width:22px;height:22px;flex:none}
-.pillnav a .lb{display:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pillnav a{flex:1;display:flex;align-items:center;justify-content:center;height:100%;color:var(--on-surface-variant);
+  position:relative;text-decoration:none}
+.pillnav a svg{width:24px;height:24px;flex:none;position:relative;z-index:1}
+/* Icons only: with no label, the selected destination needs a shape, not just a tint. */
+.pillnav a .ind{position:absolute;width:46px;height:32px;border-radius:16px;top:50%;margin-top:-16px;
+  background:color-mix(in srgb,var(--primary) 17%,transparent);opacity:0}
 .pillnav a.on{color:var(--primary)}
-.pillnav a.on .lb{display:block}
+.pillnav a.on .ind{opacity:1}
 /* a screen whose content runs under the bar */
 .navover{position:relative}
 .navover .navwrap{position:absolute;inset-inline:0;bottom:0;height:84px}
@@ -243,7 +246,7 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .pillnav.mini-mode{height:60px;padding:0 6px;gap:4px}
 .pillnav.mini-mode>a{flex:none;width:42px}
 .pillnav.mini-mode .np{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;border-radius:23px;
-  background:color-mix(in srgb,var(--on-surface) 8%,transparent);padding:0 5px}
+  background:color-mix(in srgb,var(--on-surface) 6%,transparent);padding:0 5px}
 .pillnav.mini-mode .np img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
 .pillnav.mini-mode .np .tx{flex:1;min-width:0}
 .pillnav.mini-mode .np .t{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -253,3 +256,6 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .pillnav.mini-mode .np .pb svg{width:15px;height:15px;fill:currentColor;stroke:none}
 /* mini player floating above the pill */
 .navover .mini{position:absolute;inset-inline:12px;bottom:82px;margin:0;height:58px;border-radius:16px}
+
+.screen.solid .pillnav .np{background:var(--sc-highest)}
+.screen.solid .pillnav a .ind{background:color-mix(in srgb,var(--primary) 22%,transparent)}

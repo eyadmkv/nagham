@@ -713,9 +713,15 @@ screen that has one.
 | Shadow | 0 14 32 -18, black at 75% |
 | Space reserved in layout | 84dp, so a screen never jumps when the bar changes |
 
-Four destinations, equal width. Inactive: a 22dp glyph in `on-surface-variant`. Active: the
-same glyph plus its label at 12.5/600 with a 7dp gap, both in `primary`. The label is what
-makes the bar readable at a glance and it is the only colour in the chrome.
+Four destinations, equal width, **icons only**. Inactive: a 24dp glyph in `on-surface-variant`.
+Active: the same glyph in `primary` on a 46x32dp indicator capsule at 17% `primary`, centred on
+the glyph.
+
+The labels are gone by the owner's call, so the indicator is doing the work the label used to do:
+colour alone is not enough at this size, and a shape says "you are here" without a word. Each
+destination keeps its name as an accessible name (`aria-label` in the mockups, `contentDescription`
+in the app), and the active one is marked as current, so TalkBack still announces "استمع، محدّد"
+even though nothing is written on the bar. The indicator is the only colour in the chrome.
 
 Above the bar, a 124dp gradient from transparent to `surface` sits behind it, so content
 passing under the pill fades instead of colliding with it.
@@ -727,8 +733,8 @@ The 124dp scrim is what fades the rows that pass under; it never stands in for t
 
 ### 18.2 The two states
 
-**Expanded, at rest.** Four destinations, the active one labelled, the mini player floating
-above the bar as its own capsule.
+**Expanded, at rest.** Four icons, the active one on its indicator capsule, the mini player
+floating above the bar as its own capsule.
 
 **Collapsed, on scroll.** The bar becomes three elements: the active destination's glyph, the
 player capsule, and البحث's glyph. Height 60dp, the capsule 46dp tall at radius 23 with 36dp
@@ -754,9 +760,10 @@ playlist or a folder, keeps the destination that led to it, so a playlist opened
 | Expand | cumulative upward scroll of 12dp, or the list reaching its top, or 600ms at rest at the bottom |
 | Never | when the content is shorter than the viewport, or when nothing is playing |
 
-Animation: 240ms spring (damping 0.86, stiffness 320) for the geometry; the destination labels
-cross-fade out over 100ms and in over 140ms, starting 40ms after the geometry begins, so the
-bar moves first and the labels follow.
+Animation: 240ms spring (damping 0.86, stiffness 320) for the geometry. With no labels to
+cross-fade, the indicator is the only thing that changes appearance: it scales from 0.9 to 1 and
+fades in over 140ms, starting 40ms after the geometry begins, so the bar moves first and the
+indicator follows.
 
 ### 18.4 Edge cases
 
@@ -772,7 +779,9 @@ bar moves first and the labels follow.
 - **Short screen (under 600dp of height).** Pill 52dp tall, inset 8dp, bottom 10dp, capsule
   42dp, label 12. The collapse threshold rises to 32dp so a short list does not flicker.
 - **TalkBack.** The capsule is a single node: "مزيكا وخوف، لِخفة، إيقاف مؤقت". The two glyphs
-  keep their own labels. The destination label is never the only accessible name.
+  keep their own labels. Every destination carries its name as an accessible name and the active
+  one is marked current, which is what replaces the visible labels: an icon-only bar without them
+  is an unlabelled bar.
 
 ## 19. Translucency
 
