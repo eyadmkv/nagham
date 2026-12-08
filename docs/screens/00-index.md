@@ -15,12 +15,12 @@ mockup. Where a file and a render disagree, the render is right and the file get
 | Settings — الإعدادات | [08-settings.md](08-settings.md) | `../../mockups/screens/08-settings.png`, `08-settings-en.png` |
 | Artist | [09-artist.md](09-artist.md) | `../../mockups/screens/09-artist.png` |
 | Playlist detail | [10-playlist.md](10-playlist.md) | `../../mockups/screens/10-playlist.png` |
-| Playlist create (sheet) | pending | `../../mockups/screens/11-playlist-create.png` |
-| Folder contents | pending | `../../mockups/screens/12-folder-contents.png` |
+| Playlist create (sheet) | [11-playlist-create.md](11-playlist-create.md) | `../../mockups/screens/11-playlist-create.png` |
+| Folder contents | [12-folder-contents.md](12-folder-contents.md) | `../../mockups/screens/12-folder-contents.png` |
 | First run | [13-first-run.md](13-first-run.md) | `../../mockups/screens/13-first-run.png` |
-| Add to playlist (sheet) | pending | `../../mockups/screens/14-sheet-add-to-playlist.png` |
-| Lyrics (sheet) | pending | `../../mockups/screens/15-sheet-lyrics.png` |
-| Sleep timer (sheet) | pending | `../../mockups/screens/16-sheet-timer.png` |
+| Add to playlist (sheet) | [14-sheet-add-to-playlist.md](14-sheet-add-to-playlist.md) | `../../mockups/screens/14-sheet-add-to-playlist.png` |
+| Lyrics (sheet) | [15-sheet-lyrics.md](15-sheet-lyrics.md) | `../../mockups/screens/15-sheet-lyrics.png` |
+| Sleep timer (sheet) | [16-sheet-timer.md](16-sheet-timer.md) | `../../mockups/screens/16-sheet-timer.png` |
 
 Each file follows the same shape: layout with measurements, components and their M3 roles,
 every state, interactions with thresholds, RTL and numerals, motion, the strings it uses, and
