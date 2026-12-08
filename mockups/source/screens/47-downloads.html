@@ -1,0 +1,72 @@
+<div class="screen pg">
+<style>
+.pg{display:flex;flex-direction:column}
+.hd{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
+.hd2{font-size:26px;font-weight:700;line-height:1.15;padding:6px 20px 0;letter-spacing:.005em;flex:none}
+.sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:16px 20px 8px;flex:none}
+.sh.row{display:flex;align-items:baseline;justify-content:space-between;padding-inline-end:20px}
+.sh.row .r{font-size:11.5px;color:var(--on-surface-variant);opacity:.9;letter-spacing:0}
+.grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.grp .r{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;position:relative}
+.grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
+.grp img{width:44px;height:44px;border-radius:5px;object-fit:cover;flex:none}
+.grp .tx{flex:1;min-width:0}
+.grp .tx .a{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.grp .n{width:16px;font-size:11.5px;color:var(--on-surface-variant);flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.grp .r.on .a{color:var(--primary);font-weight:700}
+.spacer{flex:1}
+.stackpad{height:152px;flex:none}
+.srow{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;position:relative}
+.srow .tx{flex:1;min-width:0}
+.srow .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.srow .v{font-size:12px;color:var(--on-surface-variant);flex:none}
+.srow .ch{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
+.srow .ch svg{width:18px;height:18px}
+
+.store{margin:6px 16px 0;padding:14px;border-radius:14px;background:var(--sc-high);flex:none}
+.store .top{display:flex;align-items:baseline;justify-content:space-between}
+.store .k{font-size:11.5px;color:var(--on-surface-variant)}
+.store .v{font-size:13px;font-weight:700}
+.store .bar2{margin-top:10px}
+.store .leg{display:flex;gap:14px;margin-top:9px;font-size:10.5px;color:var(--on-surface-variant)}
+.store .leg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-inline-end:5px}
+.note{font-size:10.5px;color:var(--on-surface-variant);padding:10px 20px 0;line-height:1.5;flex:none}
+.grp .r .st{font-size:10.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.grp .r .ring{width:18px;height:18px;border-radius:9px;border:2px solid var(--primary);border-inline-end-color:transparent;flex:none}
+
+</style>
+{{STATUS}}
+<div class="hd">التنزيلات</div>
+<div class="store">
+  <div class="top"><div class="k">المستخدم من مساحة التنزيل</div><div class="v">١٫٨ من ٤ جيجابايت</div></div>
+  <div class="bar2"><b style="width:45%"></b></div>
+  <div class="leg"><span><i style="background:var(--primary)"></i>أغانٍ ١٫٦</span><span><i style="background:var(--sc-highest)"></i>صور مصغّرة ٠٫٢</span></div>
+</div>
+<div class="chips" style="display:flex;gap:8px;padding:14px 16px 0;flex:none">
+  <div class="chip sel">مكتملة</div><div class="chip">قيد التنزيل</div><div class="chip">الكل</div>
+</div>
+<div class="sh row">على الجهاز<span class="r">٧ أغانٍ</span></div>
+<div class="grp">
+  <div class="r"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">لِخفة · ٤٨ ميجابايت · AAC ٢٥٦</div></div><div class="st">مكتمل</div></div>
+  <div class="r"><img src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب · ٤١ ميجابايت · AAC ٢٥٦</div></div><div class="st">مكتمل</div></div>
+  <div class="r"><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">سِر · ٥٢ ميجابايت · AAC ٢٥٦</div></div><div class="st">مكتمل</div></div>
+  <div class="r"><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي · ٣٨ ميجابايت · AAC ٢٥٦</div></div><div class="st">مكتمل</div></div>
+  <div class="r"><div class="ring"></div><div class="tx"><div class="a">نساي</div><div class="b">كايروكي · جارٍ التنزيل</div></div><div class="st">٦٤٪</div></div>
+</div>
+<div class="note">التنزيلات تُمسح تلقائيًا عندما تقل المساحة الحرة عن ٥٠٠ ميجابايت، الأقدم أولًا. الأغاني على الجهاز لا تُمسح أبدًا.</div>
+<div class="spacer"></div>
+{{NAV settings}}
+{{GEST}}
+
+<style>
+.pg{flex:1 1 auto;min-height:0}
+.grp,.sh,.hd,.hd2,.srow,.store,.prem,.hero,.note,.chips,.cards,.sbar,.acts,.tracks,.top{flex:none}
+.line{flex:none}
+.lines{flex:1 1 auto;min-height:0;gap:18px;justify-content:center}
+.ltop,.song,.lbot{flex:none}
+.q .grab,.q .qhead,.q .now{flex:none}
+</style>
+</div>

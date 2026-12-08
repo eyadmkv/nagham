@@ -1,0 +1,74 @@
+<div class="screen pg">
+
+<style>
+.pg{display:flex;flex-direction:column}
+.hd{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
+.hd2{font-size:26px;font-weight:700;line-height:1.15;padding:6px 20px 0;letter-spacing:.005em;flex:none}
+.sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:16px 20px 8px;flex:none}
+.sh.row{display:flex;align-items:baseline;justify-content:space-between;padding-inline-end:20px}
+.sh.row .r{font-size:11.5px;color:var(--on-surface-variant);opacity:.9;letter-spacing:0}
+.grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.grp .r{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;position:relative}
+.grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
+.grp img{width:44px;height:44px;border-radius:5px;object-fit:cover;flex:none}
+.grp .tx{flex:1;min-width:0}
+.grp .tx .a{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.grp .n{width:16px;font-size:11.5px;color:var(--on-surface-variant);flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.grp .r.on .a{color:var(--primary);font-weight:700}
+.spacer{flex:1}
+.stackpad{height:152px;flex:none}
+.srow{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;position:relative}
+.srow .tx{flex:1;min-width:0}
+.srow .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.srow .v{font-size:12px;color:var(--on-surface-variant);flex:none}
+.srow .ch{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
+.srow .ch svg{width:18px;height:18px}
+</style>
+<style>
+
+.cover{width:160px;height:160px;border-radius:6px;margin:4px auto 0;object-fit:cover;display:block;box-shadow:0 24px 46px -24px rgba(0,0,0,.85)}
+.pt{font-size:22px;font-weight:700;text-align:center;margin-top:12px}
+.pm{font-size:11.5px;color:var(--on-surface-variant);text-align:center;margin-top:4px}
+.acts{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex:none}
+.grp .r{height:54px}
+.grip{color:var(--on-surface-variant);opacity:.5;display:flex;flex:none}
+.grip svg{width:14px;height:14px}
+
+</style>
+{{STATUS}}
+<div class="appbar"><button class="ibtn on"><svg class="i"><use href="#i-chevron-right"/></svg></button><button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+<img class="cover" src="../../art/lekhfa.jpg">
+<div class="pt">قائمتي الصباحية</div>
+<div class="pm">١٢ أغنية · ٥٤ دقيقة · قائمة محلية</div>
+<div class="acts"><button class="btn filled"><svg><use href="#i-play"/></svg>تشغيل</button>
+<button class="ibtn"><svg class="i"><use href="#i-shuffle"/></svg></button>
+<button class="ibtn"><svg class="i"><use href="#i-plus"/></svg></button></div>
+<div class="sh row">الأغاني<span class="r">اسحب لإعادة الترتيب</span></div>
+<div class="grp">
+  <div class="r on"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">لِخفة</div></div><div class="d" dir="ltr">٥:٢٦</div></div>
+  <div class="r"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب</div></div><div class="d" dir="ltr">٤:٤٧</div></div>
+  <div class="r"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٣٠</div></div>
+  <div class="r"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">سِر</div></div><div class="d" dir="ltr">٥:١٩</div></div>
+  <div class="r"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/nesay.jpg"><div class="tx"><div class="a">نساي</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٢٥</div></div>
+  <div class="r"><div class="grip"><svg class="i"><use href="#i-grip-vertical"/></svg></div><img src="../../art/omk.jpg"><div class="tx"><div class="a">أمك</div><div class="b">أمك</div></div><div class="d" dir="ltr">٤:١٠</div></div>
+</div>
+<div class="spacer"></div>
+<div class="mini"><div class="bar"><b style="width:38%"></b></div>
+<img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+<button><svg class="i"><use href="#i-pause"/></svg></button>
+<button><svg class="i"><use href="#i-skip-forward"/></svg></button></div>
+{{NAV library}}
+{{GEST}}
+
+<style>
+.pg{flex:1 1 auto;min-height:0}
+.grp,.sh,.hd,.hd2,.srow,.store,.prem,.hero,.note,.chips,.cards,.sbar,.acts,.tracks,.top{flex:none}
+.line{flex:none}
+.lines{flex:1 1 auto;min-height:0;gap:18px;justify-content:center}
+.ltop,.song,.lbot{flex:none}
+.q .grab,.q .qhead,.q .now{flex:none}
+</style>
+</div>

@@ -1,0 +1,66 @@
+<div class="screen pg">
+<style>
+.pg{display:flex;flex-direction:column}
+.hd{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
+.hd2{font-size:26px;font-weight:700;line-height:1.15;padding:6px 20px 0;letter-spacing:.005em;flex:none}
+.sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:16px 20px 8px;flex:none}
+.sh.row{display:flex;align-items:baseline;justify-content:space-between;padding-inline-end:20px}
+.sh.row .r{font-size:11.5px;color:var(--on-surface-variant);opacity:.9;letter-spacing:0}
+.grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.grp .r{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;position:relative}
+.grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
+.grp img{width:44px;height:44px;border-radius:5px;object-fit:cover;flex:none}
+.grp .tx{flex:1;min-width:0}
+.grp .tx .a{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.grp .n{width:16px;font-size:11.5px;color:var(--on-surface-variant);flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.grp .r.on .a{color:var(--primary);font-weight:700}
+.spacer{flex:1}
+.stackpad{height:152px;flex:none}
+.srow{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;position:relative}
+.srow .tx{flex:1;min-width:0}
+.srow .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.srow .v{font-size:12px;color:var(--on-surface-variant);flex:none}
+.srow .ch{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
+.srow .ch svg{width:18px;height:18px}
+
+
+.grab{width:32px;height:4px;border-radius:2px;background:var(--outline-variant);margin:8px auto 0;flex:none}
+.qhead{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 4px;flex:none}
+.qhead .t{font-size:19px;font-weight:700}
+.qhead .x{font-size:12.5px;color:var(--primary);font-weight:600}
+.now{margin:10px 16px 0;padding:12px;border-radius:14px;background:var(--sc-high);display:flex;align-items:center;gap:12px;flex:none}
+.now img{width:52px;height:52px;border-radius:6px;object-fit:cover}
+.now .tx{flex:1;min-width:0}
+.now .k{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--primary)}
+.now .a{font-size:14.5px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px;flex:none}
+.bars b{width:2.5px;background:var(--primary);border-radius:1px}
+.grp,.sh{flex:none}
+</style>
+{{STATUS}}
+<div class="grab"></div>
+  <div class="qhead"><div class="t">قائمة الانتظار</div><div class="x">مسح</div></div>
+  <div class="now">
+    <img src="../../art/lekhfa.jpg">
+    <div class="tx"><div class="k">يُشغَّل الآن</div><div class="a">مزيكا وخوف</div><div class="b">لِخفة · مريم صالح</div></div>
+    <div class="bars"><b style="height:5px"></b><b style="height:12px"></b><b style="height:8px"></b><b style="height:14px"></b></div>
+  </div>
+  <div class="sh row">التالي<span class="r">٥ أغانٍ · ٢٤ دقيقة</span></div>
+  <div class="grp">
+    <div class="r"><div class="n">١</div><img src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب</div></div><div class="d" dir="ltr">٤:٤٧</div></div>
+    <div class="r"><div class="n">٢</div><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٣٠</div></div>
+    <div class="r"><div class="n">٣</div><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">سِر · مريم صالح</div></div><div class="d" dir="ltr">٥:١٩</div></div>
+    <div class="r"><div class="n">٤</div><img src="../../art/nesay.jpg"><div class="tx"><div class="a">نساي</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:٢٥</div></div>
+    <div class="r"><div class="n">٥</div><img src="../../art/omk.jpg"><div class="tx"><div class="a">أمك</div><div class="b">أمك</div></div><div class="d" dir="ltr">٤:١٠</div></div>
+  </div>
+  <div class="sh row">آخر ما شُغِّل<span class="r">٣</span></div>
+  <div class="grp">
+    <div class="r"><img src="../../art/aqareb.jpg"><div class="tx"><div class="a">أقارب</div><div class="b">كايروكي</div></div><div class="d" dir="ltr">٤:١٨</div></div>
+  </div>
+  <div style="flex:1"></div>
+{{GEST}}
+</div>

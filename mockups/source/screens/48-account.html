@@ -1,0 +1,84 @@
+<div class="screen pg">
+<style>
+.pg{display:flex;flex-direction:column}
+.hd{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
+.hd2{font-size:26px;font-weight:700;line-height:1.15;padding:6px 20px 0;letter-spacing:.005em;flex:none}
+.sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:16px 20px 8px;flex:none}
+.sh.row{display:flex;align-items:baseline;justify-content:space-between;padding-inline-end:20px}
+.sh.row .r{font-size:11.5px;color:var(--on-surface-variant);opacity:.9;letter-spacing:0}
+.grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.grp .r{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;position:relative}
+.grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
+.grp img{width:44px;height:44px;border-radius:5px;object-fit:cover;flex:none}
+.grp .tx{flex:1;min-width:0}
+.grp .tx .a{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.grp .n{width:16px;font-size:11.5px;color:var(--on-surface-variant);flex:none;text-align:center;font-variant-numeric:tabular-nums}
+.grp .r.on .a{color:var(--primary);font-weight:700}
+.spacer{flex:1}
+.stackpad{height:152px;flex:none}
+.srow{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;position:relative}
+.srow .tx{flex:1;min-width:0}
+.srow .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
+.srow .v{font-size:12px;color:var(--on-surface-variant);flex:none}
+.srow .ch{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
+.srow .ch svg{width:18px;height:18px}
+
+.acc{display:flex;align-items:center;gap:12px;margin:6px 16px 0;padding:12px;border-radius:14px;background:var(--sc-high);flex:none}
+.acc .av{width:42px;height:42px;border-radius:21px;background:var(--secondary-container);color:var(--on-secondary-container);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none}
+.acc .tx{flex:1;min-width:0}
+.acc .a{font-size:14.5px;font-weight:700}
+.acc .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prem{margin:14px 16px 0;padding:16px;border-radius:16px;flex:none;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--primary) 22%,var(--sc-high)) 0%,var(--sc-high) 62%)}
+.prem .k{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--primary)}
+.prem .t{font-size:19px;font-weight:700;margin-top:6px}
+.prem .s{font-size:11.5px;color:var(--on-surface-variant);margin-top:5px;line-height:1.5}
+.prem ul{margin:10px 0 0;padding:0;list-style:none}
+.prem li{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--on-surface-variant);margin-top:6px}
+.prem li svg{width:13px;height:13px;color:var(--primary);flex:none}
+.prem .btn{margin-top:14px;width:100%}
+.prem .fine{font-size:10px;color:var(--on-surface-variant);opacity:.8;margin-top:8px;text-align:center}
+
+</style>
+{{STATUS}}
+<div class="hd2">الحساب</div>
+<div class="acc">
+  <div class="av">إ</div>
+  <div class="tx"><div class="a">إياد محمد</div><div class="b">eyad&#64;example.com · يوتيوب ميوزيك غير متصل</div></div>
+  <div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div>
+</div>
+<div class="prem">
+  <div class="k">نغم بريميوم</div>
+  <div class="t">صوت عالٍ وبلا إعلانات</div>
+  <div class="s">مكتبتك المحلية تعمل كما هي دائمًا. البريميوم يضيف ما يحتاج الاتصال فقط.</div>
+  <ul>
+    <li><svg><use href="#i-check"/></svg>جودة عالية ٢٥٦ كيلوبت عند تسجيل الدخول</li>
+    <li><svg><use href="#i-check"/></svg>تنزيل للاستماع بلا اتصال</li>
+    <li><svg><use href="#i-check"/></svg>بلا إعلانات في الراديو</li>
+  </ul>
+  <button class="btn filled">معرفة المزيد</button>
+  <div class="fine">الاشتراك يُدار من حساب يوتيوب ميوزيك، لا من التطبيق.</div>
+</div>
+<div class="sh">الحساب والبيانات</div>
+<div class="grp">
+  <div class="srow"><div class="tx"><div class="a">يوتيوب ميوزيك</div><div class="b">لجودة أعلى وتنزيل</div></div><div class="v">اتصال</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="srow"><div class="tx"><div class="a">نسخة احتياطية للقوائم</div><div class="b">آخر نسخة: أمس ١١:٠٤ م</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="srow"><div class="tx"><div class="a">تسجيل الخروج</div></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+</div>
+<div class="spacer"></div>
+{{NAV settings}}
+{{GEST}}
+
+<style>
+.pg{flex:1 1 auto;min-height:0}
+.grp,.sh,.hd,.hd2,.srow,.store,.prem,.hero,.note,.chips,.cards,.sbar,.acts,.tracks,.top{flex:none}
+.line{flex:none}
+.lines{flex:1 1 auto;min-height:0;gap:18px;justify-content:center}
+.ltop,.song,.lbot{flex:none}
+.q .grab,.q .qhead,.q .now{flex:none}
+</style>
+</div>
