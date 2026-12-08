@@ -213,3 +213,43 @@ svg.i{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .guard .t{font-size:12px;font-weight:600;color:var(--error,#F2B8B5)}
 .guard .s{font-size:11px;color:var(--on-surface-variant);margin-top:3px;line-height:1.45}
 .guard .n{font-size:10.5px;color:var(--on-surface-variant);margin-top:6px;font-variant-numeric:tabular-nums;opacity:.85}
+
+/* ---- floating pill navigation (DESIGN 18) ---- */
+.navwrap{position:relative;flex:none;height:84px;z-index:30}
+.navwrap::before{content:"";position:absolute;inset-inline:0;bottom:0;height:124px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--surface) 52%,transparent) 44%,var(--surface) 80%)}
+.pillnav{position:absolute;inset-inline:12px;bottom:14px;height:56px;border-radius:28px;display:flex;align-items:center;
+  background:color-mix(in srgb,var(--sc-high) 70%,transparent);
+  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on-surface) 10%,transparent),0 14px 32px -18px rgba(0,0,0,.75)}
+.pillnav a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:100%;color:var(--on-surface-variant)}
+.pillnav a svg{width:22px;height:22px;flex:none}
+.pillnav a .lb{display:none;font-size:12.5px;font-weight:600;white-space:nowrap}
+.pillnav a.on{color:var(--primary)}
+.pillnav a.on .lb{display:block}
+/* a screen whose content runs under the bar */
+.navover{position:relative}
+.navover .navwrap{position:absolute;inset-inline:0;bottom:0;height:84px}
+
+/* ---- translucency (DESIGN 19) ---- */
+.screen .mini{background:color-mix(in srgb,var(--sc-high) 78%,transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+.screen.solid .pillnav{background:var(--sc-high);-webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:inset 0 0 0 1px var(--outline-variant),0 10px 24px -18px rgba(0,0,0,.8)}
+.screen.solid .mini{background:var(--sc-high);-webkit-backdrop-filter:none;backdrop-filter:none}
+.screen.solid .navwrap::before{background:linear-gradient(180deg,transparent,var(--surface) 72%)}
+
+/* ---- collapsed navigation with the player inside it (DESIGN 18.4) ---- */
+.pillnav.mini-mode{height:60px;padding:0 6px;gap:4px}
+.pillnav.mini-mode>a{flex:none;width:42px}
+.pillnav.mini-mode .np{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:46px;border-radius:23px;
+  background:color-mix(in srgb,var(--on-surface) 8%,transparent);padding:0 5px}
+.pillnav.mini-mode .np img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
+.pillnav.mini-mode .np .tx{flex:1;min-width:0}
+.pillnav.mini-mode .np .t{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pillnav.mini-mode .np .s{font-size:10.5px;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.pillnav.mini-mode .np .pb{width:36px;height:36px;border-radius:18px;background:var(--primary);color:var(--on-primary);
+  display:flex;align-items:center;justify-content:center;flex:none}
+.pillnav.mini-mode .np .pb svg{width:15px;height:15px;fill:currentColor;stroke:none}
+/* mini player floating above the pill */
+.navover .mini{position:absolute;inset-inline:12px;bottom:82px;margin:0;height:58px;border-radius:16px}

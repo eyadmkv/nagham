@@ -17,7 +17,7 @@ Source: `../../mockups/source/screens/06-folders.html`.
 | Rescan row | 60dp | 36dp tile in `secondary-container`, "إعادة مسح المكتبة" 14/600, "آخر مسح ١١:٠٤ مساءً · ٢٫٤ جيجابايت" 11 in `on-surface-variant` |
 | Flexible space | fills | |
 | Mini player | 56dp | floating |
-| Navigation bar | 76dp | المكتبة active (Folders lives inside the Library destination) |
+| Floating pill nav | 84dp reserved | المكتبة active (Folders lives inside the Library destination) |
 
 ## Components and M3 roles
 

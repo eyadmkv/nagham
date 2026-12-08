@@ -18,7 +18,7 @@ Source: `../../mockups/source/screens/01-home.html`.
 | Compact list | 2 rows × 60dp | most played tracks with 48dp art, title, artist, duration |
 | Flexible space | fills | keeps the mini player above the navigation bar |
 | Mini player | 56dp + 8dp margins | floating card, 14dp radius |
-| Navigation bar | 76dp | four destinations, Home active |
+| Floating pill nav | 84dp reserved | four destinations, استمع active and labelled; content scrolls under it (DESIGN 18) |
 
 ## Components and their M3 roles
 
@@ -137,3 +137,39 @@ Renders: `../../mockups/screens/30-home-after.png` (A), `35-home-cover.png` (B),
 | C · list first | continue row, then a grouped list of recent tracks at 68dp rows, no shelf | 8.5 | Fewest decisions before audio starts, the largest type, and the only structure that survives a bad cover. Album browsing moves one tap away into Library, which already has the shelf. |
 
 Recommendation: C. It is the only one whose worst case is still a good screen.
+
+## The chosen shape, and the editorial card
+
+Device C wins, with one editorial card on top and the recents list under it, no album shelf.
+Renders: `../../mockups/screens/39-home-editorial.png` (nav expanded),
+`40-home-collapsed.png` (scrolled).
+
+Top to bottom: title استمع at 34/700 with the library count under it, the editorial card, then
+شُغِّل مؤخرًا as a grouped list at 68dp rows with a play glyph per row, then the floating pill
+navigation. The continue row is gone: the recents list carries the resume, and its first row
+is the thing that was playing.
+
+### The editorial card
+
+One card, 200dp tall, 16dp page margins, 14dp radius. Artwork fills it; a gradient runs from
+10% black at the top to 88% at the bottom; the label sits in a small dark chip at the top
+leading corner; the title is 23/700 white, the subtitle 12.5 at 76% white; a 44dp translucent
+play control sits at the bottom trailing corner. Type sits over the artwork, and the gradient
+is what makes it legal.
+
+**What it is when there is no recommendation engine.** The most recently added album in the
+local library, with its own artwork, its own name, its artist and its track count. Label
+أُضيف حديثًا. It needs no engine, no network and no inference: it is a fact about the files.
+When the library has no album art, the card is not drawn at all; a card built on a placeholder
+is worse than no card.
+
+**What it becomes once YouTube Music is connected.** The first rule that matches, checked once
+per session, in this order:
+
+1. A new release from an artist in the local library, within 30 days: label جديد من, the
+   artist's name in the subtitle.
+2. A mix built from the last 30 days of plays: label مصنوع لك.
+3. Otherwise the recently-added album, as above.
+
+Never an invented recommendation. If none of the three matches, the card falls back to (3),
+and if the library is empty the card is absent and the screen starts at the list.

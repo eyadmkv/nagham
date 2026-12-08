@@ -16,7 +16,7 @@ Source: `../../mockups/source/screens/08-settings.html`, `08-settings-en.html`.
 | Section head | 28dp | 11.5/700 in `primary`, letter-spaced |
 | Row | 50dp | 34dp icon tile, label 14/600, value 12 `on-surface-variant`, chevron at the trailing edge |
 | Switch row | 50dp | same, but the trailing element is a 46x28 switch |
-| Navigation bar | 76dp | Settings is the selected destination |
+| Floating pill nav | 84dp reserved | Settings is the selected destination |
 
 Nine rows in four groups: المظهر (اللغة، الخط، المظهر), المكتبة (مجلدات المكتبة، ترتيب
 المكتبة، إعادة مسح المكتبة، استئناف من حيث توقفت), قوائم التشغيل (m3u import and export),
@@ -45,6 +45,16 @@ licence with the source link, the credits, and the crash log.
 - **الأرقام** is planned as its own row, not a side effect of the language switch. CLDR
   defaults ar to `latn` and ar-EG to `arab`; the setting can move either locale to the other
   system. Rules and strings are in `docs/COPY.md`.
+
+## Translucency
+
+**الشفافية** is a switch in المظهر, on by default. On, the pill navigation, the mini player
+and the sheets are translucent with a blur; off, they are solid with a 1dp edge. Three things
+stay translucent either way because they are not surfaces: the Now Playing wash, the
+status-bar scrim, and the editorial card's gradient. The system's remove-animations setting is
+honoured regardless; Android exposes no reduce-transparency setting, so this switch is the
+only control. Full rules in `../DESIGN.md` section 19. Renders: `32-settings-after.png` (on),
+`32-settings-after-solid.png` (off).
 
 ## Palette
 

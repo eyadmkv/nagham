@@ -17,7 +17,7 @@ Source: `../../mockups/source/screens/02-library.html`.
 | List head | 28dp | كل الأغاني + count ٢٤٧ |
 | Track list | 60dp rows | scrolls under the mini player |
 | Mini player | 56dp | floating card |
-| Navigation bar | 76dp | المكتبة active |
+| Floating pill nav | 84dp reserved | المكتبة active |
 
 ## Components and M3 roles
 

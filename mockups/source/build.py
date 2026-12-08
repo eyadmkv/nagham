@@ -28,4 +28,5 @@ for f in files:
     body=expand(open(f).read(),lang)
     open(f"build/{name}.html","w").write(page(body,lang))
     open(f"build/{name}-b.html","w").write(page(body.replace('class="screen ','class="screen scheme-b ',1)))
+    open(f"build/{name}-solid.html","w").write(page(body.replace('class="screen ','class="screen solid ',1)))
 print("built",[os.path.basename(f) for f in files])

@@ -16,7 +16,7 @@ Source: `../../mockups/source/screens/07-search.html`.
 | Albums section | 178dp | head ألبومات + count ٢, then 104dp album cards |
 | Songs section | head + rows | head أغانٍ + "٤ نتائج", then track rows with "album · artist" as the second line |
 | Mini player | 56dp | floating |
-| Navigation bar | 76dp | البحث active |
+| Floating pill nav | 84dp reserved | البحث active |
 
 ## Components and M3 roles
 

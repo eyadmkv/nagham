@@ -694,3 +694,112 @@ Home's continue row loses its card and its glow, and every screen's title become
 leading-aligned line. Renders: `mockups/screens/30-home-after.png`,
 `31-library-after.png`, `32-settings-after.png`, next to their `01-`, `02-` and `08-`
 counterparts.
+
+## 18. The floating pill navigation
+
+Renders: `../mockups/screens/39-home-editorial.png` (expanded),
+`40-home-collapsed.png` (collapsed, scrolled). It replaces the edge-to-edge bar on every
+screen that has one.
+
+### 18.1 Geometry
+
+| Property | Value |
+| --- | --- |
+| Inset from the screen edges | 12dp each side |
+| Height | 56dp, radius 28dp (fully rounded) |
+| Bottom | 14dp above the gesture inset |
+| Fill | `surface-container-high` at 70% over a 26dp blur, saturation 1.6 |
+| Edge | 1dp inner hairline, `on-surface` at 10% |
+| Shadow | 0 14 32 -18, black at 75% |
+| Space reserved in layout | 84dp, so a screen never jumps when the bar changes |
+
+Four destinations, equal width. Inactive: a 22dp glyph in `on-surface-variant`. Active: the
+same glyph plus its label at 12.5/600 with a 7dp gap, both in `primary`. The label is what
+makes the bar readable at a glance and it is the only colour in the chrome.
+
+Above the bar, a 124dp gradient from transparent to `surface` sits behind it, so content
+passing under the pill fades instead of colliding with it.
+
+### 18.2 The two states
+
+**Expanded, at rest.** Four destinations, the active one labelled, the mini player floating
+above the bar as its own capsule.
+
+**Collapsed, on scroll.** The bar becomes three elements: the active destination's glyph, the
+player capsule, and البحث's glyph. Height 60dp, the capsule 46dp tall at radius 23 with 36dp
+artwork at 6dp, the title at 12.5/600 on one line, the artist at 10.5 in
+`on-surface-variant`, and a 36dp play control in `primary` at the capsule's trailing edge.
+
+In the collapsed state the mini player is **not** shown: the capsule is the player. That is
+what makes it read as one floating element rather than a stack.
+
+### 18.3 Thresholds
+
+| Change | Trigger |
+| --- | --- |
+| Collapse | cumulative downward scroll of 24dp with velocity above 0.25dp/ms, or any single fling above 0.6dp/ms |
+| Expand | cumulative upward scroll of 12dp, or the list reaching its top, or 600ms at rest at the bottom |
+| Never | when the content is shorter than the viewport, or when nothing is playing |
+
+Animation: 240ms spring (damping 0.86, stiffness 320) for the geometry; the destination labels
+cross-fade out over 100ms and in over 140ms, starting 40ms after the geometry begins, so the
+bar moves first and the labels follow.
+
+### 18.4 Edge cases
+
+- **Long title.** One line, ellipsis at the trailing edge; the artist truncates the same way.
+  The capsule never grows taller and the play control never moves.
+- **Nothing playing.** No capsule, so no collapsed state: the bar stays expanded. A collapsed
+  bar with a hole where the player should be is worse than a bar that does not collapse.
+- **Queue open.** The bar hides entirely while the queue sheet is up. The sheet is full-height
+  with its own close; two navigation surfaces at once is one too many.
+- **RTL.** Destination at the right, capsule in the middle, البحث at the left. Inside the
+  capsule the artwork sits at the leading (right) edge and the play control at the trailing
+  (left) edge.
+- **Short screen (under 600dp of height).** Pill 52dp tall, inset 8dp, bottom 10dp, capsule
+  42dp, label 12. The collapse threshold rises to 32dp so a short list does not flicker.
+- **TalkBack.** The capsule is a single node: "مزيكا وخوف، لِخفة، إيقاف مؤقت". The two glyphs
+  keep their own labels. The destination label is never the only accessible name.
+
+## 19. Translucency
+
+Renders: `../mockups/screens/32-settings-after.png` (on) and `32-settings-after-solid.png`
+(off).
+
+### 19.1 The setting
+
+Settings → المظهر → **الشفافية**, a switch, on by default.
+
+| Surface | On | Off |
+| --- | --- | --- |
+| Pill navigation | `surface-container-high` at 70% + 26dp blur | `surface-container-high` solid, 1dp `outline-variant` |
+| Mini player | `surface-container-high` at 78% + 22dp blur | solid, same edge |
+| Sheets | `surface-container-high` at 82% + 30dp blur | solid |
+| Scrim behind the pill | gradient to `surface` | removed: an opaque bar needs no scrim |
+
+### 19.2 What stays translucent when it is off
+
+Three things, because none of them is a surface:
+
+1. **The artwork wash and its scrim in Now Playing.** That is the cover's own colour and the
+   legibility device over it. Making it opaque would delete the screen.
+2. **The status-bar scrim** when content scrolls beneath it, for the same reason.
+3. **The editorial card's gradient over its artwork**, which is what makes white type legible
+   on a pale cover.
+
+Everything that is chrome, or that sits between the user and a surface, goes solid.
+
+### 19.3 The system settings
+
+- **Reduce motion is real on Android** ("Remove animations", the animator duration scale at 0)
+  and is honoured regardless of any app setting: it stops the equaliser, the waveform, the
+  sheet springs and the nav morph, which becomes a cut. Compose respects it for its own
+  animations; our Canvas animations check `ValueAnimator.areAnimatorsEnabled()`.
+- **Reduce transparency does not exist on Android at any API level.** iOS has it; AOSP does
+  not, and there is no public API to read. So the app's own switch is the only control, and
+  saying otherwise would be inventing a system setting. What Android does expose is honoured
+  instead: from API 34, when the system reports above-standard contrast, surfaces are forced
+  solid and every floating element gains a 1dp `outline` regardless of the toggle.
+- Text over a translucent surface must clear 4.5:1 against the brightest blurred backdrop, not
+  against the average. The 70% fill and the saturation are chosen for that, and a screenshot
+  test at the palest cover in the set checks it.

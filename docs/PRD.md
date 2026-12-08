@@ -60,6 +60,22 @@ device, and laid out natively for Arabic.
 - No light theme in v1 (dark is the designed theme; light is a later pass).
 - No iOS or desktop app.
 
+
+### Out of scope permanently
+
+These are not "later". They are excluded so they do not creep back in through a screenshot or
+a feature list:
+
+- **A TV build.** Compose for TV is a different layout system, a different input model (no
+  touch, no drag) and a different set of screens; the floating pill navigation has no D-pad
+  equivalent. It would be a second app.
+- **Discord presence.** It needs a socket to a third-party service and a user token, and it
+  broadcasts what someone is listening to. That is a privacy surface this app does not take.
+- **Spotify Canvas.** Third-party video assets of unknown licence, fetched per track, over the
+  top of an app whose promise is that the local path works with no connection.
+- **Replay-style listening statistics** are post-v1, not out of scope: they need a play-history
+  store the app does not have yet, and v1 promises a player, not a year in review.
+
 ## 6. Feature set, screen by screen
 
 ### Home — استمع

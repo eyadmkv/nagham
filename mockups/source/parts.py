@@ -10,8 +10,8 @@ def nav(active, lang="ar"):
     items=[("home","استمع","i-headphones"),("library","المكتبة","i-library"),("search","البحث","i-search"),("settings","الإعدادات","i-settings")]
     if lang=="en":
         items=[(k,EN_LABELS[k],ic) for k,_,ic in items]
-    out='<div class="navbar">'
+    out='<div class="navwrap"><div class="pillnav">'
     for k,label,icon in items:
         cls=' class="on"' if k==active else ''
-        out+=f'<a{cls}><svg class="i"><use href="#{icon}"/></svg><span>{label}</span></a>'
-    return out+'</div>'
+        out+=f'<a{cls}><svg class="i"><use href="#{icon}"/></svg><span class="lb">{label}</span></a>'
+    return out+'</div></div>'

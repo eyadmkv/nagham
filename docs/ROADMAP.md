@@ -161,3 +161,61 @@ Ships with phase 3, not phase 5: it is a sheet, not a source.
 
 Gate: a word-synced track highlights the right word at 60Hz with no layout shift, the credit
 line appears whenever provider data is shown, and the proxy log is empty when fetching is off.
+
+## Phases 6–9 — after streaming, each with its own gate
+
+These come from studying BitChord's feature list. Each one is written as a phase with a gate
+so it cannot be half-built, and each names the screens it changes, because a feature that
+needs no screen change is either trivial or invisible.
+
+### Phase 6 — Premium audio quality (signed in)
+
+- **Gate:** phase 5 done, an account link that has survived seven days, and a playback
+  history long enough to notice a regression (50 plays).
+- **What:** a quality setting of Auto / عالي / عادي, mapped to what the source actually
+  offers; the live codec and bitrate shown in Now Playing's overflow so a downgrade is never
+  silent; a badge on the source row when the account is signed in.
+- **Fallback when not signed in:** 128 kbps Opus, stated on the source row rather than hidden,
+  and the quality row is disabled with the reason ("يتطلب تسجيل الدخول").
+- **Changes:** Settings → يوتيوب ميوزيك gains جودة البث; Now Playing's overflow gains the
+  live bitrate; Home's source row shows "عالي · ٢٥٦".
+- **Not in it:** lossless and USB-DAC bit-perfect output. Those need add-on sources we do not
+  have and a hardware test bench we cannot run.
+
+### Phase 7 — Offline downloads of streamed tracks
+
+- **Gate:** streamed playback stable for a release, plus a storage budget the user can see.
+- **What:** download a track, an album or a playlist from a connected source into a folder the
+  user picks, with the size shown before it starts, and a queue that survives the process
+  being killed (resume, not restart).
+- **Eviction:** least-recently-played first, never a track inside a playlist the user marked
+  for offline, never the track that is playing or queued next. A download counts as complete
+  only when its size and hash match.
+- **Changes:** Library gains a المحمّل section; album and playlist headers gain a download
+  control; Settings gains التحميلات (quality, Wi-Fi only, storage used, clear all).
+- **The conflict to respect:** a downloaded stream and a local file are two sources. They do
+  not merge into one list without a marker, exactly as `specs/sources.md` says.
+
+### Phase 8 — Autoplay and radio
+
+- **Gate:** streaming plus a play history of 50 tracks, because without history the seed is a
+  guess.
+- **What:** when the queue ends, continue with a radio seeded from the last track, or with the
+  last 30 days of plays. Whatever it picks appears as a real queue item ("راديو من …") before
+  it plays, so nothing starts that the user cannot see coming. Off by default.
+- **Changes:** Queue gains the seeded item and a way to remove it; Now Playing's queue count
+  includes it; Settings gains التشغيل التلقائي.
+- **Not in it:** a recommendation feed on Home. The editorial card is one card, not a feed.
+
+### Phase 9 — Backup and restore
+
+- **Gate:** playlists and likes unchanged for one release, and it carries more weight here
+  than in a Play build: a sideloaded APK has no Play backup to fall back on, and a phone lost
+  means the playlists are gone.
+- **What:** export one JSON file plus optional artwork into a folder the user picks; import
+  merges by id and shows a dry-run summary first (counts, conflicts, what will be overwritten);
+  a reminder every 30 days when the export is older than that. Never an automatic upload.
+- **Changes:** Settings gains النسخ الاحتياطي (export, import, last export, reminder); first
+  run offers restore when a backup file is present; the About screen's credits are unaffected.
+- **The constraint:** the export must be readable without the app. Documented schema, plain
+  JSON, no database dump.
