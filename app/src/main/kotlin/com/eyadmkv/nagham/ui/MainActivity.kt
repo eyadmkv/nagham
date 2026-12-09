@@ -125,7 +125,7 @@ private fun NaghamRoot() {
         onTogglePlay = { vm.playbackConnection().toggle() },
         onNext = { vm.playbackConnection().next() },
         onOpenPlayer = { nav.navigate("player") { launchSingleTop = true } },
-        showBar = route != "player" && route != "about",
+        showBar = route != "player" && route != "about" && route?.startsWith("sheet/") != true,
         bottomInset = bottomInset,
         reduceMotion = prefs.reduceMotion,
     ) {
@@ -210,6 +210,9 @@ private fun NaghamRoot() {
                     onBack = { nav.popBackStack() },
                     onRescan = { vm.refresh() },
                     onOpenAbout = { nav.navigate("about") },
+                    onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onToggleDigits = { vm.setArabicDigits(!prefs.arabicIndicDigits) },
                     paletteLabel = Palettes.label(prefs.palette),
                     onOpenPalette = { nav.navigate("palette") },
                     reduceMotion = prefs.reduceMotion,
@@ -217,7 +220,7 @@ private fun NaghamRoot() {
                     onlineLyrics = prefs.onlineLyrics,
                     onOnlineLyricsChange = { vm.setOnlineLyrics(it) },
                     topInset = topInset,
-                    bottomPadding = 152.dp + bottomInset,
+                    bottomPadding = 210.dp + bottomInset,
                 )
             }
             composable("album/{id}") { entry ->

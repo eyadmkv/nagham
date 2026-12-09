@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.composed
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -440,7 +442,7 @@ private fun FootAction(
  * and a 15dp round handle. 48dp touch height.
  */
 @Composable
-private fun SeekBar(
+internal fun SeekBar(
     progress: Float,
     onScrub: (Float) -> Unit,
     onCommit: () -> Unit,
@@ -452,16 +454,7 @@ private fun SeekBar(
             .fillMaxWidth()
             .height(48.dp)
             .onSizeChanged { width = it.width.toFloat() }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragEnd = { onCommit() },
-                    onDragCancel = { onCommit() },
-                ) { change, dragAmount ->
-                    change.consume()
-                    // RTL: the fill grows from the right, so a leftward drag advances.
-                    onScrub((progress - dragAmount / width).coerceIn(0f, 1f))
-                }
-            },
+            .seekable(onScrub, onCommit),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -497,4 +490,32 @@ private fun SeekBar(
             )
         }
     }
+}
+
+
+/**
+ * Seeking by position, not by delta: a touch or drag at x maps straight to a fraction of the track,
+ * so it cannot drift from a stale progress value. The layout is RTL, so the fill grows from the
+ * right: fraction = 1 - x / width. A tap seeks too.
+ */
+internal fun Modifier.seekable(onScrub: (Float) -> Unit, onCommit: () -> Unit): Modifier = composed {
+    val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
+    val commit = androidx.compose.runtime.rememberUpdatedState(onCommit)
+    this
+        .pointerInput(Unit) {
+            detectTapGestures { offset ->
+                scrub.value((1f - offset.x / size.width).coerceIn(0f, 1f))
+                commit.value()
+            }
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = { offset -> scrub.value((1f - offset.x / size.width).coerceIn(0f, 1f)) },
+                onDragEnd = { commit.value() },
+                onDragCancel = { commit.value() },
+            ) { change, _ ->
+                change.consume()
+                scrub.value((1f - change.position.x / size.width).coerceIn(0f, 1f))
+            }
+        }
 }

@@ -52,6 +52,9 @@ fun SettingsScreen(
     bottomPadding: Dp = 152.dp,
     onResumeChange: (Boolean) -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenFolders: () -> Unit = {},
+    arabicDigits: Boolean = true,
+    onToggleDigits: () -> Unit = {},
     versionLabel: String = "نغم",
     updateLabel: String = "تحقق الآن",
     updateAvailable: Boolean = false,
@@ -89,7 +92,7 @@ fun SettingsScreen(
             NavRow(Ic.globe, "اللغة", "العربية (فصحى)") {}
             NavRow(Ic.type, "الخط", "Cairo") {}
             NavRow(Ic.sliders, "لوحة الألوان", paletteLabel) { onOpenPalette() }
-            NavRow(Ic.fileText, "الأرقام", "عربية ٠١٢٣") {}
+            NavRow(Ic.fileText, "الأرقام", if (arabicDigits) "عربية ٠١٢٣" else "غربية 0123") { onToggleDigits() }
             NavRow(Ic.moon, "المظهر", "داكن") {}
             Row(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
@@ -123,7 +126,7 @@ fun SettingsScreen(
 
         GroupLabel("المكتبة")
         GroupedRows {
-            NavRow(Ic.folder, "مجلدات المكتبة", folders(state.library.folders.size)) {}
+            NavRow(Ic.folder, "مجلدات المكتبة", folders(state.library.folders.size)) { onOpenFolders() }
             NavRow(Ic.arrowUpDown, "ترتيب المكتبة", "الاسم") {}
             NavRow(Ic.rotateCcw, "إعادة مسح المكتبة", scannedAt) { onRescan() }
             Row(

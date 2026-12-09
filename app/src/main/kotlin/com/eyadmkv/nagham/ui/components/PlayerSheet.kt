@@ -24,6 +24,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -69,7 +74,15 @@ fun PlayerSheet(
                 Artwork(uri = player.artUri, size = 240.dp, corner = 6.dp, placeholderGlyph = 52.dp)
             }
         }
-        Box(Modifier.fillMaxSize().background(Color(0x6B100E0C)))
+        // The scrim: a tap on it dismisses, like any modal sheet.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x6B100E0C))
+                .pointerInput(Unit) { detectTapGestures { onClose() } }
+                .testTag("sheet-scrim"),
+        )
+        androidx.activity.compose.BackHandler(onBack = onClose)
 
         Column(
             Modifier
@@ -78,7 +91,9 @@ fun PlayerSheet(
                 .height(sheetHeight)
                 .offset { IntOffset(0, pull.value.roundToInt()) }
                 .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp),
         ) {
             // The grab handle is the sheet's drag surface: pull it past 110dp and the sheet
             // closes, short of that it springs back.

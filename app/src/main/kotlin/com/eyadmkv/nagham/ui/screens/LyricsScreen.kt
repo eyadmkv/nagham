@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -212,20 +214,29 @@ fun LyricsScreen(
                 }
                 Spacer(Modifier.height(11.dp))
                 val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+                var scrubbed by remember { mutableStateOf<Float?>(null) }
                 Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .seekable(onScrub = { scrubbed = it }, onCommit = { scrubbed?.let(onSeek); scrubbed = null }),
+                    contentAlignment = Alignment.Center,
+                ) {
+                  Box(
                     Modifier
                         .fillMaxWidth()
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(Color.White.copy(alpha = 0.26f)),
-                ) {
+                  ) {
                     Box(
                         Modifier
-                            .fillMaxWidth(fraction)
+                            .fillMaxWidth(scrubbed ?: fraction)
                             .height(4.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(Color.White.copy(alpha = 0.94f)),
                     )
+                  }
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(top = 9.dp),

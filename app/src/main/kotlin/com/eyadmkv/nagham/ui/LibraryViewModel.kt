@@ -33,6 +33,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         Prefs(),
     )
 
+    fun setArabicDigits(value: Boolean) {
+        viewModelScope.launch { app.settings.setArabicIndicDigits(value) }
+    }
+
     fun setReduceMotion(value: Boolean) {
         viewModelScope.launch { app.settings.setReduceMotion(value) }
     }

@@ -8,6 +8,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.model.Album
@@ -297,6 +303,30 @@ class ScreenshotTest {
             }
         }
         rule.onNodeWithText("تقليل الحركة").performScrollTo().assertIsDisplayed()
+    }
+
+    /** Regression: 1.0.7 seeking did nothing (stale progress in the drag closure, no tap). */
+    @Test
+    fun seekBarSeeksByPosition() {
+        var committed = -1f
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                val scrub = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+                com.eyadmkv.nagham.ui.screens.SeekBar(
+                    progress = scrub.value,
+                    onScrub = { scrub.value = it },
+                    onCommit = { committed = scrub.value },
+                    modifier = Modifier.testTag("seek"),
+                )
+            }
+        }
+        // RTL: a touch at the left quarter is three quarters of the way along.
+        rule.onNodeWithTag("seek").performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.25f, centerY)) }
+        assert(kotlin.math.abs(committed - 0.75f) < 0.02f) { "tap seek gave $committed" }
+        rule.onNodeWithTag("seek").performTouchInput {
+            swipe(androidx.compose.ui.geometry.Offset(width * 0.9f, centerY), androidx.compose.ui.geometry.Offset(width * 0.4f, centerY))
+        }
+        assert(kotlin.math.abs(committed - 0.6f) < 0.05f) { "drag seek gave $committed" }
     }
 
     @Test
