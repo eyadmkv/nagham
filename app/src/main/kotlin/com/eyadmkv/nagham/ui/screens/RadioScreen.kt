@@ -147,7 +147,7 @@ fun RadioScreen(
                 SettingRow(
                     title = S.s145,
                     value = S.s260,
-                    trailing = { NaghamSwitch(checked = autoplayQueue, onToggle = { onAutoplayQueue(!autoplayQueue) }) },
+                    trailing = { NaghamSwitch(checked = autoplayQueue, onChange = { onAutoplayQueue(!autoplayQueue) }) },
                 )
                 Box(
                     Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp)
@@ -156,7 +156,7 @@ fun RadioScreen(
                 SettingRow(
                     title = S.s136,
                     value = S.s261,
-                    trailing = { NaghamSwitch(checked = mixYoutube, onToggle = { onMixYoutube(!mixYoutube) }) },
+                    trailing = { NaghamSwitch(checked = mixYoutube, onChange = { onMixYoutube(!mixYoutube) }) },
                 )
             }
 

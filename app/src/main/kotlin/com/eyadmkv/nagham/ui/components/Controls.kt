@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.ui.theme.NaghamType
@@ -48,9 +49,12 @@ fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 44x26 pill switch; the thumb travels toward the reading-end when on. */
+/** Test tag on the switch thumb, so a test can prove it actually travels. */
+const val SwitchThumbTag = "switch-thumb"
+
+/** The one switch in the app: 44x26 pill; the thumb travels from the leading to the trailing edge when on. */
 @Composable
-fun NaghamSwitch(checked: Boolean, onToggle: () -> Unit) {
+fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val track = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val thumb = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.outline
     val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
@@ -60,14 +64,21 @@ fun NaghamSwitch(checked: Boolean, onToggle: () -> Unit) {
         label = "thumb",
     )
     Box(
-        Modifier
+        modifier
             .size(width = 44.dp, height = 26.dp)
             .clip(RoundedCornerShape(13.dp))
             .background(track)
-            .clickable(onClick = onToggle),
+            .clickable { onChange(!checked) },
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.padding(start = offset).size(20.dp).clip(CircleShape).background(thumb))
+        Box(
+            Modifier
+                .padding(start = offset)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(thumb)
+                .testTag(SwitchThumbTag),
+        )
     }
 }
 

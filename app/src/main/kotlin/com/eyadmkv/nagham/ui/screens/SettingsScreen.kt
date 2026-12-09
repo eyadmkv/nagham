@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.NaghamSwitch
 import com.eyadmkv.nagham.ui.formatClock
 import com.eyadmkv.nagham.ui.folders
 import com.eyadmkv.nagham.ui.theme.NaghamType
@@ -148,10 +149,13 @@ fun SettingsScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                NaghamSwitch(checked = resume) {
-                    resume = it
-                    onResumeChange(it)
-                }
+                NaghamSwitch(
+                    checked = resume,
+                    onChange = {
+                        resume = it
+                        onResumeChange(it)
+                    },
+                )
             }
         }
 
@@ -232,41 +236,3 @@ private fun NavRow(icon: Int, label: String, value: String, onClick: () -> Unit)
     }
 }
 
-/**
- * The switch from the mockup: 44x26, knob at the start when on, a 1.5dp `outline` ring when
- * off. It mirrors in RTL because the knob is positioned from the start edge.
- */
-@Composable
-fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Box(
-        Modifier
-            .width(44.dp)
-            .height(26.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(
-                if (checked) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
-            .clickable { onChange(!checked) },
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        if (!checked) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.0f)),
-            )
-        }
-        Box(
-            Modifier
-                .padding(horizontal = 3.dp)
-                .size(20.dp)
-                .clip(CircleShape)
-                .background(
-                    if (checked) MaterialTheme.colorScheme.onPrimary
-                    else MaterialTheme.colorScheme.outline,
-                ),
-        )
-    }
-}

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
+import com.eyadmkv.nagham.ui.components.NaghamSwitch
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -899,6 +901,60 @@ class ScreenshotTest {
                 topInset = 26.dp,
                 bottomPadding = 40.dp,
             )
+        }
+    }
+
+    /**
+     * Regression, Dec 9: the Settings switch changed colour with its state but its thumb never
+     * moved, so on and off read the same. RTL puts off at the leading edge and on at the trailing.
+     */
+    @Test
+    fun switchThumbTracksStateInRtl() {
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                androidx.compose.foundation.layout.Column {
+                    NaghamSwitch(checked = false, onChange = {}, modifier = Modifier.testTag("sw-off"))
+                    NaghamSwitch(checked = true, onChange = {}, modifier = Modifier.testTag("sw-on"))
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        val off = rule.onNodeWithTag("sw-off", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val on = rule.onNodeWithTag("sw-on", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val thumbs = rule.onAllNodesWithTag(com.eyadmkv.nagham.ui.components.SwitchThumbTag, useUnmergedTree = true)
+        val offThumb = thumbs[0].fetchSemanticsNode().boundsInRoot
+        val onThumb = thumbs[1].fetchSemanticsNode().boundsInRoot
+        assert(offThumb.center.x > off.center.x) { "rtl off thumb at ${offThumb.center.x} in ${off.left}..${off.right}" }
+        assert(onThumb.center.x < on.center.x) { "rtl on thumb at ${onThumb.center.x} in ${on.left}..${on.right}" }
+        assert(onThumb.center.x < offThumb.center.x) { "thumb did not travel: ${offThumb.center.x} -> ${onThumb.center.x}" }
+    }
+
+    /** The same switch in English: the thumb travels the other way, it does not stay put. */
+    @Test
+    fun switchThumbTracksStateInLtr() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.EN
+        try {
+            rule.setContent {
+                NaghamTheme(dynamic = false) {
+                    androidx.compose.foundation.layout.Column {
+                        NaghamSwitch(checked = false, onChange = {}, modifier = Modifier.testTag("sw-off-ltr"))
+                        NaghamSwitch(checked = true, onChange = {}, modifier = Modifier.testTag("sw-on-ltr"))
+                    }
+                }
+            }
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.waitForIdle()
+            val off = rule.onNodeWithTag("sw-off-ltr", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val on = rule.onNodeWithTag("sw-on-ltr", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val thumbs = rule.onAllNodesWithTag(com.eyadmkv.nagham.ui.components.SwitchThumbTag, useUnmergedTree = true)
+            val offThumb = thumbs[0].fetchSemanticsNode().boundsInRoot
+            val onThumb = thumbs[1].fetchSemanticsNode().boundsInRoot
+            assert(offThumb.center.x < off.center.x) { "ltr off thumb at ${offThumb.center.x} in ${off.left}..${off.right}" }
+            assert(onThumb.center.x > on.center.x) { "ltr on thumb at ${onThumb.center.x} in ${on.left}..${on.right}" }
+            assert(onThumb.center.x > offThumb.center.x) { "thumb did not travel: ${offThumb.center.x} -> ${onThumb.center.x}" }
+        } finally {
+            com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
         }
     }
 }
