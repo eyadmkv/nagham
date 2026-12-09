@@ -169,6 +169,7 @@ fun ScreenTitle(
 fun SectionHead(
     title: String,
     modifier: Modifier = Modifier,
+    count: String? = null,
     action: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
@@ -177,11 +178,21 @@ fun SectionHead(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(
-            title,
-            style = com.eyadmkv.nagham.ui.theme.NaghamType.sectionHead,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                title,
+                style = com.eyadmkv.nagham.ui.theme.NaghamType.sectionHead,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (count != null) {
+                Text(
+                    count,
+                    style = com.eyadmkv.nagham.ui.theme.NaghamType.chipLabel,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 7.dp),
+                )
+            }
+        }
         if (action != null) {
             Text(
                 action,
@@ -227,6 +238,7 @@ fun GroupRow(
     artSize: Dp = 52.dp,
     trailing: (@Composable () -> Unit)? = null,
     showDivider: Boolean = true,
+    playing: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -235,7 +247,21 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Artwork(uri = artUri, size = artSize, corner = 4.dp)
+            Box {
+                Artwork(uri = artUri, size = artSize, corner = 4.dp, placeholderGlyph = 16.dp)
+                if (playing) {
+                    // The playing row dims its own cover and puts the equaliser on it.
+                    Box(
+                        Modifier
+                            .size(artSize)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color(0x9E100E0C)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        EqualiserBars()
+                    }
+                }
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
@@ -392,4 +418,23 @@ fun HSpace(dp: Dp) = Spacer(Modifier.width(dp))
 @Composable
 fun Glyph(painter: Painter, size: Dp, tint: Color) {
     Image(painter, contentDescription = null, colorFilter = ColorFilter.tint(tint), modifier = Modifier.size(size))
+}
+
+/** Four bars in `primary`, the marker on the row that is playing. */
+@Composable
+fun EqualiserBars(modifier: Modifier = Modifier, height: Dp = 13.dp) {
+    Row(
+        modifier.height(height),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        listOf(0.38f, 0.85f, 0.54f, 1f).forEach { fraction ->
+            Box(
+                Modifier
+                    .size(width = 2.5.dp, height = height * fraction)
+                    .clip(RoundedCornerShape(1.dp))
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
 }

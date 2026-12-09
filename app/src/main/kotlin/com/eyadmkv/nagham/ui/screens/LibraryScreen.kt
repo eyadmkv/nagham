@@ -1,147 +1,297 @@
 package com.eyadmkv.nagham.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.components.Artwork
-import com.eyadmkv.nagham.ui.components.Chip
-import com.eyadmkv.nagham.ui.components.EmptyState
-import com.eyadmkv.nagham.ui.components.TrackRow
+import com.eyadmkv.nagham.ui.components.GroupRow
+import com.eyadmkv.nagham.ui.components.GroupedList
+import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.IconBtn
+import com.eyadmkv.nagham.ui.components.SectionHead
 import com.eyadmkv.nagham.ui.formatCount
+import com.eyadmkv.nagham.ui.formatDuration
+import com.eyadmkv.nagham.ui.songs
+import com.eyadmkv.nagham.ui.theme.NaghamType
 
 private enum class LibTab(val label: String) {
-    Tracks("الأغاني"),
+    Songs("الأغاني"),
     Albums("الألبومات"),
     Artists("الفنانون"),
     Folders("المجلدات"),
 }
 
+/**
+ * Library — المكتبة. One large title with the sort and overflow actions beside it, a
+ * segmented control for the four cuts of the same list, then either the album shelf plus the
+ * grouped song list or the chosen cut. Render: mockups/screens/31-library-after.png.
+ */
 @Composable
 fun LibraryScreen(
     state: LibraryState,
+    player: PlayerUiState,
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onRequestPermission: () -> Unit,
+    topInset: Dp = 0.dp,
+    bottomPadding: Dp = 152.dp,
+    modifier: Modifier = Modifier,
 ) {
-    var tab by remember { mutableStateOf(LibTab.Tracks) }
     val library = state.library
+    var tab by remember { mutableStateOf(LibTab.Songs) }
+    val tracks = remember(library) { library.tracks.sortedBy { it.title } }
 
-    Column(Modifier.fillMaxSize()) {
-        Text(
-            "المكتبة",
-            style = MaterialTheme.typography.displayMedium,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(modifier.fillMaxSize().padding(top = topInset)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            items(LibTab.entries.size) { i ->
-                val entry = LibTab.entries[i]
-                Chip(text = entry.label, selected = tab == entry, onClick = { tab = entry })
+            Text(
+                "المكتبة",
+                style = NaghamType.screenTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconBtn(Ic.arrowUpDown, "ترتيب المكتبة", onClick = {})
+                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
             }
         }
 
-        if (!state.permission) {
-            EmptyState(
-                icon = Icons.Rounded.LibraryMusic,
-                title = "محتاج إذن قراءة الصوت",
-                body = "من غيره مفيش مكتبة تتقرا.",
-                modifier = Modifier.clickable(onClick = onRequestPermission),
-            )
-            return@Column
-        }
+        Segmented(
+            options = LibTab.entries.map { it.label },
+            selected = LibTab.entries.indexOf(tab),
+            onSelect = { tab = LibTab.entries[it] },
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp),
+        )
 
         when (tab) {
-            LibTab.Tracks -> LazyColumn {
-                itemsIndexed(library.tracks) { index, track ->
-                    TrackRow(
-                        track = track,
-                        index = index + 1,
-                        isCurrent = false,
-                        isPlaying = false,
-                        arabicDigits = arabicDigits,
-                        onClick = { onPlay(library.tracks, index) },
+            LibTab.Songs -> LazyColumn(Modifier.fillMaxSize()) {
+                item {
+                    SectionHead(
+                        title = "أُضيف حديثًا",
+                        action = "الكل",
+                        modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
                     )
+                }
+                item {
+                    LazyRow(
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 20.dp, end = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(library.albums.take(12).size) { index ->
+                            val album = library.albums[index]
+                            AlbumCard(album = album, onClick = {
+                                val albumTracks = tracks.filter { it.albumId == album.id }
+                                if (albumTracks.isNotEmpty()) onPlay(albumTracks, 0)
+                            })
+                        }
+                    }
+                }
+                item {
+                    SectionHead(
+                        title = "كل الأغاني",
+                        count = formatCount(tracks.size, arabicDigits),
+                        modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
+                    )
+                }
+                item {
+                    GroupedList {
+                        tracks.forEachIndexed { index, track ->
+                            val playing = player.title == track.title && player.title.isNotEmpty()
+                            GroupRow(
+                                title = track.title,
+                                subtitle = track.artist,
+                                artUri = track.artUri,
+                                height = 56.dp,
+                                artSize = 40.dp,
+                                playing = playing && player.isPlaying,
+                                showDivider = index != tracks.lastIndex,
+                                onClick = { onPlay(tracks, index) },
+                                trailing = {
+                                    Text(
+                                        formatDuration(track.durationMs, arabicDigits),
+                                        style = NaghamType.duration,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(bottomPadding))
                 }
             }
 
-            LibTab.Albums -> LazyColumn {
-                items(library.albums.size) { i ->
-                    val album = library.albums[i]
-                    val tracks = library.tracks.filter { it.albumId == album.id }
+            LibTab.Albums -> LazyColumn(Modifier.fillMaxSize()) {
+                item { Spacer(Modifier.height(22.dp)) }
+                items(library.albums.chunked(3).size) { rowIndex ->
+                    val row = library.albums.chunked(3)[rowIndex]
                     Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlay(tracks, 0) }
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Artwork(uri = album.artUri, size = 52.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(album.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(
-                                "${album.artist} · ${formatCount(album.trackCount, arabicDigits)} أغنية",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        row.forEach { album ->
+                            Column(Modifier.weight(1f)) {
+                                AlbumCard(
+                                    album = album,
+                                    art = 104.dp,
+                                    onClick = {
+                                        val albumTracks = tracks.filter { it.albumId == album.id }
+                                        if (albumTracks.isNotEmpty()) onPlay(albumTracks, 0)
+                                    },
+                                )
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                item { Spacer(Modifier.height(bottomPadding)) }
+            }
+
+            LibTab.Artists -> LazyColumn(Modifier.fillMaxSize()) {
+                item { Spacer(Modifier.height(22.dp)) }
+                item {
+                    GroupedList {
+                        library.artists.forEachIndexed { index, artist ->
+                            GroupRow(
+                                title = artist.name,
+                                subtitle = songs(artist.trackCount, arabicDigits),
+                                artUri = null,
+                                height = 56.dp,
+                                artSize = 40.dp,
+                                showDivider = index != library.artists.lastIndex,
+                                onClick = {
+                                    val artistTracks = tracks.filter { it.artist == artist.name }
+                                    if (artistTracks.isNotEmpty()) onPlay(artistTracks, 0)
+                                },
                             )
                         }
                     }
                 }
+                item { Spacer(Modifier.height(bottomPadding)) }
             }
 
-            LibTab.Artists -> LazyColumn {
-                items(library.artists.size) { i ->
-                    val artist = library.artists[i]
-                    val tracks = library.tracks.filter { it.artist == artist.name }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlay(tracks, 0) }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                    ) {
-                        Text(artist.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${formatCount(artist.trackCount, arabicDigits)} أغنية · ${formatCount(artist.albumCount, arabicDigits)} ألبوم",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            LibTab.Folders -> LazyColumn(Modifier.fillMaxSize()) {
+                item { Spacer(Modifier.height(22.dp)) }
+                item {
+                    GroupedList {
+                        library.folders.forEachIndexed { index, folder ->
+                            GroupRow(
+                                title = folder.name,
+                                subtitle = songs(folder.trackCount, arabicDigits),
+                                artUri = null,
+                                height = 56.dp,
+                                artSize = 40.dp,
+                                showDivider = index != library.folders.lastIndex,
+                                onClick = {
+                                    val folderTracks = tracks.filter { it.folder == folder.name }
+                                    if (folderTracks.isNotEmpty()) onPlay(folderTracks, 0)
+                                },
+                            )
+                        }
                     }
                 }
-            }
-
-            LibTab.Folders -> LazyColumn {
-                items(library.folders.size) { i ->
-                    val folder = library.folders[i]
-                    val tracks = library.tracks.filter { it.folder == folder.name }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { onPlay(tracks, 0) }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                    ) {
-                        Text(folder.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            formatCount(folder.trackCount, arabicDigits) + " أغنية",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                item { Spacer(Modifier.height(bottomPadding)) }
             }
         }
+    }
+}
+
+/** Segmented control: 9dp container, 3dp padding, the selected cut on `surface-container-highest`. */
+@Composable
+fun Segmented(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEachIndexed { index, label ->
+            val on = index == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(
+                        if (on) MaterialTheme.colorScheme.surfaceContainerHighest
+                        else androidx.compose.ui.graphics.Color.Transparent,
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = NaghamType.summary,
+                    color = if (on) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** A shelf card: square art at the 4dp radius, name under it, artist under that. */
+@Composable
+fun AlbumCard(
+    album: com.eyadmkv.nagham.data.model.Album,
+    onClick: () -> Unit,
+    art: Dp = 96.dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.clickable(onClick = onClick)) {
+        Artwork(uri = album.artUri, size = art, corner = 4.dp)
+        Text(
+            album.title,
+            style = NaghamType.rowSub,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            album.artist,
+            style = NaghamType.capsuleArtist,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp),
+        )
     }
 }

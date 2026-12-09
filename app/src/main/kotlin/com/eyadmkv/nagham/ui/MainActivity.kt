@@ -113,9 +113,12 @@ private fun NaghamRoot() {
             composable("library") {
                 LibraryScreen(
                     state = state,
+                    player = player,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onRequestPermission = { launcher.launch(audioPermission()) },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("search") {

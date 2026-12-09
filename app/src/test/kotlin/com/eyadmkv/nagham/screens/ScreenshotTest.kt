@@ -145,7 +145,25 @@ class ScreenshotTest {
 
     @Test
     fun library() = shot("02-library") {
-        LibraryScreen(state, true, { _, _ -> }, {})
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            LibraryScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
     }
 
     @Test
