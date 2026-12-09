@@ -1,15 +1,24 @@
 package com.eyadmkv.nagham.screens
 
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.eyadmkv.nagham.data.model.Album
+import com.eyadmkv.nagham.data.model.Artist
+import com.eyadmkv.nagham.data.model.Folder
 import com.eyadmkv.nagham.data.model.Library
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.prefs.Prefs
+import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
+import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
+import com.eyadmkv.nagham.ui.screens.LibraryScreen
+import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.ui.screens.SearchScreen
+import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import org.junit.Rule
 import org.junit.Test
@@ -20,8 +29,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Renders the real screens at the mockup resolution (1080x2340, 420dpi) so a build can be
- * compared to mockups/screens/ without a device. Output: app/build/screens/<name>.png.
+ * Renders the real screens at the mockup resolution (411x891dp, 420dpi -> 1080x2340px) so a
+ * build can be compared to mockups/screens/ without a device. Output: app/build/screens/<name>.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -29,13 +38,32 @@ import java.io.File
 class ScreenshotTest {
 
     @get:Rule
-    val rule = createComposeRule()
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun t(id: Long, title: String, artist: String, album: String, dur: Long, added: Long, folder: String) =
+        Track(
+            id = id,
+            title = title,
+            artist = artist,
+            album = album,
+            albumId = 10L + id,
+            durationMs = dur,
+            trackNumber = added.toInt(),
+            year = 2021,
+            path = "/x/$id.flac",
+            relativePath = folder,
+            dateAdded = added,
+            size = 1L,
+            mimeType = "audio/flac",
+        )
 
     private val tracks = listOf(
-        Track(1, "مريكا وخوف", "مريم صالح", "لخفة", 10, 226_000, 1, 2021, "/x/1.flac", "Music/لخفة/", 0, 1, "audio/flac"),
-        Track(2, "روحا", "كاربوك", "روحا", 11, 198_000, 2, 2020, "/x/2.flac", "Music/روحا/", 0, 1, "audio/flac"),
-        Track(3, "سهران", "عمرو دياب", "سهران", 12, 244_000, 3, 2022, "/x/3.flac", "Music/سهران/", 0, 1, "audio/flac"),
-        Track(4, "سر", "مريم صالح", "سر", 13, 302_000, 4, 2019, "/x/4.flac", "Download/", 0, 1, "audio/flac"),
+        t(1, "مريكا وخوف", "مريم صالح", "لخفة", 226_000, 12, "Music/لخفة/"),
+        t(2, "روحا", "كاربوك", "روحا", 198_000, 11, "Music/روحا/"),
+        t(3, "سهران", "عمرو دياب", "سهران", 244_000, 10, "Music/سهران/"),
+        t(4, "سر", "مريم صالح", "سر", 302_000, 9, "Download/"),
+        t(5, "بتوحشني", "محمد حماقي", "بتوحشني", 231_000, 8, "Music/حماقي/"),
+        t(6, "مشاعر", "شيرين", "مشاعر", 214_000, 7, "Music/شيرين/"),
     )
 
     private val library = Library(
@@ -43,34 +71,74 @@ class ScreenshotTest {
         albums = listOf(
             Album(10, "لخفة", "مريم صالح", 2021, 1, 226_000, ""),
             Album(11, "روحا", "كاربوك", 2020, 1, 198_000, ""),
+            Album(12, "سهران", "عمرو دياب", 2022, 1, 244_000, ""),
         ),
-        artists = emptyList(),
-        folders = emptyList(),
+        artists = listOf(
+            Artist("مريم صالح", 2, 2),
+            Artist("كاربوك", 1, 1),
+            Artist("عمرو دياب", 1, 1),
+        ),
+        folders = listOf(
+            Folder("لخفة", "Music/لخفة/", 1, 24_000_000),
+            Folder("روحا", "Music/روحا/", 1, 18_000_000),
+            Folder("Download", "Download/", 1, 31_000_000),
+        ),
         totalBytes = 40_000_000,
         scannedAt = 0,
     )
 
-    private fun save(name: String, bitmap: Bitmap) {
+    private val state = LibraryState(permission = true, library = library)
+
+    private val player = PlayerUiState(
+        connected = true,
+        isPlaying = true,
+        title = "مريكا وخوف",
+        artist = "مريم صالح",
+        artUri = null,
+        positionMs = 74_000,
+        durationMs = 226_000,
+        hasNext = true,
+        hasPrevious = true,
+    )
+
+    private fun shot(name: String, content: @Composable () -> Unit) {
+        rule.setContent { NaghamTheme(dynamic = false) { content() } }
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test
-    fun home() {
-        rule.setContent {
-            NaghamTheme(dynamic = false) {
-                HomeScreen(
-                    state = LibraryState(permission = true, library = library),
-                    arabicDigits = true,
-                    onPlay = { _, _ -> },
-                    onOpenLibrary = {},
-                    onOpenFolders = {},
-                    onOpenSettings = {},
-                    onRequestPermission = {},
-                )
-            }
-        }
-        rule.waitForIdle()
-        save("home", rule.onRoot().captureToImage().asAndroidBitmap())
+    fun home() = shot("01-home") {
+        HomeScreen(state, true, { _, _ -> }, {}, {}, {}, {})
+    }
+
+    @Test
+    fun library() = shot("02-library") {
+        LibraryScreen(state, true, { _, _ -> }, {})
+    }
+
+    @Test
+    fun search() = shot("03-search") {
+        SearchScreen(state, true, { _, _ -> })
+    }
+
+    @Test
+    fun folders() = shot("04-folders") {
+        FoldersScreen(state, true, { _, _ -> }, {}, {})
+    }
+
+    @Test
+    fun settings() = shot("05-settings") {
+        SettingsScreen(Prefs(), state, {}, {})
+    }
+
+    @Test
+    fun nowPlaying() = shot("06-now-playing") {
+        NowPlayingScreen(player, true, {}, {}, {}, {}, {}, {}, {})
     }
 }
