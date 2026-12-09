@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -40,6 +46,7 @@ import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.theme.NaghamType
+import kotlin.math.roundToInt
 
 /**
  * Now Playing. The one screen where the artwork owns the background: the cover runs full
@@ -66,6 +73,9 @@ fun NowPlayingScreen(
     modifier: Modifier = Modifier,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var artDrag by remember { mutableStateOf(0f) }
+    val haptics = LocalHapticFeedback.current
+    val tap: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     val progress = dragFraction ?: player.progress
     val elapsedMs = (player.durationMs * progress).toLong()
     val remainingMs = (player.durationMs - elapsedMs).coerceAtLeast(0L)
@@ -74,13 +84,38 @@ fun NowPlayingScreen(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         // The cover, full bleed, fading into the surface so the controls sit on solid ground.
         if (!player.artUri.isNullOrBlank()) {
-            Box(Modifier.fillMaxWidth().height(artHeight)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(artHeight)
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                val threshold = 96.dp.toPx()
+                                when {
+                                    artDrag > threshold -> {
+                                        tap()
+                                        onPrevious()
+                                    }
+                                    artDrag < -threshold -> {
+                                        tap()
+                                        onNext()
+                                    }
+                                }
+                                artDrag = 0f
+                            },
+                            onHorizontalDrag = { _, delta -> artDrag += delta },
+                        )
+                    },
+            ) {
                 AsyncImage(
                     model = player.artUri,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .offset { IntOffset(artDrag.roundToInt(), 0) },
                 )
                 Box(
                     Modifier
@@ -208,7 +243,7 @@ fun NowPlayingScreen(
                 IconBtn(
                     Ic.shuffle,
                     "عشوائي",
-                    onClick = onShuffle,
+                    onClick = { tap(); onShuffle() },
                     size = 42.dp,
                     glyph = 20.dp,
                     tint = if (player.shuffle) MaterialTheme.colorScheme.primary
@@ -217,7 +252,7 @@ fun NowPlayingScreen(
                 IconBtn(
                     Ic.skipForward,
                     "السابق",
-                    onClick = onPrevious,
+                    onClick = { tap(); onPrevious() },
                     size = 50.dp,
                     glyph = 29.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -227,7 +262,7 @@ fun NowPlayingScreen(
                         .size(68.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
-                        .clickable(onClick = onToggle),
+                        .clickable { tap(); onToggle() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Ic(
@@ -240,7 +275,7 @@ fun NowPlayingScreen(
                 IconBtn(
                     Ic.skipBack,
                     "التالي",
-                    onClick = onNext,
+                    onClick = { tap(); onNext() },
                     size = 50.dp,
                     glyph = 29.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -248,7 +283,7 @@ fun NowPlayingScreen(
                 IconBtn(
                     Ic.repeat,
                     "تكرار",
-                    onClick = onRepeat,
+                    onClick = { tap(); onRepeat() },
                     size = 42.dp,
                     glyph = 20.dp,
                     tint = if (player.repeat != 0) MaterialTheme.colorScheme.primary
