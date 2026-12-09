@@ -5,6 +5,7 @@ import com.eyadmkv.nagham.ui.S
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -223,9 +224,10 @@ fun NowPlayingScreen(
                         .background(
                             Brush.verticalGradient(
                                 0f to Color.Transparent,
-                                0.46f to Color.Transparent,
-                                0.72f to MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                                0.92f to MaterialTheme.colorScheme.surface,
+                                0.38f to Color.Transparent,
+                                0.62f to MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                                0.86f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                                1f to MaterialTheme.colorScheme.surface,
                             ),
                         ),
                 )
@@ -238,8 +240,8 @@ fun NowPlayingScreen(
                 .height(topInset + 96.dp)
                 .background(
                     Brush.verticalGradient(
-                        0f to Color(0xBD0A0908),
-                        0.46f to Color(0x570A0908),
+                        0f to Color(0x7A0A0908),
+                        0.46f to Color(0x3D0A0908),
                         1f to Color.Transparent,
                     ),
                 ),
@@ -461,12 +463,15 @@ internal fun SeekBar(
     modifier: Modifier = Modifier,
 ) {
     var width by remember { mutableStateOf(1f) }
+    // DESIGN §9.2: the handle widens while it is held, the track does not change.
+    var held by remember { mutableStateOf(false) }
+    val handle = animateFloatAsState(if (held) 19f else 15f, tween(120), label = "handle")
     Box(
         modifier
             .fillMaxWidth()
             .height(48.dp)
             .onSizeChanged { width = it.width.toFloat() }
-            .seekable(onScrub, onCommit),
+            .seekable(onScrub, onCommit, onHold = { held = it }),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -496,7 +501,7 @@ internal fun SeekBar(
             Spacer(Modifier.fillMaxWidth(progress))
             Box(
                 Modifier
-                    .size(15.dp)
+                    .size(handle.value.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
             )
@@ -512,13 +517,18 @@ internal fun SeekBar(
  * read through a state so a language switch mid-session re-aims the gesture instead of keeping the
  * old side. A tap seeks too.
  */
-internal fun Modifier.seekable(onScrub: (Float) -> Unit, onCommit: () -> Unit): Modifier = composed {
+internal fun Modifier.seekable(
+    onScrub: (Float) -> Unit,
+    onCommit: () -> Unit,
+    onHold: (Boolean) -> Unit = {},
+): Modifier = composed {
     val rtl = androidx.compose.runtime.rememberUpdatedState(
         androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl,
     )
     fun frac(x: Float, w: Int) = (if (rtl.value) 1f - x / w else x / w).coerceIn(0f, 1f)
     val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
     val commit = androidx.compose.runtime.rememberUpdatedState(onCommit)
+    val hold = androidx.compose.runtime.rememberUpdatedState(onHold)
     this
         .pointerInput(Unit) {
             detectTapGestures { offset ->
@@ -528,9 +538,18 @@ internal fun Modifier.seekable(onScrub: (Float) -> Unit, onCommit: () -> Unit): 
         }
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
-                onDragStart = { offset -> scrub.value(frac(offset.x, size.width)) },
-                onDragEnd = { commit.value() },
-                onDragCancel = { commit.value() },
+                onDragStart = { offset ->
+                    hold.value(true)
+                    scrub.value(frac(offset.x, size.width))
+                },
+                onDragEnd = {
+                    hold.value(false)
+                    commit.value()
+                },
+                onDragCancel = {
+                    hold.value(false)
+                    commit.value()
+                },
             ) { change, _ ->
                 change.consume()
                 scrub.value(frac(change.position.x, size.width))
