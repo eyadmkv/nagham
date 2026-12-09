@@ -169,7 +169,10 @@ fun PillSegmentedControl(
         // The fade sits on a box the size of the track's inner area, not on the scrolling row:
         // the row is as wide as its labels, so a gradient drawn on it would land off screen and
         // the track's own fill would be eaten away with it.
-        Box(Modifier.fillMaxSize().then(if (scrolls) Modifier.fadeTrailing(28.dp) else Modifier)) {
+        // The fade only when there is something past the edge: with the five filters fitting at
+        // 360dp the row is not scrolling, and a fade would dim a label that is fully visible.
+        val overflow = scrolls && (scrollState.canScrollForward || scrollState.canScrollBackward)
+        Box(Modifier.fillMaxSize().then(if (overflow) Modifier.fadeTrailing(28.dp) else Modifier)) {
             Row(
                 Modifier
                     .fillMaxWidth()
