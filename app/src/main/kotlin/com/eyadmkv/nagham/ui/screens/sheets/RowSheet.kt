@@ -131,10 +131,9 @@ fun RowSheet(
                     Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .clickable {
-                            action()
-                            onClose()
-                        }
+                        // The action closes the sheet itself, in the order that suits it. A
+                        // sheet that popped after navigating would take the new screen with it.
+                        .clickable { action() }
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

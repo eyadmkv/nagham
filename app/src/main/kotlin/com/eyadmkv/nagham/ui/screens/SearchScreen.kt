@@ -121,6 +121,13 @@ fun SearchScreen(
     // that was tapped, not in a toast or in the player.
     var pendingId by remember { mutableStateOf<String?>(null) }
     var rowFailure by remember { mutableStateOf<Pair<String, StreamFailure>?>(null) }
+    // Every submit starts a new search generation. A reply from an older one is dropped: the
+    // field can hold B while A is still in the air, and A must not land on top of B.
+    var generation by remember { mutableStateOf(0) }
+
+    // The preference wins over the saved selection: with streaming off there is no YouTube
+    // source to search, whatever this screen was last left on.
+    val activeSource = if (streamingEnabled) source else Source.LIBRARY
 
     // Settings' "Search YouTube Music" row still means YouTube, whatever this screen was last
     // left on: it asks for the source rather than the screen assuming the default.
@@ -136,13 +143,32 @@ fun SearchScreen(
         }
     }
 
+    // Streaming turned off while this screen is open: the source goes back to the phone and
+    // whatever YouTube request was in the air is dropped with it.
+    LaunchedEffect(streamingEnabled) {
+        if (!streamingEnabled) {
+            source = Source.LIBRARY
+            generation += 1
+            busy = false
+            loadingMore = false
+            page = null
+            failure = null
+        }
+    }
+
     val currentFilter = SearchFilter.values().firstOrNull { it.name == filter } ?: SearchFilter.ALL
 
     fun loadMore(continuation: String) {
         if (loadingMore) return
+        // The page two rows belong to the search that asked for them, not to whatever the field
+        // holds when they arrive.
+        val mine = generation
+        val text = submitted
+        val params = currentFilter.params
         loadingMore = true
         scope.launch {
-            val outcome = NaghamApp.instance.streaming.search(submitted, currentFilter.params, continuation)
+            val outcome = NaghamApp.instance.streaming.search(text, params, continuation)
+            if (mine != generation) return@launch
             loadingMore = false
             outcome.onSuccess { next ->
                 val previous = page
@@ -164,11 +190,21 @@ fun SearchScreen(
         filter = next.name
         failure = null
         rowFailure = null
-        if (source == Source.LIBRARY) return
+        generation += 1
+        val mine = generation
+        loadingMore = false
+        if (activeSource == Source.LIBRARY) {
+            busy = false
+            page = null
+            return
+        }
         busy = true
         page = null
         scope.launch {
             val outcome = NaghamApp.instance.streaming.search(trimmed, next.params)
+            // A newer submit owns the screen now: this answer, its spinner and its error are
+            // not the person's search any more.
+            if (mine != generation) return@launch
             busy = false
             page = outcome.getOrNull()
             failure = outcome.exceptionOrNull()?.toStreamFailure()
@@ -177,6 +213,12 @@ fun SearchScreen(
 
     fun reopen(entry: SearchEntry) {
         history.record(entry)
+        // The field shows what was tapped, and the entry is replayed on the side it came from:
+        // a YouTube row found on YouTube, a library row from the phone.
+        query = entry.title
+        if (streamingEnabled) {
+            source = if (entry.source == SearchSource.YOUTUBE) Source.YOUTUBE else Source.LIBRARY
+        }
         run(entry.title)
     }
 
@@ -184,7 +226,7 @@ fun SearchScreen(
     // The library answers per keystroke: it is a filter over what is already on the phone, and
     // waiting for a submit would make it slower than the search it replaced. YouTube answers on
     // submit, because every keystroke would otherwise be a request.
-    val q = if (source == Source.LIBRARY) query.trim() else submitted.trim()
+    val q = if (activeSource == Source.LIBRARY) query.trim() else submitted.trim()
     val localTracks = remember(q, library) {
         if (q.isEmpty()) emptyList() else library.tracks.filter {
             it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true)
@@ -206,15 +248,15 @@ fun SearchScreen(
     val playlists = browse.filter { it.kind == BrowseKind.PLAYLIST || it.kind == BrowseKind.OTHER }
 
     // What the current filter actually puts on screen, per source.
-    val showSongs = source == Source.YOUTUBE &&
+    val showSongs = activeSource == Source.YOUTUBE &&
         (currentFilter == SearchFilter.ALL || currentFilter == SearchFilter.SONGS || currentFilter == SearchFilter.VIDEOS)
-    val showAlbums = source == Source.YOUTUBE &&
+    val showAlbums = activeSource == Source.YOUTUBE &&
         (currentFilter == SearchFilter.ALL || currentFilter == SearchFilter.ALBUMS)
-    val showArtists = source == Source.YOUTUBE &&
+    val showArtists = activeSource == Source.YOUTUBE &&
         (currentFilter == SearchFilter.ALL || currentFilter == SearchFilter.ARTISTS)
 
     val empty = q.isNotEmpty() && !busy && failure == null && (
-        if (source == Source.LIBRARY) {
+        if (activeSource == Source.LIBRARY) {
             localTracks.isEmpty() && localAlbums.isEmpty() && localArtists.isEmpty()
         } else {
             page != null && songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
@@ -257,7 +299,7 @@ fun SearchScreen(
                     },
                 )
             }
-        } else if (q.isNotEmpty() && source == Source.YOUTUBE) {
+        } else if (q.isNotEmpty() && activeSource == Source.YOUTUBE) {
             Box(Modifier.fillMaxWidth().padding(start = SearchGutter, end = SearchGutter, top = 4.dp)) {
                 PillSegmentedControl(
                     options = listOf(
@@ -351,7 +393,7 @@ fun SearchScreen(
                 }
             }
 
-            if (source == Source.LIBRARY) {
+            if (activeSource == Source.LIBRARY) {
                 if (q.isNotEmpty() && localTracks.isNotEmpty()) {
                     item { SectionHead(S.s048) }
                     items(localTracks.size, key = { "lt${localTracks[it].id}" }) { index ->
@@ -470,7 +512,7 @@ fun SearchScreen(
                 }
             }
 
-            if (source == Source.YOUTUBE && q.isNotEmpty()) {
+            if (activeSource == Source.YOUTUBE && q.isNotEmpty()) {
                 if (showSongs && songs.isNotEmpty()) {
                     item {
                         SectionHead(

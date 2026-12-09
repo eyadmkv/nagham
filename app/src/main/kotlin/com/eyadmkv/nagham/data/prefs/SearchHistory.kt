@@ -2,6 +2,7 @@ package com.eyadmkv.nagham.data.prefs
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
@@ -9,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -78,9 +80,11 @@ class SearchHistory(private val context: Context) {
 
     init {
         scope.launch {
-            context.historyStore.data.collect { prefs ->
-                _recent.value = decode(prefs[key])
-            }
+            // A read that fails - a full disk, a file that will not decode - leaves the list as
+            // it was. History is a convenience; it must never reach the crash handler.
+            context.historyStore.data
+                .catch { emit(emptyPreferences()) }
+                .collect { prefs -> _recent.value = decode(prefs[key]) }
         }
     }
 
@@ -94,23 +98,38 @@ class SearchHistory(private val context: Context) {
      */
     fun record(entry: SearchEntry) {
         val stamped = entry.copy(timestamp = System.currentTimeMillis())
-        save(
-            (listOf(stamped) + _recent.value.filterNot {
+        save { stored ->
+            (listOf(stamped) + stored.filterNot {
                 it.id == stamped.id && it.source == stamped.source
-            }).take(MAX),
-        )
+            }).take(MAX)
+        }
     }
 
-    fun remove(id: String, source: String) {
-        save(_recent.value.filterNot { it.id == id && it.source == source })
+    fun remove(id: String, source: String) = save { stored ->
+        stored.filterNot { it.id == id && it.source == source }
     }
 
-    fun clear() = save(emptyList())
+    fun clear() = save { emptyList() }
 
-    private fun save(value: List<SearchEntry>) {
-        _recent.value = value
-        val text = json.encodeToString(serializer, value)
-        scope.launch { context.historyStore.edit { it[key] = text } }
+    /**
+     * Applies [transform] to the list that is on disk, not to the copy in memory.
+     *
+     * The store is read in the background, so a tap can land before the first read has finished.
+     * Transforming the cache at that moment would write a list built from nothing and drop what
+     * was already saved. The cache follows the stored list instead, and a write that fails - a
+     * full disk - leaves the screen as it is rather than throwing on a background thread.
+     */
+    private fun save(transform: (List<SearchEntry>) -> List<SearchEntry>) {
+        _recent.value = transform(_recent.value)
+        scope.launch {
+            runCatching {
+                context.historyStore.edit { prefs ->
+                    val next = transform(decode(prefs[key]))
+                    prefs[key] = json.encodeToString(serializer, next)
+                    _recent.value = next
+                }
+            }
+        }
     }
 
     private companion object {

@@ -648,15 +648,22 @@ private fun NaghamRoot() {
                         it.id == song.videoId &&
                             it.state == com.eyadmkv.nagham.download.DownloadState.Done
                     }
+                    // Every action closes the sheet first: the sheet is a route, so an action
+                    // that navigates has to leave it before it pushes anything.
+                    val closeSheet: () -> Unit = {
+                        rowTarget = null
+                        nav.popBackStack()
+                    }
                     val actions = buildList<Pair<String, () -> Unit>> {
                         if (song != null && !downloaded) {
-                            add(S.t_download_song() to { vm.download(song) })
+                            add(S.t_download_song() to { closeSheet(); vm.download(song) })
                         }
                         if (song != null && downloaded) {
-                            add(S.t_search_remove_download to { vm.removeDownload(song.videoId) })
+                            add(S.t_search_remove_download to { closeSheet(); vm.removeDownload(song.videoId) })
                         }
                         add(
                             S.t_share to {
+                                closeSheet()
                                 val text = if (target.subtitle.isBlank()) target.title
                                 else target.title + " · " + target.subtitle
                                 val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -667,7 +674,14 @@ private fun NaghamRoot() {
                             },
                         )
                         if (target.albumId != 0L) {
-                            add(S.t_go_album to { nav.navigate("album/${target.albumId}") })
+                            add(
+                                S.t_go_album to {
+                                    // Out of the sheet first, then into the album: the other way
+                                    // round, closing the sheet would pop the album.
+                                    closeSheet()
+                                    nav.navigate("album/${target.albumId}")
+                                },
+                            )
                         }
                     }
                     RowSheet(
