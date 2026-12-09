@@ -74,7 +74,11 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /** Creates a playlist, optionally with the track that asked for it already inside. */
-    fun createPlaylist(name: String, firstTrackId: Long? = null) = viewModelScope.launch {
+    fun createPlaylist(
+        name: String,
+        firstTrackId: Long? = null,
+        onCreated: (Long) -> Unit = {},
+    ) = viewModelScope.launch {
         val clean = name.trim().ifBlank { "قائمة جديدة" }
         val id = app.database.dao().upsertPlaylist(com.eyadmkv.nagham.data.db.PlaylistEntity(name = clean))
         if (firstTrackId != null) {
@@ -82,6 +86,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                 com.eyadmkv.nagham.data.db.PlaylistTrackEntity(playlistId = id, position = 0, trackId = firstTrackId),
             )
         }
+        onCreated(id)
     }
 
     fun addToPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {

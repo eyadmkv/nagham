@@ -357,9 +357,11 @@ private fun NaghamRoot() {
                     onNameChange = { newName = it },
                     onCreate = {
                         val track = state.library.tracks.firstOrNull { it.title == player.title }
-                        vm.createPlaylist(newName, track?.id)
-                        newName = ""
-                        nav.popBackStack()
+                        vm.createPlaylist(newName, track?.id) { id ->
+                            newName = ""
+                            nav.popBackStack()
+                            nav.navigate("playlist/$id")
+                        }
                     },
                     onCancel = { nav.popBackStack() },
                     topInset = topInset,
