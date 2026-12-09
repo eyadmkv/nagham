@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,11 +30,13 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.eyadmkv.nagham.R
 
@@ -50,6 +53,26 @@ object Ic {
     val shuffle = R.drawable.ic_shuffle
     val repeat = R.drawable.ic_repeat
     val heart = R.drawable.ic_heart
+    val heartSolid = R.drawable.ic_heart_solid
+
+    /**
+     * The ids that encode travel rather than a position, so they have to point the other way in
+     * Arabic: a skip-forward glyph is drawn pointing right, and in RTL "next" is to the left.
+     * Shuffle, repeat, the chevrons, play/pause and the grips are not in here - none of them means
+     * a direction on screen.
+     */
+    val mirrorsInRtl: Set<Int> by lazy { setOf(skipBack, skipForward, share, arrowUpRight, rotateCcw) }
+
+    /**
+     * Chevrons are named for the job they do, not the way they are drawn: [chevronRight] is the
+     * "back" chevron and [chevronLeft] the "forward" one, which is why they flip in English and
+     * sit still in Arabic. Every other directional glyph flips the other way round.
+     */
+    fun mirrors(id: Int, rtl: Boolean): Boolean = when {
+        id == chevronLeft || id == chevronRight -> !rtl
+        id in mirrorsInRtl -> rtl
+        else -> false
+    }
     val clock = R.drawable.ic_clock
     val lyrics = R.drawable.ic_text_quote
     val queue = R.drawable.ic_list_music
@@ -99,8 +122,7 @@ fun Ic(
         contentDescription = contentDescription,
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size).then(
-            // Chevrons and arrows of travel mirror with the layout direction.
-            if ((id == Ic.chevronLeft || id == Ic.chevronRight) && androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr)
+            if (Ic.mirrors(id, androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl))
                 Modifier.graphicsLayer { scaleX = -1f } else Modifier,
         ),
     )
@@ -277,8 +299,10 @@ fun GroupRow(
                 }
             }
             Column(Modifier.weight(1f)) {
+                // The row answers the same way everywhere: a name that is not a site or a
+                // placeholder, and a second line only when it says something the first does not.
                 Text(
-                    title,
+                    com.eyadmkv.nagham.ui.Display.name(title, subtitle),
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowTitle,
                     color = if (playing && highlightTitle) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface,
@@ -286,7 +310,7 @@ fun GroupRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    subtitle,
+                    com.eyadmkv.nagham.ui.Display.secondLine(title, subtitle) ?: "",
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowSub,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -319,6 +343,8 @@ fun EditorialCard(
     modifier: Modifier = Modifier,
     height: Dp = 150.dp,
     onClick: () -> Unit = {},
+    playing: Boolean = false,
+    progress: Float = 0f,
 ) {
     Box(
         modifier
@@ -371,20 +397,95 @@ fun EditorialCard(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        Box(
-            Modifier
+        HeroPlayRing(
+            playing = playing,
+            progress = progress,
+            onClick = onPlay,
+            modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(13.dp)
-                .size(44.dp)
-                .clip(CircleShape)
-                // The mockup's editorial card leads with a solid white disc and a dark glyph, so
-                // the play control is the brightest thing on the cover (mockups/screens/39).
-                .background(Color(0xFFF7F3EE))
-                .clickable(onClick = onPlay),
-            contentAlignment = Alignment.Center,
-        ) {
-            Ic(Ic.play, 18.dp, Color(0xFF1A1512))
+                .padding(13.dp),
+        )
+    }
+}
+
+/**
+ * The hero play control, drawn the way the editorial card draws it (mockups/screens/39): a ring
+ * around the glyph, not a filled disc. The ring is the progress bar - the arc fills as the track
+ * plays, from the top and clockwise in a left-to-right layout, counter-clockwise in Arabic - so the
+ * control that starts the music also says how far into it you are.
+ *
+ * The arc follows position with a linear tween: a spring overshoots and then settles backwards,
+ * which reads as the song jumping. Reduce motion snaps the arc instead of animating it, and the
+ * value it snaps to is still the real position, so nothing lurches.
+ */
+@Composable
+fun HeroPlayRing(
+    playing: Boolean,
+    progress: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+) {
+    val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    val target = progress.coerceIn(0f, 1f)
+    val shownState = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (reduce) {
+            androidx.compose.animation.core.snap()
+        } else {
+            androidx.compose.animation.core.tween(
+                durationMillis = 480,
+                easing = androidx.compose.animation.core.LinearEasing,
+            )
+        },
+        label = "hero-arc",
+    )
+    val shown = shownState.value
+    val ring = Color.White
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            // The mockup sets the ring on a dark translucent disc so it reads over any cover;
+            // without it the ring disappears into a light sleeve.
+            .background(Color.Black.copy(alpha = 0.34f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val stroke = 1.2.dp.toPx()
+            val inset = stroke / 2f
+            val box = androidx.compose.ui.geometry.Size(
+                width = this.size.width - stroke,
+                height = this.size.height - stroke,
+            )
+            drawArc(
+                color = ring.copy(alpha = 0.50f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = box,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+            )
+            if (shown > 0f) {
+                drawArc(
+                    color = ring,
+                    startAngle = -90f,
+                    sweepAngle = if (rtl) -360f * shown else 360f * shown,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                    size = box,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = stroke * 2f,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    ),
+                )
+            }
         }
+        Ic(if (playing) Ic.pause else Ic.play, 17.dp, ring)
     }
 }
 
@@ -404,6 +505,50 @@ fun IconBtn(
         contentAlignment = Alignment.Center,
     ) {
         Ic(id, glyph, tint, contentDescription)
+    }
+}
+
+/**
+ * A secondary transport control that has an on state (shuffle, repeat). The mockup signals "on"
+ * two ways at once, because colour alone is not a state: the glyph turns `primary` and a 4dp dot
+ * appears under it (mockups/source/screens/04-now-playing.html, `.sec.on::after`). [badge] puts a
+ * numeral inside the glyph, which is how repeat-one reads differently from repeat-all.
+ */
+@Composable
+fun StatefulIconBtn(
+    id: Int,
+    contentDescription: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 42.dp,
+    glyph: Dp = 20.dp,
+    badge: String? = null,
+) {
+    val tint = if (on) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
+    Box(
+        modifier.size(size).clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Ic(id, glyph, tint, contentDescription)
+        if (badge != null) {
+            androidx.compose.material3.Text(
+                badge,
+                color = tint,
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.offset(y = (-0.5).dp),
+            )
+        }
+        if (on) {
+            Box(
+                Modifier
+                    .offset(y = (size / 2 - 7.dp))
+                    .size(4.dp)
+                    .background(tint, CircleShape),
+            )
+        }
     }
 }
 

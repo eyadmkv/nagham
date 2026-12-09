@@ -63,6 +63,8 @@ import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -145,16 +147,51 @@ private fun NaghamRoot() {
         bottomInset = bottomInset,
         reduceMotion = prefs.reduceMotion,
     ) {
+        // One rule for every destination: pushes slide in the direction of travel and pops mirror
+        // them; tabs, which are siblings, cross-fade; reduce motion snaps. The player keeps its own
+        // sleeve transition below.
+        val navRtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+            androidx.compose.ui.unit.LayoutDirection.Rtl
         NavHost(
             navController = nav,
             startDestination = "home",
+            // The host paints the surface itself. A destination that is fading in while another
+            // fades out used to leave a hole down to the window, and the window is black, which is
+            // the flash on collapse. With an opaque surface behind them there is nothing to see.
+            modifier = androidx.compose.ui.Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
             enterTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
-                else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
+                com.eyadmkv.nagham.ui.components.NavMotion.enter(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
             },
             exitTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                com.eyadmkv.nagham.ui.components.NavMotion.exit(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
+            },
+            popEnterTransition = {
+                com.eyadmkv.nagham.ui.components.NavMotion.enter(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
+            },
+            popExitTransition = {
+                com.eyadmkv.nagham.ui.components.NavMotion.exit(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
             },
         ) {
             composable("home") {
@@ -620,15 +657,10 @@ private fun NaghamRoot() {
                         androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
                     }
                 },
-                popExitTransition = {
-                    if (playerSharedAxis && !prefs.reduceMotion) {
-                        androidx.compose.animation.slideOutHorizontally(
-                            androidx.compose.animation.core.tween(250),
-                        ) { it / 12 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250))
-                    } else {
-                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                    }
-                },
+                // The player runs its own exit (shrink into the sleeve, or a fade when it has no
+                // origin), so the host adds nothing on top: a second transition here was what put
+                // half a player over half a home screen.
+                popExitTransition = { androidx.compose.animation.ExitTransition.None },
             ) {
                 NowPlayingScreen(
                     player = player,

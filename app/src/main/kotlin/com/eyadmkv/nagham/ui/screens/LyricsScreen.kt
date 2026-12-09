@@ -137,7 +137,7 @@ fun LyricsScreen(
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
-                    ) { IconBtn(Ic.heart, if (favourite) S.s046 else S.s055, onFavourite, size = 33.dp, glyph = 17.dp, tint = if (favourite) MaterialTheme.colorScheme.primary else Color.White) }
+                    ) { IconBtn(if (favourite) Ic.heartSolid else Ic.heart, if (favourite) S.s046 else S.s055, onFavourite, size = 33.dp, glyph = 17.dp, tint = if (favourite) MaterialTheme.colorScheme.primary else Color.White) }
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,

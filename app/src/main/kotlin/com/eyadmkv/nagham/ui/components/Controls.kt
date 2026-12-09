@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -52,28 +53,40 @@ fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
 /** Test tag on the switch thumb, so a test can prove it actually travels. */
 const val SwitchThumbTag = "switch-thumb"
 
+/** Test tag on the switch track, so a test can prove the thumb stays inside it. */
+const val SwitchTrackTag = "switch-track"
+
 /** The one switch in the app: 44x26 pill; the thumb travels from the leading to the trailing edge when on. */
 @Composable
 fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val track = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val thumb = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.outline
     val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
-    val offset by animateDpAsState(
-        if (checked) 21.dp else 3.dp,
+    // The thumb travels by an explicit offset from the centre rather than by padding the leading
+    // edge: padding resolves against the layout direction and a wrong resolution leaves the thumb
+    // where it started while the track already reads "on", which is what happened on the phone.
+    // Centre + offset cannot half-apply: the position is the checked state and nothing else.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    val sign = if (rtl) -1f else 1f
+    val travel = if (checked) 9.dp else (-9.dp)
+    val x by animateDpAsState(
+        travel * sign,
         animationSpec = if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(),
-        label = "thumb",
+        label = "thumb-x",
     )
     Box(
         modifier
             .size(width = 44.dp, height = 26.dp)
+            .testTag(SwitchTrackTag)
             .clip(RoundedCornerShape(13.dp))
             .background(track)
             .clickable { onChange(!checked) },
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .padding(start = offset)
+                .offset(x = x)
                 .size(20.dp)
                 .clip(CircleShape)
                 .background(thumb)
