@@ -19,6 +19,9 @@ room = "2.8.4"
 datastore = "1.1.1"
 ksp = "2.3.15"
 navigation = "2.8.5"
+innertubex = "v0.13.2"
+ktor = "3.6.2"
+kotlinxSerialization = "1.13.0"
 lifecycleViewmodelCompose = "2.8.7"
 
 [libraries]
@@ -53,6 +56,9 @@ media3-session = { module = "androidx.media3:media3-session", version.ref = "med
 media3-common = { module = "androidx.media3:media3-common", version.ref = "media3" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+innertubex = { module = "com.github.MetrolistGroup.innertubex:innertubex", version.ref = "innertubex" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
