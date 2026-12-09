@@ -47,6 +47,10 @@ SKIP_DIRS = {
 # This file names the ranges, so it is the one file exempt from them.
 ALLOWLIST = {"scripts/check_no_unicode_icons.py"}
 
+# The app-store-screenshots editor is vendored third-party source, not our UI: the skill's copy
+# and the one the store deck runs from. Its arrows and glyphs are the author's, not ours to redraw.
+VENDORED = ("skills/app-store-screenshots/", "mockups/store/src/")
+
 
 def forbidden(character):
     codepoint = ord(character)
@@ -73,7 +77,7 @@ def main(argv):
             return 2
         for path in walk(root):
             relative = os.path.relpath(path).replace(os.sep, "/")
-            if relative in ALLOWLIST:
+            if relative in ALLOWLIST or relative.startswith(VENDORED):
                 continue
             try:
                 with open(path, encoding="utf-8") as handle:
