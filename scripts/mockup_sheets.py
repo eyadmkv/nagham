@@ -36,7 +36,6 @@ PAIRS = [
     ("First run", "mockups/screens/13-first-run.png", "app/build/screens/17-first-run.png"),
     ("Folder contents", "mockups/screens/12-folder-contents.png", "app/build/screens/18-folder.png"),
     ("Add to playlist", "mockups/screens/14-sheet-add-to-playlist.png", "app/build/screens/19-sheet-playlist.png"),
-    ("Lyrics sheet", "mockups/screens/15-sheet-lyrics.png", "app/build/screens/20-sheet-lyrics.png"),
     ("Sleep timer", "mockups/screens/16-sheet-timer.png", "app/build/screens/21-sheet-timer.png"),
     ("New playlist", "mockups/screens/11-playlist-create.png", "app/build/screens/22-new-playlist.png"),
     ("Palette", "mockups/screens/20-palette.png", "app/build/screens/22-palette.png"),

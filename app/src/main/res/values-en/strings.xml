@@ -221,6 +221,7 @@
     <string name="s265">Now playing</string>
     <string name="s266">0 GB</string>
     <string name="s268">%</string>
+    <string name="s269">No lyrics</string>
     <string name="t_crash_time">Time: %1$s</string>
     <string name="t_crash_thread">Thread: %1$s</string>
     <string name="t_crash_device">Device: %1$s · Android %2$s</string>

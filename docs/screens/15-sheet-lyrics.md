@@ -1,9 +1,14 @@
 # Lyrics (sheet)
 
+**Retired.** The lyrics button in the player no longer opens a sheet: it opens the full-bleed
+screen in [`23-lyrics.md`](23-lyrics.md), which is what the owner asked for ("i want it like
+apple music lyrics"). This file is kept for its provider strategy, which still governs where the
+words come from; `15-sheet-lyrics.png` is the mockup of the sheet that was replaced.
+
 Lyrics for the playing track, word-synced when the source has timings, and an honest statement
 when there are none.
 
-Render: `../../mockups/screens/15-sheet-lyrics.png`, `15-sheet-lyrics-b.png`.
+Render: `../../mockups/screens/15-sheet-lyrics.png`, `15-sheet-lyrics-b.png` (the retired sheet).
 Source: `../../mockups/source/screens/15-sheet-lyrics.html`.
 
 Reference implementation: `github.com/binimum/am-lyrics`, a Web Component that renders Apple

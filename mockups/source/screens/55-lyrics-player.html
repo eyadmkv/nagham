@@ -1,0 +1,93 @@
+<div class="screen pg lyr">
+<style>
+/* Lyrics, rebuilt on BitChord's lyric panel (sharedUi/.../player/PlayerLyrics.kt).
+   Composition is the one he sent from YouTube Music: cover and title at the top, the words,
+   the source credit, the scrubber with elapsed and remaining, then the transport.
+   Metrics are BitChord's, not ours: one size for every line (34/41, ExtraBold), the stack at
+   98% with the playing line coming forward, alpha falloff 1/.74/.6/.48/.4/.34 by distance,
+   blur 0/1/1/1.7/2.4, unsung words at .45, a 10dp halo inset, 30dp gutters, a 400ms settle. */
+.lyr{--art2:#7A3B2E}
+.bg{position:absolute;inset:0;z-index:0;overflow:hidden}
+.bg img{position:absolute;inset:-24%;width:148%;height:148%;object-fit:cover;
+  filter:blur(58px) saturate(2.9) brightness(.55) contrast(1.16);transform:scale(1.06)}
+.veil{position:absolute;inset:0;z-index:1;
+  background:
+    radial-gradient(125% 85% at 50% 40%,transparent 30%,rgba(10,9,8,.34) 100%),
+    linear-gradient(180deg,rgba(10,9,8,.62) 0%,rgba(10,9,8,.50) 15%,rgba(10,9,8,.44) 42%,
+      rgba(10,9,8,.58) 78%,rgba(10,9,8,.86) 96%,rgba(10,9,8,.94) 100%)}
+/* header: sleeve, title, artist, and the two glass buttons on the trailing edge */
+.hd{position:relative;z-index:3;display:flex;align-items:center;gap:13px;padding:8px 30px 0;flex:none}
+.hd img{width:60px;height:60px;border-radius:9px;object-fit:cover;flex:none;
+  box-shadow:0 10px 26px -12px rgba(0,0,0,.9)}
+.hd .tx{min-width:0}
+.hd .t{font-size:18px;font-weight:700;line-height:1.2;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .s{font-size:14px;font-weight:500;line-height:1.3;color:rgba(255,255,255,.68);margin-top:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd .acts{margin-inline-start:auto;display:flex;gap:9px;flex:none}
+.hd .acts button{width:33px;height:33px;border-radius:17px;border:0;padding:0;
+  background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}
+.hd .acts svg{width:17px;height:17px}
+/* the words: one size for every line, the playing one at full strength and a hair forward */
+.col{position:relative;z-index:2;flex:1 1 auto;min-height:0;overflow:hidden;
+  padding:14px 30px 0;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 6%,#000 84%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0%,#000 6%,#000 84%,transparent 100%)}
+.ln{font-size:34px;line-height:41px;font-weight:800;color:#fff;opacity:.74;
+  padding-bottom:10px;transform:scale(.98);transform-origin:right center}
+.ln.d2{opacity:.60;filter:blur(1px)}
+.ln.d3{opacity:.48;filter:blur(1px)}
+.ln.d4{opacity:.40;filter:blur(1.7px)}
+.ln.d5{opacity:.34;filter:blur(2.4px)}
+.ln.now{opacity:1;transform:scale(1);
+  text-shadow:0 0 22px rgba(255,255,255,.30),0 4px 26px rgba(0,0,0,.55)}
+.ln .w{opacity:.45}
+.ln .w.on{opacity:1}
+/* the credit, the scrubber and the transport: the controls the player hands this screen */
+.ft{position:relative;z-index:4;flex:none;padding:0 30px 8px}
+.ft .src{display:flex;align-items:center;gap:4px;margin-bottom:12px;font-size:11.5px;
+  font-weight:500;color:rgba(255,255,255,.62)}
+.ft .src b{font-weight:600;color:rgba(255,255,255,.8);text-decoration:underline;
+  text-underline-offset:2.5px;text-decoration-thickness:1px}
+.ft .src svg{width:12px;height:12px;opacity:.7}
+.tr{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.26)}
+.tr b{position:absolute;inset-inline-start:0;top:0;bottom:0;width:41%;
+  border-radius:2px;background:rgba(255,255,255,.94)}
+.tm{display:flex;justify-content:space-between;margin-top:9px;font-size:11.5px;font-weight:500;
+  color:rgba(255,255,255,.66);font-variant-numeric:tabular-nums}
+.tp{display:flex;align-items:center;justify-content:center;gap:52px;padding:22px 0 10px;color:#fff}
+.tp svg{width:30px;height:30px}
+.tp .pp{width:36px;height:36px}
+</style>
+<div class="bg"><img src="../../art/lekhfa.jpg"></div><div class="veil"></div>
+{{STATUS}}
+<div class="hd">
+  <img src="../../art/lekhfa.jpg" alt="">
+  <div class="tx"><div class="t">مزيكا وخوف</div><div class="s">لِخفة · مريم صالح</div></div>
+  <div class="acts">
+    <button aria-label="أضف إلى المفضلة"><svg class="i"><use href="#i-heart"/></svg></button>
+    <button aria-label="خيارات أخرى"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+  </div>
+</div>
+<div class="col">
+  <div class="ln d2">والشارع فاضح خطوتي</div>
+  <div class="ln">بصّيت لقيتني</div>
+  <div class="ln now"><span class="w on">لسه</span> <span class="w">هنا</span></div>
+  <div class="ln">بتنفّس الصبح اللي فات</div>
+  <div class="ln d2">والليل بيعدّي بيعدّي</div>
+  <div class="ln d3">وبيسألني رايح فين</div>
+  <div class="ln d4">وأنا بعدّي معاه</div>
+  <div class="ln d5">والحكاية مالهاش آخر</div>
+</div>
+<div class="ft">
+  <div class="src"><span>الكلمات من</span><b dir="ltr">LRCLIB</b><svg class="i"><use href="#i-chevron-left"/></svg></div>
+  <div class="tr"><b></b></div>
+  <div class="tm"><span dir="ltr">٠:٤٥</span><span dir="ltr">-٤:٤١</span></div>
+  <div class="tp">
+    <svg class="i" aria-label="السابق" style="transform:scaleX(-1)"><use href="#i-skip-back"/></svg>
+    <svg class="i pp" aria-label="إيقاف مؤقت"><use href="#i-pause"/></svg>
+    <svg class="i" aria-label="التالي" style="transform:scaleX(-1)"><use href="#i-skip-forward"/></svg>
+  </div>
+</div>
+{{GEST}}
+</div>

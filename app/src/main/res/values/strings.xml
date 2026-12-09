@@ -221,6 +221,7 @@
     <string name="s265">يُشغَّل الآن</string>
     <string name="s266">٠ جيجابايت</string>
     <string name="s268">٪</string>
+    <string name="s269">لا توجد كلمات</string>
     <string name="t_crash_time">الوقت: %1$s</string>
     <string name="t_crash_thread">الخيط: %1$s</string>
     <string name="t_crash_device">الجهاز: %1$s · أندرويد %2$s</string>

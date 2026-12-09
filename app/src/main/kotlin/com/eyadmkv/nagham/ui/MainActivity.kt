@@ -56,7 +56,6 @@ import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.StreamingSearchScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
-import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
@@ -491,25 +490,44 @@ private fun NaghamRoot() {
                 )
             }
             composable("lyrics") {
-                val current = state.library.tracks.firstOrNull { it.title == player.title }
-                androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
-                    vm.loadLyrics(current)
+                // The player's media id is the track id for a file and the video id for a stream,
+                // so a file resolves to its own library row and a stream falls through to a lookup
+                // by title, artist and length. Matching on the title alone missed both untagged
+                // files and every stream.
+                val current = state.library.tracks.firstOrNull {
+                    player.mediaId.isNotEmpty() && it.id.toString() == player.mediaId
                 }
+                val query = com.eyadmkv.nagham.data.lyrics.LyricsQuery(
+                    title = current?.title ?: player.title,
+                    artist = current?.artist ?: player.artist,
+                    album = current?.album.orEmpty(),
+                    durationMs = if (player.durationMs > 0) player.durationMs else current?.durationMs ?: 0L,
+                )
+                androidx.compose.runtime.LaunchedEffect(current?.id, query) {
+                    vm.loadLyrics(current, query)
+                }
+                val lyricsLoading by vm.lyricsLoading.collectAsState()
                 LyricsScreen(
                     title = player.title,
                     artist = player.artist,
                     album = current?.album.orEmpty(),
                     artUri = player.artUri,
                     lyrics = words,
+                    loading = lyricsLoading,
                     positionMs = player.positionMs,
                     durationMs = player.durationMs,
                     arabicDigits = prefs.arabicIndicDigits,
                     onSeek = { vm.playbackConnection().seekToFraction(it) },
                     onBack = { nav.popBackStack() },
+                    isPlaying = player.isPlaying,
+                    onToggle = { vm.playbackConnection().toggle() },
+                    onNext = { vm.playbackConnection().next() },
+                    onPrevious = { vm.playbackConnection().previous() },
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     onMore = { nav.navigate("sheet/more") },
                     onOpenSource = { openUrl(context, if (it.startsWith("http")) it else "https://$it") },
+                    onOpenSources = { nav.navigate("credits") },
                     topInset = topInset,
                 )
             }
@@ -627,9 +645,6 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
-            composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
-            }
             composable("sheet/language", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 com.eyadmkv.nagham.ui.screens.sheets.LanguageSheet(
                     player = player,
@@ -686,7 +701,7 @@ private fun NaghamRoot() {
                     onSeek = { vm.playbackConnection().seekToFraction(it) },
                     onShuffle = { vm.playbackConnection().toggleShuffle() },
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
-                    onLyrics = { nav.navigate("sheet/lyrics") },
+                    onLyrics = { nav.navigate("lyrics") },
                     onQueue = { nav.navigate("queue") },
                     onTimer = { nav.navigate("sheet/timer") },
                     onMore = { nav.navigate("sheet/more") },

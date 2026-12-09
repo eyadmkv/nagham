@@ -60,21 +60,37 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private val _lyrics = MutableStateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?>(null)
     val lyrics: StateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?> = _lyrics
 
-    private var lyricsTrackId: Long? = null
+    private val _lyricsLoading = MutableStateFlow(false)
+    val lyricsLoading: StateFlow<Boolean> = _lyricsLoading
 
-    /** The words for [track], from the file first and the chain after it. */
-    fun loadLyrics(track: Track?) {
-        if (track == null) {
-            lyricsTrackId = null
+    private var lyricsKey: String? = null
+
+    /**
+     * The words for the current item: [track] when it is a file on the phone, [query] when the
+     * item is a stream with no row in the library. The file's own tag and an .lrc beside it are
+     * only tried for a real track; the cache and the provider chain are keyed by title, artist
+     * and length, so both paths end up in the same place.
+     */
+    fun loadLyrics(track: Track?, query: com.eyadmkv.nagham.data.lyrics.LyricsQuery? = null) {
+        val key = track?.let { "t:" + it.id }
+            ?: query?.takeIf { it.title.isNotBlank() }
+                ?.let { "q:${it.title}|${it.artist}|${it.durationMs / 1000}" }
+        if (key == null) {
+            lyricsKey = null
             _lyrics.value = null
+            _lyricsLoading.value = false
             return
         }
-        if (lyricsTrackId == track.id && _lyrics.value != null) return
-        lyricsTrackId = track.id
+        if (lyricsKey == key && (_lyrics.value != null || _lyricsLoading.value)) return
+        lyricsKey = key
         _lyrics.value = null
+        _lyricsLoading.value = true
         viewModelScope.launch {
-            val found = app.lyrics.forTrack(track)
-            if (lyricsTrackId == track.id) _lyrics.value = found
+            val found = app.lyrics.forTrack(track, query)
+            if (lyricsKey == key) {
+                _lyrics.value = found
+                _lyricsLoading.value = false
+            }
         }
     }
 

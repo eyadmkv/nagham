@@ -225,6 +225,7 @@ object S {
     val s265: String get() = Localized.str(R.string.s265)
     val s266: String get() = Localized.str(R.string.s266)
     val s268: String get() = Localized.str(R.string.s268)
+    val s269: String get() = Localized.str(R.string.s269)
     fun t_crash_time(vararg a: Any): String = Localized.fmt(R.string.t_crash_time, *a)
     fun t_crash_thread(vararg a: Any): String = Localized.fmt(R.string.t_crash_thread, *a)
     fun t_crash_device(vararg a: Any): String = Localized.fmt(R.string.t_crash_device, *a)

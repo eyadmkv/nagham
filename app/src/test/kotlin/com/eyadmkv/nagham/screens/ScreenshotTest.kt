@@ -54,7 +54,6 @@ import com.eyadmkv.nagham.data.lyrics.Lyrics
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
 import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
-import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
@@ -163,6 +162,16 @@ class ScreenshotTest {
         hasNext = true,
         hasPrevious = true,
     )
+
+    /**
+     * The lyrics screen is an Arabic-first screen, so its captures are laid out the way the app
+     * lays it out in Arabic: RTL, the same as the mockup it is compared against.
+     */
+    private fun shotRtl(name: String, content: @Composable () -> Unit) = shot(name) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl,
+        ) { content() }
+    }
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
@@ -781,7 +790,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun lyrics() = shot("16-lyrics") {
+    fun lyrics() = shotRtl("16-lyrics") {
         LyricsScreen(
             title = "مزيكا وخوف",
             artist = "مريم صالح",
@@ -802,6 +811,45 @@ class ScreenshotTest {
                     line(61_500, "والحكاية مالهاش آخر"),
                 ),
             ),
+            positionMs = 45_200,
+            durationMs = 326_000,
+            arabicDigits = true,
+            onSeek = {},
+            onBack = {},
+            onFavourite = {},
+            onMore = {},
+            topInset = 26.dp,
+        )
+    }
+
+    @Test
+    fun lyricsLoading() = shotRtl("16b-lyrics-loading") {
+        LyricsScreen(
+            title = "مزيكا وخوف",
+            artist = "مريم صالح",
+            album = "لخفة",
+            artUri = art("lekhfa"),
+            lyrics = null,
+            loading = true,
+            positionMs = 0L,
+            durationMs = 326_000,
+            arabicDigits = true,
+            onSeek = {},
+            onBack = {},
+            onFavourite = {},
+            onMore = {},
+            topInset = 26.dp,
+        )
+    }
+
+    @Test
+    fun lyricsEmpty() = shotRtl("16c-lyrics-empty") {
+        LyricsScreen(
+            title = "مزيكا وخوف",
+            artist = "مريم صالح",
+            album = "لخفة",
+            artUri = art("lekhfa"),
+            lyrics = null,
             positionMs = 45_200,
             durationMs = 326_000,
             arabicDigits = true,
@@ -859,11 +907,6 @@ class ScreenshotTest {
             onClose = {},
             topInset = 26.dp,
         )
-    }
-
-    @Test
-    fun sheetLyrics() = shot("20-sheet-lyrics") {
-        LyricsSheetEmpty(player = player, onClose = {}, topInset = 26.dp)
     }
 
     @Test

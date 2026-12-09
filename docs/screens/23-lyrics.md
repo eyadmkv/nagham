@@ -108,6 +108,32 @@ the background going up: the background is the thing that must not move.
   badge reading `لا توجد كلمات`, and the row that opens the sources. An empty column teaches
   the user the feature is broken.
 
+## The three states
+
+All three are the same room: the sleeve, the scrim, the header and the scrubber never move, so
+opening lyrics on a track that has none is not a different screen, just a quieter one.
+
+| State | What is on screen | Render |
+| --- | --- | --- |
+| Words | the column, the badge naming the provider, the scrubber | `46-lyrics.png` |
+| Loading | a 40dp ring where the column would be, no badge, the scrubber at 0 | `16b-lyrics-loading.png` (harness) |
+| No words | one line saying so, the badge reading `لا توجد كلمات` and opening the source list | `16c-lyrics-empty.png` (harness) |
+
+The ring is only for the first fetch of an item: a cache hit or a provider miss lands in the
+same second, and a spinner that resolves to nothing teaches the user the feature is broken.
+The badge is the only control in the empty state, and it opens `credits`, which lists every
+provider the app asks.
+
+## Where it is reached from
+
+The lyrics button in the player opens this screen (`nav.navigate("lyrics")`). The old sheet
+([`15-sheet-lyrics.md`](15-sheet-lyrics.md)) is retired and its route is gone: for a while the
+button still pointed at the sheet, which is why the screen existed and nobody ever saw it.
+
+A file on the phone is matched by the player's media id, so an untagged file whose title is a
+machine id still finds its own row. A stream has no row, so the lookup goes to the provider
+chain by title, artist and length, which is what the chain is keyed by anyway.
+
 ## RTL
 
 - The header mirrors: sleeve at the right, title and artist to its left, the two glass buttons at

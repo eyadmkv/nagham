@@ -37,6 +37,8 @@ data class PlayerUiState(
     val repeat: Int = 0,
     /** The item came from YouTube Music rather than from a file on the phone. */
     val isStream: Boolean = false,
+    /** The playing item's media id: the track id for a file, the video id for a stream. */
+    val mediaId: String = "",
     /** Why the current item will not play, while it will not play. */
     val failure: StreamFailure? = null,
 ) {
@@ -121,6 +123,7 @@ class PlaybackConnection(private val context: Context) {
                 title = item?.mediaMetadata?.title?.toString() ?: "",
                 artist = item?.mediaMetadata?.artist?.toString() ?: "",
                 artUri = item?.mediaMetadata?.artworkUri?.toString(),
+                mediaId = item?.mediaId ?: "",
                 positionMs = c.currentPosition.coerceAtLeast(0L),
                 durationMs = c.duration.coerceAtLeast(0L),
                 hasNext = c.hasNextMediaItem(),

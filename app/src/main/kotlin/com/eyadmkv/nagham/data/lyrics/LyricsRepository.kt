@@ -46,22 +46,24 @@ class LyricsRepository(
     val order: List<LyricsSource> =
         listOf(LyricsSource.Embedded, LyricsSource.Sidecar) + providers.map { it.source }
 
-    suspend fun forTrack(track: Track): Lyrics? {
-        tagLyrics(track)?.let { return it }
-        sidecar(track)?.let { return it }
-        val key = keyOf(track)
+    suspend fun forTrack(track: Track?, query: LyricsQuery? = null): Lyrics? {
+        if (track != null) {
+            tagLyrics(track)?.let { return it }
+            sidecar(track)?.let { return it }
+        }
+        val q = query ?: track?.let { LyricsQuery(it.title, it.artist, it.album, it.durationMs) } ?: return null
+        val key = keyOf(q)
         cached(key)?.let { return it }
         if (!onlineEnabled()) return null
-        val query = LyricsQuery(track.title, track.artist, track.album, track.durationMs)
         // Each provider gets 2.5s and the whole chain 6s, so a slow service never holds the screen.
         val deadline = System.currentTimeMillis() + 6_000
         for (provider in providers) {
             val left = deadline - System.currentTimeMillis()
             if (left <= 0) break
             val found = runCatching {
-                withTimeout(minOf(2_500L, left)) { provider.fetch(query) }
+                withTimeout(minOf(2_500L, left)) { provider.fetch(q) }
             }.getOrNull() ?: continue
-            if (!matchesRecording(found, track.durationMs)) continue
+            if (!matchesRecording(found, q.durationMs)) continue
             store(key, found, hit = true)
             return found
         }
@@ -124,8 +126,11 @@ class LyricsRepository(
         return "%02d:%02d.%02d".format(total / 60_000, (total % 60_000) / 1_000, (total % 1_000) / 10)
     }
 
+    private fun keyOf(query: LyricsQuery): String =
+        "${query.title.trim().lowercase()}|${query.artist.trim().lowercase()}|${query.durationMs / 1000}"
+
     private fun keyOf(track: Track): String =
-        "${track.title.trim().lowercase()}|${track.artist.trim().lowercase()}|${track.durationMs / 1000}"
+        keyOf(LyricsQuery(track.title, track.artist, track.album, track.durationMs))
 
     // ---- local first ------------------------------------------------------------------------
 
