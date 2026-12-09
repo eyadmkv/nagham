@@ -49,7 +49,11 @@ class PlaybackConnection(private val context: Context) {
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private val listener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            publish()
+            // A pause is the last chance to remember where the person was.
+            if (!isPlaying) checkpoint(force = true)
+        }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // "End of album": pause as soon as the queue moves to a different album.
             val album = sleepAlbum
@@ -59,10 +63,17 @@ class PlaybackConnection(private val context: Context) {
                 controller?.pause()
             }
             publish()
+            checkpoint(force = true)
         }
         override fun onPlaybackStateChanged(playbackState: Int) = publish()
-        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publish()
-        override fun onRepeatModeChanged(repeatMode: Int) = publish()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            publish()
+            checkpoint(force = true)
+        }
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            publish()
+            checkpoint(force = true)
+        }
         override fun onEvents(player: Player, events: Player.Events) = publish()
     }
 
@@ -74,6 +85,9 @@ class PlaybackConnection(private val context: Context) {
             runCatching { future.get() }.onSuccess { c ->
                 controller = c
                 c.addListener(listener)
+                // The queue comes back before the UI can be touched, so an edit never lands on an
+                // empty player and then gets overwritten by the restore.
+                restoreQueue()
                 publish()
                 startTicker()
                 restoreSleep()
@@ -86,6 +100,7 @@ class PlaybackConnection(private val context: Context) {
         ticker = scope.launch {
             while (true) {
                 publish()
+                checkpoint()
                 delay(500)
             }
         }
@@ -130,6 +145,8 @@ class PlaybackConnection(private val context: Context) {
         c.setMediaItems(items, startIndex, 0L)
         c.prepare()
         c.play()
+        orderBeforeShuffle = emptyList()
+        checkpoint(force = true)
     }
 
     /**
@@ -156,6 +173,8 @@ class PlaybackConnection(private val context: Context) {
         c.setMediaItems(items, startIndex, 0L)
         c.prepare()
         c.play()
+        orderBeforeShuffle = emptyList()
+        checkpoint(force = true)
     }
 
     fun toggle() {
@@ -168,6 +187,9 @@ class PlaybackConnection(private val context: Context) {
         val c = controller ?: return
         c.pause()
         c.clearMediaItems()
+        queueStore.clear()
+        lastSavedPositionMs = -1L
+        orderBeforeShuffle = emptyList()
     }
 
     fun next() = controller?.seekToNextMediaItem()
@@ -177,9 +199,43 @@ class PlaybackConnection(private val context: Context) {
         val c = controller ?: return
         if (c.duration > 0) c.seekTo((c.duration * fraction).toLong())
     }
+    /**
+     * Shuffle remembers the order it found, and turning it off puts that order back with the same
+     * song still playing at the same second. The played history is the player's own timeline, which
+     * is why the order is restored rather than rebuilt from scratch.
+     */
     fun toggleShuffle() {
         val c = controller ?: return
-        c.shuffleModeEnabled = !c.shuffleModeEnabled
+        if (!c.shuffleModeEnabled) {
+            orderBeforeShuffle = (0 until c.mediaItemCount).map { c.getMediaItemAt(it).mediaId }
+            c.shuffleModeEnabled = true
+            return
+        }
+        val currentId = c.currentMediaItem?.mediaId
+        val position = c.currentPosition
+        val wasPlaying = c.isPlaying
+        val items = (0 until c.mediaItemCount).map { c.getMediaItemAt(it) }
+        val saved = orderBeforeShuffle
+        c.shuffleModeEnabled = false
+        val entries = items.map {
+            QueueItem(
+                mediaId = it.mediaId,
+                uri = it.localConfiguration?.uri?.toString() ?: "",
+            )
+        }
+        val restored = if (saved.isEmpty()) null else ShuffleRestore.restore(saved, entries)
+        if (restored != null) {
+            val byId = items.associateBy { it.mediaId }
+            val ordered = restored.mapNotNull { byId[it.mediaId] }
+            val index = ordered.indexOfFirst { it.mediaId == currentId }.coerceAtLeast(0)
+            if (ordered.isNotEmpty()) {
+                c.setMediaItems(ordered, index, position)
+                c.prepare()
+                if (wasPlaying) c.play()
+            }
+        }
+        orderBeforeShuffle = emptyList()
+        checkpoint(force = true)
     }
     fun cycleRepeat() {
         val c = controller ?: return
@@ -188,6 +244,84 @@ class PlaybackConnection(private val context: Context) {
             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
             else -> Player.REPEAT_MODE_OFF
         }
+        checkpoint(force = true)
+    }
+
+    // ----------------------------------------------------------------- queue
+
+    /**
+     * The queue survives the process: what was playing, where in it, how far into the track, and
+     * the shuffle and repeat state. One position per queue occurrence, because the same song can
+     * sit in the queue twice and each copy is at a different place.
+     */
+    private val queueStore: QueuePersistence =
+        FileQueueStore(java.io.File(context.filesDir, "playback/queue.json"))
+
+    private var lastSavedPositionMs = -1L
+    private var orderBeforeShuffle: List<String> = emptyList()
+
+    private fun snapshot(): QueueSnapshot? {
+        val c = controller ?: return null
+        if (c.mediaItemCount == 0) return null
+        val items = (0 until c.mediaItemCount).map { position ->
+            val item = c.getMediaItemAt(position)
+            val meta = item.mediaMetadata
+            QueueItem(
+                mediaId = item.mediaId,
+                uri = item.localConfiguration?.uri?.toString() ?: "",
+                title = meta.title?.toString() ?: "",
+                artist = meta.artist?.toString() ?: "",
+                album = meta.albumTitle?.toString() ?: "",
+                artworkUri = meta.artworkUri?.toString(),
+            )
+        }
+        return QueueSnapshot(
+            items = items,
+            index = c.currentMediaItemIndex.coerceIn(0, items.lastIndex),
+            positionMs = c.currentPosition.coerceAtLeast(0L),
+            shuffle = c.shuffleModeEnabled,
+            repeatMode = c.repeatMode,
+            orderBeforeShuffle = orderBeforeShuffle,
+        )
+    }
+
+    private fun checkpoint(force: Boolean = false) {
+        val c = controller ?: return
+        if (!QueueCheckpoint.due(lastSavedPositionMs, c.currentPosition, force)) return
+        val saved = snapshot() ?: return
+        queueStore.save(saved)
+        lastSavedPositionMs = saved.positionMs
+    }
+
+    /**
+     * Puts the queue back after a restart, paused at the saved position. It does not start playing:
+     * a phone in a pocket should not make a sound because it was opened.
+     */
+    private fun restoreQueue() {
+        val c = controller ?: return
+        if (c.mediaItemCount > 0) return
+        val saved = queueStore.load() ?: return
+        if (saved.isEmpty) return
+        val items = saved.items.map { entry ->
+            MediaItem.Builder()
+                .setMediaId(entry.mediaId)
+                .setUri(entry.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(entry.title)
+                        .setArtist(entry.artist)
+                        .setAlbumTitle(entry.album)
+                        .apply { entry.artworkUri?.let { setArtworkUri(android.net.Uri.parse(it)) } }
+                        .build(),
+                )
+                .build()
+        }
+        orderBeforeShuffle = saved.orderBeforeShuffle
+        c.setMediaItems(items, saved.index.coerceIn(0, items.lastIndex), saved.positionMs)
+        c.repeatMode = saved.repeatMode
+        c.shuffleModeEnabled = saved.shuffle
+        c.prepare()
+        lastSavedPositionMs = saved.positionMs
     }
 
     /** Sleep timer: a number of minutes from now, or "album" for the end of the current album. */
