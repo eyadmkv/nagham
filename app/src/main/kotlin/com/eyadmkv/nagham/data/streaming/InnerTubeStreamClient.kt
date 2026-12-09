@@ -52,6 +52,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 class InnerTubeStreamClient(
     private val tokens: TokenProvider,
     private val locale: () -> String = { "ar" },
+    /**
+     * The quality the extractor is asked for. A provider rather than a value so a change in
+     * settings applies to the next track without rebuilding the client, and HIGH by default so
+     * the behaviour is what it was before the setting existed.
+     */
+    private val quality: () -> AudioQuality = { AudioQuality.HIGH },
 ) : StreamSource, AutoCloseable {
 
     private val http: HttpClient = HttpClient(OkHttp)
@@ -138,7 +144,7 @@ class InnerTubeStreamClient(
                 videoId = videoId,
                 hints = SABR_HINTS,
                 excludedClients = excludedClients,
-                audioQuality = AudioQuality.HIGH,
+                audioQuality = quality(),
             )
         } catch (restriction: StreamFailure.Restricted) {
             throw restriction
@@ -162,7 +168,7 @@ class InnerTubeStreamClient(
                 videoId = videoId,
                 hints = DIRECT_HINTS,
                 excludedClients = excludedClients,
-                audioQuality = AudioQuality.HIGH,
+                audioQuality = quality(),
             )
         } ?: throw StreamFailure.NoPlayableStream("extraction returned nothing")
 
