@@ -251,4 +251,6 @@
     <string name="t_sort_recent">الأحدث</string>
     <string name="t_lang_title">اللغة</string>
     <string name="t_timer_set">سيتوقف التشغيل بعد %1$s</string>
+    <string name="t_share">مشاركة</string>
+    <string name="t_go_album">الانتقال إلى الألبوم</string>
 </resources>

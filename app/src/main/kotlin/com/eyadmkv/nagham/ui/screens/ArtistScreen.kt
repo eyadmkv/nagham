@@ -54,6 +54,7 @@ fun ArtistScreen(
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onBack: () -> Unit,
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -66,7 +67,7 @@ fun ArtistScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.ellipsis, S.s123, onClick = {})
+                IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
             }
         }
         item {
@@ -103,7 +104,7 @@ fun ArtistScreen(
                         onClick = { if (tracks.isNotEmpty()) onPlay(tracks, 0) },
                     )
                     IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                    IconBtn(Ic.listPlus, S.s047, onClick = {})
+
                 }
             }
         }

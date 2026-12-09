@@ -66,6 +66,7 @@ fun AlbumScreen(
     onPlay: (List<Track>, Int) -> Unit,
     onOpenPlayer: () -> Unit = {},
     onBack: () -> Unit,
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -115,7 +116,7 @@ fun AlbumScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.ellipsis, S.s123, onClick = {})
+                IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
             }
 
             // Tapping the sleeve opens the player, and its bounds start the container transform.
@@ -173,8 +174,7 @@ fun AlbumScreen(
                     modifier = Modifier.weight(1f),
                 )
                 IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                IconBtn(Ic.listPlus, S.s047, onClick = {})
-                IconBtn(Ic.download, S.s163, onClick = {})
+
             }
 
             Spacer(Modifier.height(12.dp))

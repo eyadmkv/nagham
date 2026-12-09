@@ -134,7 +134,7 @@ fun PlaylistScreen(
                     onClick = { if (tracks.isNotEmpty()) onPlay(tracks, 0) },
                 )
                 IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                IconBtn(Ic.plus, S.s045, onClick = {})
+
             }
 
             SectionHead(title = S.s078, action = S.s074)

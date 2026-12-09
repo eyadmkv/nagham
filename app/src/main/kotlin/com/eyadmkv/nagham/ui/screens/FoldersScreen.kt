@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,6 +54,7 @@ fun FoldersScreen(
     onPlay: (List<Track>, Int) -> Unit,
     onRescan: () -> Unit,
     onBack: () -> Unit,
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -61,6 +65,9 @@ fun FoldersScreen(
         S.t_last_scan(formatClock(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), arabicDigits)) + " · " +
             formatBytes(library.totalBytes, arabicDigits)
     }
+
+    // The sliders button orders the folders by size or by name; one button, two orders.
+    var byCount by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
         // Medium app bar: 100dp, title bottom-aligned, actions on the trailing edge.
@@ -75,8 +82,8 @@ fun FoldersScreen(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconBtn(Ic.sliders, S.s149, onClick = {})
-                IconBtn(Ic.ellipsis, S.s123, onClick = {})
+                IconBtn(Ic.sliders, S.s149, onClick = { byCount = !byCount })
+                IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
             }
         }
 
@@ -103,12 +110,15 @@ fun FoldersScreen(
         }
 
         Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-            library.folders.forEachIndexed { index, folder ->
+            val shown = remember(byCount) {
+                if (byCount) library.folders.sortedByDescending { it.trackCount } else library.folders
+            }
+            shown.forEachIndexed { index, folder ->
                 FolderRow(
                     name = folder.name,
                     detail = songs(folder.trackCount, arabicDigits),
                     current = index == 0,
-                    showDivider = index != library.folders.lastIndex,
+                    showDivider = index != shown.lastIndex,
                     onClick = {
                         val tracks = library.tracks.filter { it.folder == folder.name }
                         if (tracks.isNotEmpty()) onPlay(tracks, 0)

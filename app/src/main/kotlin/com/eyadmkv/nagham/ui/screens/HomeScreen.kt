@@ -61,6 +61,7 @@ fun HomeScreen(
     onOpenAlbum: (Album) -> Unit = {},
     onOpenLibrary: () -> Unit,
     onRequestPermission: () -> Unit,
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
@@ -90,7 +91,7 @@ fun HomeScreen(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            IconBtn(Ic.ellipsis, S.s123, onClick = {})
+            IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
         }
 
         CollapsingTitle(

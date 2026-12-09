@@ -23,6 +23,8 @@ data class Prefs(
     val palette: String = "auto",
     val customAccent: Int = 0xFF29A383.toInt(),
     val onlineLyrics: Boolean = false,
+    /** Track ids the owner marked, as strings because DataStore has no set of longs. */
+    val favourites: Set<String> = emptySet(),
 ) {
     val arabicIndicDigits: Boolean get() = when (digits) {
         "arab" -> true
@@ -43,6 +45,7 @@ class Settings(private val context: Context) {
     private val paletteKey = stringPreferencesKey("palette")
     private val customAccentKey = intPreferencesKey("custom_accent")
     private val onlineLyricsKey = booleanPreferencesKey("online_lyrics")
+    private val favouritesKey = stringPreferencesKey("favourites")
 
     val flow: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(
@@ -56,6 +59,7 @@ class Settings(private val context: Context) {
             palette = p[paletteKey] ?: "auto",
             customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
             onlineLyrics = p[onlineLyricsKey] ?: false,
+            favourites = p[favouritesKey]?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
         )
     }
 
@@ -69,4 +73,11 @@ class Settings(private val context: Context) {
     suspend fun setPalette(value: String) = context.dataStore.edit { it[paletteKey] = value }
     suspend fun setCustomAccent(value: Int) = context.dataStore.edit { it[customAccentKey] = value }
     suspend fun setOnlineLyrics(value: Boolean) = context.dataStore.edit { it[onlineLyricsKey] = value }
+
+    suspend fun toggleFavourite(id: Long) = context.dataStore.edit { p ->
+        val current = p[favouritesKey]?.split(",")?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()
+        val key = id.toString()
+        if (!current.add(key)) current.remove(key)
+        p[favouritesKey] = current.joinToString(",")
+    }
 }

@@ -71,6 +71,7 @@ fun LyricsScreen(
     arabicDigits: Boolean,
     onSeek: (Float) -> Unit,
     onBack: () -> Unit,
+    favourite: Boolean = false,
     onFavourite: () -> Unit,
     onMore: () -> Unit,
     onOpenSource: (String) -> Unit = {},
@@ -136,7 +137,7 @@ fun LyricsScreen(
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
-                    ) { IconBtn(Ic.heart, S.s046, onFavourite, size = 33.dp, glyph = 17.dp, tint = Color.White) }
+                    ) { IconBtn(Ic.heart, if (favourite) S.s046 else S.s055, onFavourite, size = 33.dp, glyph = 17.dp, tint = if (favourite) MaterialTheme.colorScheme.primary else Color.White) }
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,

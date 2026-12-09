@@ -209,3 +209,36 @@ fun LanguageSheet(
         }
     }
 }
+
+
+/**
+ * The overflow menu behind the ellipsis every screen carries. Two actions that exist today:
+ * share what is playing, and jump to its album. Nothing is listed that does not work.
+ */
+@Composable
+fun MoreSheet(
+    player: PlayerUiState,
+    onShare: () -> Unit,
+    onOpenAlbum: (() -> Unit)?,
+    onClose: () -> Unit,
+    topInset: Dp = 0.dp,
+) {
+    val rows = buildList<Pair<String, () -> Unit>> {
+        add(S.t_share to onShare)
+        if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)
+    }
+    PlayerSheet(title = S.s123, player = player, onClose = onClose, sheetHeight = (96 + rows.size * 52).dp, topInset = topInset) {
+        Spacer(Modifier.height(2.dp))
+        rows.forEach { (label, action) ->
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clickable {
+                    action()
+                    onClose()
+                }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}

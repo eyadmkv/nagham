@@ -64,9 +64,11 @@ fun LibraryScreen(
     player: PlayerUiState,
     arabicDigits: Boolean,
     sortOrder: String = "title",
+    onCycleSort: () -> Unit = {},
     onPlay: (List<Track>, Int) -> Unit,
     onRequestPermission: () -> Unit,
     onOpenAlbum: (com.eyadmkv.nagham.data.model.Album) -> Unit = {},
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -96,8 +98,8 @@ fun LibraryScreen(
                 modifier = Modifier.weight(1f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconBtn(Ic.arrowUpDown, S.s150, onClick = {})
-                IconBtn(Ic.ellipsis, S.s123, onClick = {})
+                IconBtn(Ic.arrowUpDown, S.s150, onClick = onCycleSort)
+                IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
             }
         }
 

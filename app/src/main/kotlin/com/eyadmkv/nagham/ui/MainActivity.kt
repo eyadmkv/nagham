@@ -107,6 +107,12 @@ private fun NaghamRoot() {
 
     if (Localized.locale != prefs.locale) Localized.locale = prefs.locale
     val nav = rememberNavController()
+    // The screen the player is on, resolved once for the favourite toggle.
+    var downloadsFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    val currentTrackId = state.library.tracks.firstOrNull { it.title == player.title }?.id
+    val cycleSort: () -> Unit = {
+        vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" })
+    }
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: "home"
     val active = when (route) {
@@ -165,6 +171,8 @@ private fun NaghamRoot() {
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
                     sortOrder = prefs.sortOrder,
+                    onCycleSort = cycleSort,
+                    onMore = { nav.navigate("sheet/more") },
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onRequestPermission = { launcher.launch(audioPermission()) },
                     onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
@@ -296,6 +304,7 @@ private fun NaghamRoot() {
                     onOpenLicence = { openUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") },
                     onOpenCredits = { nav.navigate("credits") },
                     creditCount = com.eyadmkv.nagham.data.Credits.count,
+                    onOpenAuthor = { openUrl(context, "https://github.com/eyadmkv") },
                     onOpenCrashLog = {
                         context.startActivity(
                             android.content.Intent(context, CrashActivity::class.java),
@@ -370,9 +379,9 @@ private fun NaghamRoot() {
                     usedBytes = state.library.totalBytes,
                     totalBytes = 4_294_967_296L,
                     thumbBytes = 0L,
-                    filter = 0,
+                    filter = downloadsFilter,
                     arabicDigits = prefs.arabicIndicDigits,
-                    onFilter = {},
+                    onFilter = { downloadsFilter = it },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -436,8 +445,9 @@ private fun NaghamRoot() {
                     arabicDigits = prefs.arabicIndicDigits,
                     onSeek = { vm.playbackConnection().seekToFraction(it) },
                     onBack = { nav.popBackStack() },
-                    onFavourite = {},
-                    onMore = {},
+                    favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
+                    onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
+                    onMore = { nav.navigate("sheet/more") },
                     onOpenSource = { openUrl(context, if (it.startsWith("http")) it else "https://$it") },
                     topInset = topInset,
                 )
@@ -539,6 +549,23 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
+            composable("sheet/more", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+                val cur = state.library.tracks.firstOrNull { it.title == player.title }
+                com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
+                    player = player,
+                    onShare = {
+                        val text = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, text)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, S.t_share))
+                    },
+                    onOpenAlbum = cur?.let { track -> { nav.navigate("album/${track.albumId}") } },
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
+                )
+            }
             composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
             }
@@ -584,6 +611,9 @@ private fun NaghamRoot() {
                     onLyrics = { nav.navigate("sheet/lyrics") },
                     onQueue = { nav.navigate("queue") },
                     onTimer = { nav.navigate("sheet/timer") },
+                    onMore = { nav.navigate("sheet/more") },
+                    favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
+                    onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     origin = androidx.compose.runtime.remember {
                         com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
                     },

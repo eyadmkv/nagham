@@ -108,7 +108,7 @@ fun DownloadsScreen(
                 }
             }
 
-            if (downloaded.isNotEmpty()) {
+            if (filter != 1 && downloaded.isNotEmpty()) {
                 SectionHead(title = S.s189, count = songs(downloaded.size, arabicDigits))
                 GroupedList {
                     downloaded.forEachIndexed { index, track ->
@@ -130,7 +130,7 @@ fun DownloadsScreen(
             if (downloading.isNotEmpty()) {
                 SectionHead(title = S.s201, count = formatCount(downloading.size, arabicDigits))
                 GroupedList {
-                    downloading.forEachIndexed { index, (track, progress) ->
+                    if (filter != 0) downloading.forEachIndexed { index, (track, progress) ->
                         GroupRow(
                             title = track.title,
                             subtitle = S.t_track_downloading(track.artist),

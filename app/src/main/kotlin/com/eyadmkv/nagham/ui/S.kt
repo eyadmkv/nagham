@@ -254,4 +254,6 @@ object S {
     val t_sort_recent: String get() = Localized.str(R.string.t_sort_recent)
     val t_lang_title: String get() = Localized.str(R.string.t_lang_title)
     fun t_timer_set(vararg a: Any): String = Localized.fmt(R.string.t_timer_set, *a)
+    val t_share: String get() = Localized.str(R.string.t_share)
+    val t_go_album: String get() = Localized.str(R.string.t_go_album)
 }

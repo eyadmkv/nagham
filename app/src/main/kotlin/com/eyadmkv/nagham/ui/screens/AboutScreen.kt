@@ -45,6 +45,7 @@ fun AboutScreen(
     onOpenLicence: () -> Unit,
     onOpenCredits: () -> Unit,
     creditCount: Int = 19,
+    onOpenAuthor: () -> Unit = {},
     onOpenCrashLog: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
@@ -99,7 +100,7 @@ fun AboutScreen(
 
         AboutGroupLabel(S.s125)
         AboutGroup {
-            AboutRow(S.s139, onClick = {}) { Ic(Ic.arrowUpRight, 17.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+            AboutRow(S.s139, onClick = onOpenAuthor) { Ic(Ic.arrowUpRight, 17.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
         AboutGroupLabel(S.s096)

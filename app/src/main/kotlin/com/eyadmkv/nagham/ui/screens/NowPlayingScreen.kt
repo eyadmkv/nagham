@@ -86,6 +86,9 @@ fun NowPlayingScreen(
     onLyrics: () -> Unit = {},
     onQueue: () -> Unit = {},
     onTimer: () -> Unit = {},
+    favourite: Boolean = false,
+    onFavourite: () -> Unit = {},
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
@@ -261,7 +264,7 @@ fun NowPlayingScreen(
                     Ic(Ic.smartphone, 13.dp, Color(0xFFF2EDE6))
                     Text(S.s243, style = NaghamType.overline, color = Color(0xFFF2EDE6))
                 }
-                IconBtn(Ic.ellipsis, S.s123, onClick = {}, tint = Color(0xFFF6F1EA))
+                IconBtn(Ic.ellipsis, S.s123, onClick = onMore, tint = Color(0xFFF6F1EA))
             }
 
             Spacer(Modifier.weight(1f))
@@ -311,7 +314,14 @@ fun NowPlayingScreen(
                     )
                 }
                 }
-                IconBtn(Ic.heart, S.s055, onClick = {}, size = 40.dp, glyph = 20.dp)
+                IconBtn(
+                    Ic.heart,
+                    if (favourite) S.s046 else S.s055,
+                    onClick = onFavourite,
+                    size = 40.dp,
+                    glyph = 20.dp,
+                    tint = if (favourite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             Spacer(Modifier.height(2.dp))

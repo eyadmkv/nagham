@@ -251,4 +251,6 @@
     <string name="t_sort_recent">Newest</string>
     <string name="t_lang_title">Language</string>
     <string name="t_timer_set">Playback will stop after %1$s</string>
+    <string name="t_share">Share</string>
+    <string name="t_go_album">Go to album</string>
 </resources>

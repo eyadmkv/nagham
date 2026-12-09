@@ -41,6 +41,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setLocale(value) }
     }
 
+    fun toggleFavourite(id: Long) {
+        viewModelScope.launch { app.settings.toggleFavourite(id) }
+    }
+
     fun setSortOrder(value: String) {
         viewModelScope.launch { app.settings.setSortOrder(value) }
     }

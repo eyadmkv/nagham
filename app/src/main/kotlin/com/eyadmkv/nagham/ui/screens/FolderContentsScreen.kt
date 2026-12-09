@@ -52,6 +52,7 @@ fun FolderContentsScreen(
     onPlay: (List<Track>, Int) -> Unit,
     onBack: () -> Unit,
     onPlayAll: () -> Unit,
+    onMore: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -65,7 +66,7 @@ fun FolderContentsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                    IconBtn(Ic.ellipsis, S.s123, onClick = {})
+                    IconBtn(Ic.ellipsis, S.s123, onClick = onMore)
                 }
             }
             item {

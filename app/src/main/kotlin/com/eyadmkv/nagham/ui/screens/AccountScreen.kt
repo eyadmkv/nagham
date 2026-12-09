@@ -67,7 +67,7 @@ fun AccountScreen(
                     .fillMaxWidth()
                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable(onClick = onConnect)
+                    .then(if (connected) Modifier.clickable(onClick = onConnect) else Modifier)
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -91,9 +91,10 @@ fun AccountScreen(
                         modifier = Modifier.padding(top = 1.dp),
                     )
                 }
-                Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                if (connected) Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
 
+            if (connected) {
             SectionHead(title = S.s102)
             GroupedList {
                 SettingRow(
@@ -112,6 +113,7 @@ fun AccountScreen(
                     onClick = onSignOut,
                 )
             }
+            }
 
             SectionHead(title = S.s089)
             GroupedList {
@@ -125,21 +127,21 @@ fun AccountScreen(
                     Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp)
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
+                // Cover thumbnails: shown as a fact. There is no storage screen to open yet, so
+                // the row carries no chevron and no tap.
                 SettingRow(
                     title = S.s231,
                     value = S.t_thumbs(thumbnailBytes),
-                    trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                    onClick = onStorage,
                 )
                 Box(
                     Modifier.padding(start = 16.dp, end = 16.dp).fillMaxWidth().height(1.dp)
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
+                // Deleting everything is a one-way action with no confirmation flow yet; the row
+                // states the policy instead of pretending to offer it.
                 SettingRow(
                     title = S.s169,
                     value = S.s115,
-                    trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
-                    onClick = onDeleteAll,
                 )
             }
 
