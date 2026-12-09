@@ -17,6 +17,35 @@ running them.
   written for React Native and Flutter, so on this Kotlin/Compose app it informs nothing on its
   own.
 - `skills/mobile-design/SOURCE.md` records where the skill came from and its licence.
+- `skills/android/` holds Google's Android agent skills, copied as published from
+  `android/skills` (Apache-2.0, commit recorded in `skills/android/SOURCE.md`). Read every
+  `SKILL.md` in full before you work, and read the references a skill points to before you
+  work in that area. The areas:
+  - `build-system/`: `build-system/agp/agp-9-upgrade`
+  - `camera/`: `camera/camerax`
+  - `cars/`: `cars/android-for-cars-parked-apps`
+  - `device-ai/`: `device-ai/appfunctions`, `device-ai/litert/litert-lm`, `device-ai/litert/litert-runtime`, `device-ai/ml-kit-genai-decision`, `device-ai/ml-kit-genai-embedding`, `device-ai/ml-kit-genai-prompt-api`, `device-ai/mlkit-agent-api`
+  - `devtools/`: `devtools/android-cli`
+  - `identity/`: `identity/digital-credentials/credential-holder`, `identity/digital-credentials/credential-issuer`, `identity/digital-credentials/credential-verifier`, `identity/digital-credentials/phone-number-verification`, `identity/restore-credentials`, `identity/verified-email`
+  - `jetpack-compose/`: `jetpack-compose/adaptive`, `jetpack-compose/ink/ink-app-builder`, `jetpack-compose/ink/ink-custom-brush-builder`, `jetpack-compose/jetpack-compose-performance`, `jetpack-compose/migration/migrate-xml-views-to-jetpack-compose`
+  - `media/`: `media/media3-cast-integration`
+  - `migration/`: `migration/ios-to-android`
+  - `navigation/`: `navigation/navigation-3`, `navigation/navigation-event`
+  - `performance/`: `performance/anr-audit-and-fix`, `performance/r8-analyzer`
+  - `play/`: `play/engage-sdk-integration`, `play/play-billing-library-version-upgrade`, `play/play-policy-insights`
+  - `profilers/`: `profilers/android-profiler`
+  - `security/`: `security/android-intent-security`, `security/android-jni-security`, `security/android-permissions-security`
+  - `system/`: `system/edge-to-edge`, `system/glance-appwidget-updates-and-memory`, `system/glance-canonical-layouts`
+  - `testing/`: `testing/testing-setup`
+  - `tv/`: `tv/leanback-to-compose-tv-migration`
+  - `wear/`: `wear/wear-compose-m3`, `wear/wear-widgets`
+  - `xr/`: `xr/display-glasses-with-jetpack-compose-glimmer`, `xr/projected-hardware`
+  Several of these skills are specific to this app: `jetpack-compose/`, `navigation/`,
+  `performance/`, `media/` (media3), `testing/`, `system/edge-to-edge`, `security/` and
+  `build-system/agp`. Read those in full before touching the matching code. Some carry
+  `scripts/`; read a script before running it.
+- `skills/android/SOURCE.md` records the origin, commit and Apache-2.0 licence of the Android
+  skills.
 - When a new skill is added under `/skills/`, read it in full the same way, and add its entry
   here.
 
