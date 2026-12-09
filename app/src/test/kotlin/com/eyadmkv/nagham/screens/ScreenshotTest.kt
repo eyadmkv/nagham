@@ -23,6 +23,8 @@ import com.eyadmkv.nagham.ui.screens.AboutScreen
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.ui.screens.PlaylistScreen
+import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -291,7 +293,7 @@ class ScreenshotTest {
         ) {
             ArtistScreen(
                 name = "مريم صالح",
-                albums = library.albums,
+                albums = library.albums.filter { it.artist == "مريم صالح" },
                 tracks = tracks,
                 player = player,
                 arabicDigits = true,
@@ -299,6 +301,57 @@ class ScreenshotTest {
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun playlist() = shot("10-playlist") {
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            PlaylistScreen(
+                title = "قائمتي الصباحية",
+                artUri = art("lekhfa"),
+                tracks = tracks,
+                isLocal = true,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun queue() = shot("11-queue") {
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            showBar = false,
+        ) {
+            QueueScreen(
+                current = tracks[0],
+                upcoming = tracks.drop(1),
+                history = listOf(tracks[2]),
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onClear = {},
+                topInset = 26.dp,
+                bottomPadding = 40.dp,
             )
         }
     }

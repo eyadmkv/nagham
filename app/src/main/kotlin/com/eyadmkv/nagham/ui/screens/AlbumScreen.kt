@@ -67,7 +67,7 @@ fun AlbumScreen(
         append(songs(tracks.size, arabicDigits))
         if (totalMs > 0) {
             append(" · ")
-            append(formatDuration(totalMs, arabicDigits))
+            append(com.eyadmkv.nagham.ui.formatSpan(totalMs, arabicDigits))
         }
     }
 
@@ -79,7 +79,7 @@ fun AlbumScreen(
                     model = album.artUri,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    alpha = 0.5f,
+                    alpha = 0.32f,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(
@@ -178,6 +178,7 @@ fun AlbumScreen(
                             )
                         },
                         playing = playing && player.isPlaying,
+                        highlightTitle = true,
                         showDivider = index != tracks.lastIndex,
                         onClick = { onPlay(tracks, index) },
                         trailing = {

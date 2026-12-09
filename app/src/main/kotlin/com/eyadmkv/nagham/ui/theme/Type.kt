@@ -53,8 +53,8 @@ object NaghamType {
     val editorialTitle = cairo(23f, FontWeight.Bold, 26.5f)
     val editorialSub = cairo(12.5f, FontWeight.Normal, 17f)
 
-    val rowTitle = cairo(16f, FontWeight.SemiBold, 21f)
-    val rowSub = cairo(12.5f, FontWeight.Normal, 17f)
+    val rowTitle = cairo(15f, FontWeight.SemiBold, 20f)
+    val rowSub = cairo(12f, FontWeight.Normal, 16f)
     val listTitle = cairo(15f, FontWeight.SemiBold, 20f)
     val listSub = cairo(12f, FontWeight.Normal, 16f)
     val duration = cairo(11.5f, FontWeight.Normal, 15f, tabular = true)
@@ -78,6 +78,8 @@ object NaghamType {
     val scanTitle = cairo(13f, FontWeight.SemiBold, 18f)
     val folderName = cairo(14f, FontWeight.SemiBold, 19f)
     val playerTitle = cairo(25f, FontWeight.Bold, 29f)
+    /** Collection header over a sleeve (playlist, folder): 22dp bold, as the mockups set it. */
+    val collectionTitle = cairo(22f, FontWeight.Bold, 26f)
     val playerSub = cairo(12.5f, FontWeight.Normal, 17f)
     val seekTime = cairo(11f, FontWeight.Medium, 15f, tabular = true)
     val footLabel = cairo(10.5f, FontWeight.SemiBold, 15f, 0.2f)

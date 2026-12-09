@@ -85,7 +85,7 @@ fun ArtistScreen(
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
                 )
                 Text(
-                    "${albums.size} ألبومات · ${songs(tracks.size, arabicDigits)}",
+                    "${com.eyadmkv.nagham.ui.albums(albums.size, arabicDigits)} · ${songs(tracks.size, arabicDigits)}",
                     style = NaghamType.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 5.dp),
@@ -150,6 +150,7 @@ fun ArtistScreen(
         item {
             SectionHead(
                 title = "الأكثر استماعًا",
+                action = "من مكتبتك",
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
             )
         }

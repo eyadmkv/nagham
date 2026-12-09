@@ -241,6 +241,7 @@ fun GroupRow(
     trailing: (@Composable () -> Unit)? = null,
     showDivider: Boolean = true,
     playing: Boolean = false,
+    highlightTitle: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -269,7 +270,8 @@ fun GroupRow(
                 Text(
                     title,
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowTitle,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (playing && highlightTitle) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

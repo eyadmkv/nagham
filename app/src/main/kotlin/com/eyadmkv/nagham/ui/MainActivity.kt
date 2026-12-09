@@ -36,6 +36,8 @@ import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.ui.screens.PlaylistScreen
+import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -201,6 +203,22 @@ private fun NaghamRoot() {
                     onOpenLicence = {},
                     onOpenCredits = {},
                     onOpenCrashLog = {},
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("queue") {
+                val current = player.let { st ->
+                    state.library.tracks.firstOrNull { it.title == st.title }
+                }
+                QueueScreen(
+                    current = current,
+                    upcoming = state.library.tracks.filter { it.id != current?.id }.take(5),
+                    history = emptyList(),
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onPlay = { list, index -> vm.play(list, index) },
+                    onClear = {},
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

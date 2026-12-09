@@ -102,3 +102,21 @@ fun formatClock(hourOfDay: Int, minute: Int, arabic: Boolean = true): String {
     val text = "%d:%02d %s".format(h12, minute, suffix)
     return if (arabic) arabicDigits(text) else text
 }
+
+/** `٤٦ دقيقة` under an hour, `١٠ ساعات` above it, for album and artist meta lines. */
+fun formatSpan(ms: Long, arabic: Boolean = true): String {
+    val minutes = (ms / 60_000).coerceAtLeast(0)
+    return when {
+        minutes >= 60 -> {
+            val hours = minutes / 60
+            val rest = minutes % 60
+            val n = formatCount(hours, arabic)
+            val base = if (hours in 3L..10L) "$n ساعات" else "$n ساعة"
+            if (rest == 0L) base else "$base و${formatCount(rest, arabic)} دقيقة"
+        }
+        minutes == 1L -> "دقيقة"
+        minutes == 2L -> "دقيقتان"
+        minutes in 3L..10L -> "${formatCount(minutes, arabic)} دقائق"
+        else -> "${formatCount(minutes, arabic)} دقيقة"
+    }
+}
