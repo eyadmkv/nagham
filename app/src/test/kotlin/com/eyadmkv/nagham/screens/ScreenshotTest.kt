@@ -218,6 +218,18 @@ class ScreenshotTest {
 
     @Test
     fun nowPlaying() = shot("06-now-playing") {
-        NowPlayingScreen(player, true, {}, {}, {}, {}, {}, {}, {})
+        NowPlayingScreen(
+            player = player,
+            arabicDigits = true,
+            onBack = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            topInset = 26.dp,
+            bottomInset = 22.dp,
+        )
     }
 }
