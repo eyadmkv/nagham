@@ -114,8 +114,15 @@ fun AlbumScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var sortAz by remember { mutableStateOf(false) }
+    // The sleeve's own running order: the track number where the file carries one, and a stable
+    // title fallback for the ones that do not, so Album order and the row numbers never disagree.
+    val albumOrder = remember(tracks) {
+        tracks.sortedWith(
+            compareBy({ if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }, { it.title.lowercase() }),
+        )
+    }
     val shown = remember(tracks, query, sortAz) {
-        val ordered = if (sortAz) tracks.sortedBy { it.title.lowercase() } else tracks
+        val ordered = if (sortAz) tracks.sortedBy { it.title.lowercase() } else albumOrder
         val q = query.trim()
         if (q.isEmpty()) ordered
         else ordered.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
@@ -351,7 +358,8 @@ fun AlbumScreen(
                 GroupedList {
                     shown.forEachIndexed { index, track ->
                         // The sleeve's own number, wherever a sort or a filter has put the row.
-                        val number = tracks.indexOfFirst { it.id == track.id } + 1
+                        val number = if (track.trackNumber > 0) track.trackNumber
+                        else albumOrder.indexOfFirst { it.id == track.id } + 1
                         val playing = player.title == track.title && player.title.isNotEmpty()
                         GroupRow(
                             title = track.title,

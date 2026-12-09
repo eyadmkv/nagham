@@ -60,6 +60,9 @@ interface NaghamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlaylistTrack(row: PlaylistTrackEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPlaylistTracks(rows: List<PlaylistTrackEntity>)
+
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :id")
     suspend fun clearPlaylistTracks(id: Long)
 

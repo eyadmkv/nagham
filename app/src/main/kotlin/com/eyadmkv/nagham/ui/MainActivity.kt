@@ -25,8 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.eyadmkv.nagham.BuildConfig
@@ -304,7 +306,8 @@ private fun NaghamRoot() {
                             nav.navigate("sheet/albumplaylist/" + album.id + "/" + trackId)
                         },
                         onOpenArtist = { name ->
-                            if (name.isNotBlank()) nav.navigate("artist/" + name)
+                            // One path argument, so "AC/DC" cannot break the artist route.
+                            if (name.isNotBlank()) nav.navigate("artist/" + android.net.Uri.encode(name))
                         },
                         topInset = topInset,
                         bottomPadding = 152.dp + bottomInset,
@@ -552,14 +555,26 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
-            composable("sheet/newplaylist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+            composable(
+                "sheet/newplaylist?ids={ids}",
+                arguments = listOf(navArgument("ids") { type = NavType.StringType; defaultValue = "" }),
+                enterTransition = { sheetIn(prefs.reduceMotion) },
+                popExitTransition = { sheetOut(prefs.reduceMotion) },
+                exitTransition = { androidx.compose.animation.ExitTransition.None },
+            ) { entry ->
                 var newName by remember { mutableStateOf("") }
                 NewPlaylistSheet(
                     name = newName,
                     onNameChange = { newName = it },
                     onCreate = {
-                        val track = state.library.tracks.firstOrNull { it.title == player.title }
-                        vm.createPlaylist(newName, track?.id) { id ->
+                        val asked = entry.arguments?.getString("ids").orEmpty()
+                            .split(',').mapNotNull { it.trim().toLongOrNull() }
+                        // A request that carries its own selection keeps it; the player route
+                        // still seeds from what is playing.
+                        val seeds = if (asked.isNotEmpty()) asked else listOfNotNull(
+                            state.library.tracks.firstOrNull { it.title == player.title }?.id,
+                        )
+                        vm.createPlaylist(newName, seeds) { id ->
                             newName = ""
                             nav.popBackStack()
                             nav.navigate("playlist/$id")
@@ -596,9 +611,12 @@ private fun NaghamRoot() {
                 val albumId = entry.arguments?.getString("albumId")?.toLongOrNull() ?: 0L
                 val trackId = entry.arguments?.getString("trackId")?.toLongOrNull() ?: 0L
                 val release = state.library.albums.firstOrNull { it.id == albumId }
+                // Appended in the sleeve's own running order, not the library's title order.
                 val chosen = state.library.tracks.filter {
                     it.albumId == albumId && (trackId == 0L || it.id == trackId)
-                }
+                }.sortedWith(
+                    compareBy({ if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }, { it.title.lowercase() }),
+                )
                 val line = if (trackId == 0L) {
                     if (release == null) "" else if (release.artist.isBlank()) release.title else release.title + " · " + release.artist
                 } else {
@@ -619,10 +637,12 @@ private fun NaghamRoot() {
                         )
                     },
                     onToggle = { choice ->
-                        chosen.forEach { track -> vm.addToPlaylist(choice.id, track.id) }
+                        vm.addTracksToPlaylist(choice.id, chosen.map { it.id })
                         nav.popBackStack()
                     },
-                    onNew = { nav.navigate("sheet/newplaylist") },
+                    // The selection travels with the request, so a new playlist is seeded with
+                    // this album or track and never with whatever the player happens to hold.
+                    onNew = { nav.navigate("sheet/newplaylist?ids=" + chosen.joinToString(",") { it.id.toString() }) },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )
