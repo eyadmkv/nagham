@@ -88,6 +88,10 @@ android {
             // them on the unit-test classpath.
             isIncludeAndroidResources = true
             all {
+                // The screenshot harness draws 1080x2340 bitmaps through Robolectric's native
+                // graphics, so the forked test JVM needs more than the default heap. Kept
+                // explicit so a workstation and CI agree on the ceiling.
+                it.maxHeapSize = "700m"
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }

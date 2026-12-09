@@ -1,0 +1,27 @@
+{
+  "note": "Diff percentage each measured screen had when the conformance harness landed, 10 December 2026. Screens marked pending in conformance-references.json are deliberately absent: their approved reference is being replaced, so a number from today would bless the wrong design.",
+  "tolerance": 10,
+  "screens": {
+    "01-home": 35.2,
+    "23-home-collapsed": 37.08,
+    "02-library": 39.99,
+    "04-folders": 24.64,
+    "05-settings": 55.86,
+    "22-palette": 11.64,
+    "23-palette-custom": 36.05,
+    "07-album": 23.13,
+    "08-artist": 29.57,
+    "10-playlist": 21.83,
+    "11-queue": 51.8,
+    "12-downloads": 42.49,
+    "13-account": 37.9,
+    "14-radio": 51.24,
+    "15-credits": 17.68,
+    "17-first-run": 7.12,
+    "18-folder": 14.08,
+    "19-sheet-playlist": 53.34,
+    "21-sheet-timer": 71.16,
+    "22-new-playlist": 49.92,
+    "09-about": 44.5
+  }
+}

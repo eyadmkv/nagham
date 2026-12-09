@@ -22,14 +22,24 @@ prove.
 
 This is the part that keeps the build honest against `../mockups/screens/`.
 
-- Render each of the seven screens in Robolectric/Paparazzi at 360×780dp, 3× density,
-  with the committed warm scheme and a fixed fake library (the same album art and track
-  names the mockups use, from `../mockups/art/`).
-- Compare against `../mockups/screens/NN-*.png` with a small per-pixel tolerance, and fail the
-  build on drift.
-- Golden images are regenerated only when a design change is approved, and the mockups are
-  updated in the same commit. A build that changes the look without changing the mockups is
-  a failing build.
+- `ScreenshotTest` renders the real composables off-device with Robolectric at the mockup
+  resolution, 360×780dp at 480dpi = 1080×2340px, with the committed warm scheme and a fixed
+  fake library (the same album art and track names the mockups use, from `../mockups/art/`).
+  It writes one PNG per screen to `app/build/screens/`.
+- `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
+  reference for that screen, measures the share of pixels that differ by more than 10 levels on
+  any channel, and writes a side-by-side, a diff and the numbers into
+  `app/build/mockup-conformance/`, with `summary.md` ranked by how far off each screen is.
+- Which mockup is the reference is a record per screen in
+  `mockups/conformance-references.json`: the file, the language, the state the render shows,
+  and why a screen is pending. A screen whose approved design is being replaced is marked
+  pending, is not measured, and cannot set a baseline. A golden taken from today's
+  implementation proves stability, not fidelity.
+- `mockups/conformance-baseline.json` holds the diff each measured screen had when the harness
+  landed. `--check` fails when a screen drifts more than one percentage point past its
+  baseline, so a change that moves a screen away from its mockup is a failing build. Nothing
+  else regenerates the baseline: a design change updates the mockup and the baseline in the
+  same commit.
 - A second run with the cool scheme (`-b` renders) checks that no screen has a hardcoded
   colour: anything that does not re-theme shows up as a diff.
 
