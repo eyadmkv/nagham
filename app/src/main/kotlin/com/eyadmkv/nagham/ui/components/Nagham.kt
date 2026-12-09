@@ -377,11 +377,13 @@ fun EditorialCard(
                 .padding(13.dp)
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.18f))
+                // The mockup's editorial card leads with a solid white disc and a dark glyph, so
+                // the play control is the brightest thing on the cover (mockups/screens/39).
+                .background(Color(0xFFF7F3EE))
                 .clickable(onClick = onPlay),
             contentAlignment = Alignment.Center,
         ) {
-            Ic(Ic.play, 18.dp, Color.White)
+            Ic(Ic.play, 18.dp, Color(0xFF1A1512))
         }
     }
 }
