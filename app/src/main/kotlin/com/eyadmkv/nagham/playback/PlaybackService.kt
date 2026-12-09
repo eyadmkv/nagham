@@ -11,6 +11,8 @@ import com.eyadmkv.nagham.NaghamApp
  * One ExoPlayer and one MediaSession, owned by the service so playback survives the UI
  * (ARCHITECTURE.md). Media3 handles audio focus and becoming-noisy for us.
  */
+// Media3 marks parts of its player API as unstable and wants the opt-in stated where it is used.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlaybackService : MediaSessionService() {
 
     private var session: MediaSession? = null
