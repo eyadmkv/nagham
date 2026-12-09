@@ -126,25 +126,33 @@ def main():
             "reference": rec.get("reference"),
             "reason": rec.get("reason"),
         }
-        if not os.path.exists(render_path):
-            row.update({"measured": False, "note": "no render: the harness did not draw this screen"})
+        def unusable(note):
+            """A screen the harness or the manifest could not compare.
+
+            In check mode that is a failure for any screen the manifest calls measured: a check
+            that passes because nothing could be compared is worse than no check, because it
+            reads as "matches the mockup". Pending screens are exempt on purpose.
+            """
+            row.update({"measured": False, "note": note})
             rows.append(row)
+            if args.check and rec["status"] == "measured":
+                failures.append("%s could not be compared: %s" % (rec["screen"], note))
+
+        if not os.path.exists(render_path):
+            unusable("no render: the harness did not draw this screen")
             continue
         render = Image.open(render_path).convert("RGB")
         row["render_size"] = "%dx%d" % render.size
         if not rec.get("reference"):
-            row.update({"measured": False, "note": "pending: no approved reference to measure against"})
-            rows.append(row)
+            unusable("pending: no approved reference to measure against")
             continue
         mockup_path = os.path.join(MOCKUPS, rec["reference"])
         if not os.path.exists(mockup_path):
-            row.update({"measured": False, "note": "missing mockup file %s" % rec["reference"]})
-            rows.append(row)
+            unusable("missing mockup file %s" % rec["reference"])
             continue
         mockup = Image.open(mockup_path).convert("RGB")
         if mockup.size != render.size:
-            row.update({"measured": False, "note": "size differs: mockup %s, render %s" % (mockup.size, render.size)})
-            rows.append(row)
+            unusable("size differs: mockup %s, render %s" % (mockup.size, render.size))
             continue
 
         percent, mean_abs, cells, diff = measure(render, mockup)
@@ -160,12 +168,21 @@ def main():
         if rec["status"] == "measured":
             new_baseline[shot] = percent
             allowed = baseline.get(shot)
-            if args.check and allowed is not None and percent > allowed + SLACK:
-                failures.append(
-                    "%s drifted from %.2f%% to %.2f%% (allowed %.2f%%): the render no longer matches "
-                    "mockups/screens/%s. See app/build/mockup-conformance/%s-side-by-side.png"
-                    % (rec["screen"], allowed, percent, allowed + SLACK, rec["reference"], shot)
-                )
+            if args.check:
+                if allowed is None:
+                    # No entry means no threshold, and no threshold means the screen could drift
+                    # to any number and still pass. That is a failure, not a pass.
+                    failures.append(
+                        "%s has no entry in mockups/conformance-baseline.json, so it has no "
+                        "threshold to check (today it measures %.2f%%). Run --write-baseline "
+                        "to record it." % (rec["screen"], percent)
+                    )
+                elif percent > allowed + SLACK:
+                    failures.append(
+                        "%s drifted from %.2f%% to %.2f%% (allowed %.2f%%): the render no longer matches "
+                        "mockups/screens/%s. See app/build/mockup-conformance/%s-side-by-side.png"
+                        % (rec["screen"], allowed, percent, allowed + SLACK, rec["reference"], shot)
+                    )
         rows.append(row)
 
     measured = [r for r in rows if r.get("measured")]
@@ -203,6 +220,17 @@ def main():
         write_sheets(measured)
 
     if args.write_baseline:
+        # A baseline written from an incomplete run silently drops the screens that failed to
+        # render, and a dropped screen is a screen with no gate. Refuse instead.
+        required = [rec["shot"] for rec in refs["screens"] if rec["status"] == "measured"]
+        uncovered = [shot for shot in required if shot not in new_baseline]
+        if uncovered:
+            print(
+                "baseline not written: %d of %d measured screens were not compared (%s). "
+                "Fix the render or the reference and run again."
+                % (len(uncovered), len(required), ", ".join(uncovered))
+            )
+            return 1
         with open(BASELINE, "w", encoding="utf-8") as f:
             json.dump(
                 {
