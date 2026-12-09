@@ -1,6 +1,8 @@
 package com.eyadmkv.nagham.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,7 @@ fun FoldersScreen(
             formatBytes(library.totalBytes, arabicDigits)
     }
 
-    Column(modifier.fillMaxSize().padding(top = topInset)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
         // Medium app bar: 100dp, title bottom-aligned, actions on the trailing edge.
         Row(
             Modifier.fillMaxWidth().height(100.dp).padding(start = 16.dp, end = 4.dp, bottom = 8.dp),

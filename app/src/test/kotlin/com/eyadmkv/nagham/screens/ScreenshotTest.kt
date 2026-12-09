@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.model.Album
@@ -273,6 +276,27 @@ class ScreenshotTest {
                 bottomPadding = 174.dp,
             )
         }
+    }
+
+    /** Regression: 1.0.4 shipped Settings as a fixed Column; the last rows were unreachable. */
+    @Test
+    fun settingsScrollsToLastRow() {
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                SettingsScreen(prefs = Prefs(), state = state, onBack = {}, onRescan = {}, topInset = 26.dp, bottomPadding = 174.dp)
+            }
+        }
+        rule.onNodeWithText("آخر إصدار").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsReachesMotionRow() {
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                SettingsScreen(prefs = Prefs(), state = state, onBack = {}, onRescan = {}, topInset = 26.dp, bottomPadding = 174.dp)
+            }
+        }
+        rule.onNodeWithText("تقليل الحركة").performScrollTo().assertIsDisplayed()
     }
 
     @Test
