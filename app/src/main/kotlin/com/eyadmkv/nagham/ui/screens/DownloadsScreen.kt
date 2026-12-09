@@ -78,9 +78,12 @@ fun DownloadsScreen(
                         "المستخدم من مساحة التنزيل",
                         style = NaghamType.listSub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
                     )
                     Text(
                         "${gigabytes(usedBytes, arabicDigits)} من ${gigabytes(totalBytes, arabicDigits)} جيجابايت",
+                        maxLines = 1,
                         style = NaghamType.settingsValue,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
