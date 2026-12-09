@@ -50,6 +50,9 @@ fun SettingsScreen(
     bottomPadding: Dp = 152.dp,
     onResumeChange: (Boolean) -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    versionLabel: String = "نغم",
+    updateLabel: String = "تحقق الآن",
+    onCheckUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var resume by remember(prefs.resume) { mutableStateOf(prefs.resume) }
@@ -103,8 +106,13 @@ fun SettingsScreen(
             }
         }
 
+        GroupLabel("التحديثات")
+        GroupedRows {
+            NavRow("آخر إصدار", updateLabel) { onCheckUpdate() }
+        }
+
         Text(
-            "نغم ١٫٠٫٠",
+            versionLabel,
             style = NaghamType.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier

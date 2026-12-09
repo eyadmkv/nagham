@@ -81,6 +81,8 @@ private fun NaghamRoot() {
     val state by vm.state.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val player by vm.playback.collectAsState()
+    val update by vm.update.collectAsState()
+    val updateChecked by vm.updateChecked.collectAsState()
     val playlists by vm.playlists.collectAsState()
     val playlistCounts by vm.playlistCounts.collectAsState()
 
@@ -93,6 +95,7 @@ private fun NaghamRoot() {
         vm.setPermission(granted)
         if (!granted) launcher.launch(audioPermission())
         app.playback.connect()
+        vm.checkForUpdate()
     }
 
     val nav = rememberNavController()
@@ -171,6 +174,13 @@ private fun NaghamRoot() {
             }
             composable("settings") {
                 SettingsScreen(
+                    versionLabel = "نغم " + com.eyadmkv.nagham.ui.arabicDigits(com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
+                    updateLabel = when {
+                        update != null -> "يتوفر " + update!!.versionName
+                        updateChecked -> "أنت على آخر إصدار"
+                        else -> "تحقق الآن"
+                    },
+                    onCheckUpdate = { vm.checkForUpdate() },
                     prefs = prefs,
                     state = state,
                     onBack = { nav.popBackStack() },

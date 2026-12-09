@@ -64,6 +64,24 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
 
     fun playbackConnection() = app.playback
 
+    /** The newer build the manifest offers, or null when this one is current. */
+    private val _update = MutableStateFlow<com.eyadmkv.nagham.data.update.UpdateInfo?>(null)
+    val update: StateFlow<com.eyadmkv.nagham.data.update.UpdateInfo?> = _update
+
+    private val _updateChecked = MutableStateFlow(false)
+    val updateChecked: StateFlow<Boolean> = _updateChecked
+
+    fun checkForUpdate() {
+        viewModelScope.launch {
+            val found = com.eyadmkv.nagham.data.update.UpdateGate.check(
+                currentVersionCode = com.eyadmkv.nagham.BuildConfig.VERSION_CODE,
+                userAgent = "Nagham/" + com.eyadmkv.nagham.BuildConfig.VERSION_NAME,
+            )
+            _update.value = found
+            _updateChecked.value = true
+        }
+    }
+
     /** Playlists as stored, oldest first, with how many tracks each holds. */
     val playlists: StateFlow<List<com.eyadmkv.nagham.data.db.PlaylistEntity>> =
         app.database.dao().playlists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
