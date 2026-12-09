@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,11 +30,13 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.eyadmkv.nagham.R
 
@@ -50,6 +53,26 @@ object Ic {
     val shuffle = R.drawable.ic_shuffle
     val repeat = R.drawable.ic_repeat
     val heart = R.drawable.ic_heart
+    val heartSolid = R.drawable.ic_heart_solid
+
+    /**
+     * The ids that encode travel rather than a position, so they have to point the other way in
+     * Arabic: a skip-forward glyph is drawn pointing right, and in RTL "next" is to the left.
+     * Shuffle, repeat, the chevrons, play/pause and the grips are not in here - none of them means
+     * a direction on screen.
+     */
+    val mirrorsInRtl: Set<Int> by lazy { setOf(skipBack, skipForward, share, arrowUpRight, rotateCcw) }
+
+    /**
+     * Chevrons are named for the job they do, not the way they are drawn: [chevronRight] is the
+     * "back" chevron and [chevronLeft] the "forward" one, which is why they flip in English and
+     * sit still in Arabic. Every other directional glyph flips the other way round.
+     */
+    fun mirrors(id: Int, rtl: Boolean): Boolean = when {
+        id == chevronLeft || id == chevronRight -> !rtl
+        id in mirrorsInRtl -> rtl
+        else -> false
+    }
     val clock = R.drawable.ic_clock
     val lyrics = R.drawable.ic_text_quote
     val queue = R.drawable.ic_list_music
@@ -99,8 +122,7 @@ fun Ic(
         contentDescription = contentDescription,
         colorFilter = ColorFilter.tint(tint),
         modifier = modifier.size(size).then(
-            // Chevrons and arrows of travel mirror with the layout direction.
-            if ((id == Ic.chevronLeft || id == Ic.chevronRight) && androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr)
+            if (Ic.mirrors(id, androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl))
                 Modifier.graphicsLayer { scaleX = -1f } else Modifier,
         ),
     )
@@ -404,6 +426,50 @@ fun IconBtn(
         contentAlignment = Alignment.Center,
     ) {
         Ic(id, glyph, tint, contentDescription)
+    }
+}
+
+/**
+ * A secondary transport control that has an on state (shuffle, repeat). The mockup signals "on"
+ * two ways at once, because colour alone is not a state: the glyph turns `primary` and a 4dp dot
+ * appears under it (mockups/source/screens/04-now-playing.html, `.sec.on::after`). [badge] puts a
+ * numeral inside the glyph, which is how repeat-one reads differently from repeat-all.
+ */
+@Composable
+fun StatefulIconBtn(
+    id: Int,
+    contentDescription: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 42.dp,
+    glyph: Dp = 20.dp,
+    badge: String? = null,
+) {
+    val tint = if (on) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
+    Box(
+        modifier.size(size).clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Ic(id, glyph, tint, contentDescription)
+        if (badge != null) {
+            androidx.compose.material3.Text(
+                badge,
+                color = tint,
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.offset(y = (-0.5).dp),
+            )
+        }
+        if (on) {
+            Box(
+                Modifier
+                    .offset(y = (size / 2 - 7.dp))
+                    .size(4.dp)
+                    .background(tint, CircleShape),
+            )
+        }
     }
 }
 

@@ -62,6 +62,7 @@ import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.glyphPop
 import com.eyadmkv.nagham.ui.components.IconBtn
+import com.eyadmkv.nagham.ui.components.StatefulIconBtn
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.theme.NaghamType
 import kotlinx.coroutines.launch
@@ -317,8 +318,10 @@ fun NowPlayingScreen(
                     )
                 }
                 }
+                // Filled when it is on, outline when it is not: a recoloured outline is not a
+                // state, it reads as the same control twice.
                 IconBtn(
-                    Ic.heart,
+                    if (favourite) Ic.heartSolid else Ic.heart,
                     if (favourite) S.s046 else S.s055,
                     onClick = onFavourite,
                     size = 40.dp,
@@ -363,17 +366,17 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(
+                StatefulIconBtn(
                     Ic.shuffle,
                     S.s188,
+                    on = player.shuffle,
                     onClick = { tap(); onShuffle() },
-                    size = 42.dp,
-                    glyph = 20.dp,
-                    tint = if (player.shuffle) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                 )
+                // The glyph goes with the action, not with the side: previous is skipBack, next is
+                // skipForward, and both flip in Arabic so the pair points outward (DESIGN.md §9,
+                // docs/screens/04-now-playing.md "Skip glyphs are mirrored").
                 IconBtn(
-                    Ic.skipForward,
+                    Ic.skipBack,
                     S.s108,
                     onClick = { tap(); onPrevious() },
                     size = 50.dp,
@@ -397,21 +400,22 @@ fun NowPlayingScreen(
                     )
                 }
                 IconBtn(
-                    Ic.skipBack,
+                    Ic.skipForward,
                     S.s090,
                     onClick = { tap(); onNext() },
                     size = 50.dp,
                     glyph = 29.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
-                IconBtn(
+                // Off, all, one: one carries the numeral inside the loop, so the two on states
+                // are not the same picture in the same colour.
+                StatefulIconBtn(
                     Ic.repeat,
                     S.s160,
+                    on = player.repeat != 0,
                     onClick = { tap(); onRepeat() },
-                    size = 42.dp,
-                    glyph = 20.dp,
-                    tint = if (player.repeat != 0) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                    badge = if (player.repeat == androidx.media3.common.Player.REPEAT_MODE_ONE)
+                        com.eyadmkv.nagham.text.Numerals.format(1, arabicDigits) else null,
                 )
             }
 
