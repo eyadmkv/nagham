@@ -1,0 +1,70 @@
+<div class="screen car-c" style="--art:#564129">
+<style>
+.car-c .body{display:flex;flex-direction:column;height:100%}
+.car-c .ht{font-size:20px;font-weight:700;padding:6px 20px 0;flex:none}
+.car-c .ed{margin:10px 16px 0;position:relative;border-radius:14px;overflow:hidden;height:150px;flex:none}
+.car-c .ed img{width:100%;height:100%;object-fit:cover;display:block}
+.car-c .ed .sc{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,9,8,.10) 0%,rgba(10,9,8,.45) 52%,rgba(10,9,8,.88) 100%)}
+.car-c .ed .k{position:absolute;top:12px;inset-inline-start:12px;font-size:10.5px;font-weight:700;letter-spacing:.07em;color:#fff;background:rgba(12,10,9,.52);padding:5px 10px;border-radius:999px}
+.car-c .ed .b{position:absolute;inset-inline:15px 62px;bottom:13px}
+.car-c .ed .t{font-size:21px;font-weight:700;color:#fff;line-height:1.15}
+.car-c .ed .s{font-size:12.5px;color:rgba(255,255,255,.76);margin-top:4px}
+.car-c .ed .go{position:absolute;inset-inline-end:13px;bottom:13px;width:44px;height:44px;border-radius:22px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.car-c .ed .go svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.car-c .shead{display:flex;align-items:baseline;justify-content:space-between;padding:0 20px;margin:22px 0 10px;flex:none}
+.car-c .shead .l{font-size:17px;font-weight:700}
+.car-c .shead .r{font-size:12px;color:var(--on-surface-variant)}
+.car-c .lead{display:flex;gap:14px;margin:0 20px;flex:none;align-items:flex-end}
+.car-c .lead .fr{position:relative;width:150px;height:150px;border-radius:6px;overflow:hidden;flex:none}
+.car-c .lead img{width:100%;height:100%;object-fit:cover;display:block}
+.car-c .lead .play{position:absolute;inset-inline-start:8px;bottom:8px;width:34px;height:34px;border-radius:17px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+.car-c .lead .play svg{width:14px;height:14px;fill:currentColor;stroke:none}
+.car-c .lead .tx{flex:1;min-width:0;padding-bottom:4px}
+.car-c .lead .n{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car-c .lead .a{font-size:12px;color:var(--on-surface-variant);margin-top:4px}
+.car-c .lead .m{font-size:11.5px;color:var(--on-surface-variant);margin-top:10px}
+.car-c .strip{display:flex;gap:10px;padding:14px 20px 0;overflow:hidden;flex:none}
+.car-c .strip .s{width:64px;flex:none}
+.car-c .strip img{width:64px;height:64px;border-radius:4px;object-fit:cover;display:block;opacity:.92}
+.car-c .strip .n{font-size:10.5px;color:var(--on-surface-variant);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car-c .sp{flex:1}
+.car-c .grp{margin:0 16px 6px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.car-c .grp .r{display:flex;align-items:center;gap:12px;height:56px;padding:0 14px;position:relative}
+.car-c .grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:62px 14px;height:1px;background:var(--outline-variant);opacity:.6}
+.car-c .grp img{width:42px;height:42px;border-radius:4px;object-fit:cover;flex:none}
+.car-c .grp .tx{flex:1;min-width:0}
+.car-c .grp .tx .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car-c .grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+<div class="body">
+  {{STATUS}}
+  <div class="ht">استمع</div>
+  <div class="ed">
+    <img src="../../art/lekhfa.jpg">
+    <div class="sc"></div>
+    <div class="k">أُضيف حديثًا</div>
+    <div class="b"><div class="t">لِخفة</div><div class="s">مريم صالح · ٢٠٢٦ · ٩ أغانٍ</div></div>
+    <button class="go"><svg><use href="#i-play"/></svg></button>
+  </div>
+  <div class="shead"><div class="l">ألبومات</div><div class="r">الكل</div></div>
+  <div class="lead">
+    <div class="fr"><img src="../../art/lekhfa.jpg"><button class="play"><svg><use href="#i-play"/></svg></button></div>
+    <div class="tx"><div class="n">لِخفة</div><div class="a">مريم صالح</div><div class="m">٩ أغانٍ · ٣٨ دقيقة</div></div>
+  </div>
+  <div class="strip">
+    <div class="s"><img src="../../art/sahran.jpg"><div class="n">سهران</div></div>
+    <div class="s"><img src="../../art/roma.jpg"><div class="n">رومَا</div></div>
+    <div class="s"><img src="../../art/syrr.jpg"><div class="n">سِر</div></div>
+    <div class="s"><img src="../../art/sahran.jpg"><div class="n">تملي معاك</div></div>
+  </div>
+  <div class="shead"><div class="l">شُغِّل مؤخرًا</div><div class="r">الكل</div></div>
+  <div class="grp">
+    <div class="r"><img src="../../art/sahran.jpg"><div class="tx"><div class="a">سهران</div><div class="b">عمرو دياب · ٤:٤٧</div></div></div>
+    <div class="r"><img src="../../art/roma.jpg"><div class="tx"><div class="a">رومَا</div><div class="b">كايروكي · ٤:٣٠</div></div></div>
+    <div class="r"><img src="../../art/syrr.jpg"><div class="tx"><div class="a">سِر</div><div class="b">مريم صالح · ٥:١٩</div></div></div>
+    <div class="r"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">مريم صالح · ٥:٢٦</div></div></div>
+  </div>
+  <div class="sp"></div>
+  {{NAV home}}
+</div>
+</div>
