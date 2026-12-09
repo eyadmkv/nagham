@@ -124,8 +124,11 @@ private fun NaghamRoot() {
             composable("search") {
                 SearchScreen(
                     state = state,
+                    player = player,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("folders") {

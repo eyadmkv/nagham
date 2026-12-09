@@ -168,7 +168,24 @@ class ScreenshotTest {
 
     @Test
     fun search() = shot("03-search") {
-        SearchScreen(state, true, { _, _ -> })
+        NaghamScaffold(
+            active = Destination.Search,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            SearchScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
     }
 
     @Test

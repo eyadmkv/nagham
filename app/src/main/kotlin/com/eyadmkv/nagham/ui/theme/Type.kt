@@ -73,6 +73,10 @@ object NaghamType {
     val chipLabel = cairo(13f, FontWeight.Medium, 18f)
     val navLabel = cairo(11f, FontWeight.Medium, 15f)
     val overline = cairo(11f, FontWeight.Medium, 16f, 1.4f)
+    val searchQuery = cairo(14.5f, FontWeight.SemiBold, 20f)
+    val searchCancel = cairo(13f, FontWeight.SemiBold, 18f)
+    val cardTitle = cairo(12.5f, FontWeight.SemiBold, 17f)
+    val cardArtist = cairo(10.5f, FontWeight.Normal, 14f)
     val settingsRow = cairo(14.5f, FontWeight.Normal, 20f)
     val settingsValue = cairo(13.5f, FontWeight.Normal, 18f, tabular = true)
 }
