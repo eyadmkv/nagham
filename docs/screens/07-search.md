@@ -156,3 +156,8 @@ then albums, then artists, each under a section head.
 workflow on this branch and copied here unchanged, so the picture is the screen the build
 actually compiles. It shows the library source answering a query in the field, with the
 source switch and the filter row absent by design (they never share the screen with results).
+
+`59-search-youtube.png` and `60-search-source-switch.png` are the same harness, on the YouTube
+source: the first is a search page with the five filters over it (the page is faked inside the
+test, since the vendored client cannot be built in the test JVM), the second is the source switch
+while the field is empty. Both are copied out of the test workflow's artifact unchanged.
