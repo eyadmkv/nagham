@@ -1,74 +1,120 @@
 # نغم · Nagham
 
-A music player for Android that plays the files already on your phone. No account, no
-streaming, no network library.
+<img src="app/src/main/ic_launcher-playstore.png" width="96" height="96" alt="Nagham icon">
 
-<img src="mockups/screens/04-now-playing.png" width="300" alt="Nagham, Now Playing">
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0"></a>
+  <a href="https://github.com/eyadmkv/nagham/releases/latest"><img src="https://img.shields.io/github/v/release/eyadmkv/nagham" alt="latest release"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84" alt="Android 8.0 or newer (API 26)">
+  <img src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF" alt="Kotlin 2.4.21">
+  <img src="https://img.shields.io/badge/Compose-BOM%202026.12.00-4285F4" alt="Compose BOM 2026.12.00">
+</p>
 
-Nagham reads the audio files on the device through MediaStore and treats them as the whole
-product: your albums, your artists, your folders, your playlists. It takes its colour from
-your wallpaper through Material You, lays out in Arabic right to left by default, and never
-asks for an account or a connection. The transport mirrors in RTL, the numerals are
-Arabic-Indic, and the type is Cairo.
+An Arabic-first music player for Android that plays the files already on your phone. No account, no
+upload, no cloud library.
+
+<img src="mockups/screens/39-home-editorial.png" width="280" alt="Nagham, Home">
+
+Nagham reads the audio on the device through MediaStore and treats that library as the whole
+product: your albums, your artists, your folders, your playlists. It takes its colour from your
+wallpaper through Material You, lays out right to left in Arabic by default, mirrors its transport
+controls in RTL, and sets numbers in Arabic-Indic digits. The type is Cairo.
+
+## Install
+
+Current version: **1.0.11** ([release notes](https://github.com/eyadmkv/nagham/releases/tag/v1.0.11),
+[APK](https://eyadmkv.vercel.app/nagham/nagham-1.0.11.apk)).
+
+1. Download the APK from the [app page](https://eyadmkv.vercel.app/nagham) or from
+   [Releases](https://github.com/eyadmkv/nagham/releases/latest).
+2. Open it on the phone and allow installing from that source when Android asks.
+3. Open Nagham and let it scan.
+
+Nagham is not on Play. It updates itself: it reads its own manifest at
+`https://eyadmkv.vercel.app/api/updates/nagham` on launch, and when a newer `versionCode` is
+published it offers the download and installs it. There is nothing to check by hand.
+
+Every published APK is signed with the same key, so an update installs over the old build. The
+SHA-256 of each release is in the release notes and in the manifest the app reads.
 
 ## The screens
 
-Seven screens, rendered at 1080×2340 from the same source, in two wallpaper palettes.
-
 | | |
 | --- | --- |
-| <img src="mockups/screens/01-home.png" width="240"><br>**Home** — resume, recently played, most played | <img src="mockups/screens/02-library.png" width="240"><br>**Library** — tracks, albums, artists, folders |
-| <img src="mockups/screens/03-album.png" width="240"><br>**Album** — artwork, facts, track list | <img src="mockups/screens/04-now-playing.png" width="240"><br>**Now Playing** — full-bleed art, mirrored transport |
-| <img src="mockups/screens/05-queue.png" width="240"><br>**Queue** — frosted sheet, reorder, jump | <img src="mockups/screens/06-folders.png" width="240"><br>**Folders** — what the scan actually found |
-| <img src="mockups/screens/07-search.png" width="240"><br>**Search** — as you type, grouped results | <img src="mockups/screens/00-overview.png" width="240"><br>**All seven** — contact sheet |
+| <img src="mockups/screens/39-home-editorial.png" width="240"><br>**Home** — resume, recently played, most played | <img src="mockups/screens/31-library-after.png" width="240"><br>**Library** — tracks, albums, artists, folders |
+| <img src="mockups/screens/04-now-playing.png" width="240"><br>**Now Playing** — full-bleed art, mirrored transport | <img src="mockups/screens/32-settings-after.png" width="240"><br>**Settings** — playback, library, appearance |
 
-Every screen also exists in a cool palette (`01-home-b.png` and so on), which is how the
-dynamic-colour rule gets checked: anything that does not re-theme is a bug.
+The rest of the mockups are in [`mockups/screens/`](mockups/screens), including the collapsed
+navigation bar and both wallpaper palettes. They are rendered from the same source as the app, at
+1080×2340, so a layout argument can be settled against an image rather than an opinion.
 
-## Stack
+## What works today
 
-Kotlin, Jetpack Compose, Material 3 with dynamic colour, Media3 / ExoPlayer, Room for
-playlists and history, MediaStore as the source of truth for the library. Min SDK 26. The
-manifest asks for one permission beyond reading audio: `INTERNET`, for the update manifest
-and, later, for streaming.
+- **Your library, from the device.** Tracks, albums, artists, folders and playlists, scanned
+  through MediaStore. Nothing is copied or uploaded.
+- **Playback.** Media3 / ExoPlayer in a media session, so it keeps playing in the background and
+  answers the lockscreen, the notification and Bluetooth controls.
+- **Queue.** What is playing next, with a jump to any track.
+- **Playlists.** Create one, add to it, remove from it; stored in Room.
+- **Search.** As you type, grouped by tracks, albums and artists.
+- **Lyrics.** Fetched on demand from LRCLIB, lrc.red, Megalobiz and Better Lyrics, whichever
+  answers first.
+- **Sleep timer.** Stops playback after a set time.
+- **Appearance.** Material You dynamic colour from the wallpaper, dark by design, and a pill
+  navigation bar that collapses as you scroll.
+- **Three locales.** Modern Standard Arabic (`ar`), Egyptian Arabic (`ar-EG`) and English (`en`),
+  following the system language, with a picker in Settings.
+- **Its own updates.** The update gate described above.
 
-## Status
+Offline: everything except lyrics and the update check works with no connection, because the
+library is on the phone.
 
-Design phase. The mockups are approved screen by screen and the build has not started; the
-build follows the mockups rather than re-deciding them. Progress and phases are in
-[ROADMAP.md](docs/ROADMAP.md).
+## What it does not do yet
 
-## Languages
+Said plainly, so nobody installs it expecting otherwise:
 
-Three locales from the first commit: Modern Standard Arabic (`ar`), Egyptian Arabic
-(`ar-EG`) and English (`en`). The app follows the system language, and Settings has a
-picker. Every string lives in resources, so a fourth language is a translation pass.
+- **No streaming.** Playing from YouTube Music is built on a branch (`feat/streaming`) behind a
+  switch that is off by default, and is not part of 1.0.11.
+- **No accounts, sync, cloud backup or sharing between devices.**
+- **No equaliser, DSP, crossfade or gapless tuning** beyond what Media3 gives for free.
+- **No Android Auto, Wear OS, widgets or home-screen shortcuts.**
+- **No light theme.** Dark is the designed theme.
+- **No tag editing, no podcasts or audiobooks, no scrobbling, no listening statistics.**
+- **No Play Store listing**, for the reason in [RELEASING.md](docs/RELEASING.md).
+
+## Build from source
+
+You need JDK 17 and the Android SDK with platform 37.1 and build-tools 37.0.0.
+
+```
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:testDebugUnitTest      # unit and Robolectric tests
+./gradlew :app:connectedDebugAndroidTest   # instrumented tests, needs a device or emulator
+```
+
+A release build needs a keystore that is not in this repository: create `keystore.properties` with
+`storeFile`, `storePassword`, `keyAlias` and `keyPassword`. CI signs from Actions secrets, and
+`.github/workflows/release.yml` publishes the APK and the matching source tarball on a `v*` tag.
+
+Toolchain: Gradle 9.6.0, AGP 9.5.1, Kotlin 2.4.21, KSP 2.3.15, Compose BOM 2026.12.00, min SDK 26,
+target SDK 35.
 
 ## Repo map
 
 | Path | What it is |
 | --- | --- |
 | [docs/PRD.md](docs/PRD.md) | Product requirements: who it is for, what is in v1 and what is not |
-| [docs/DESIGN_BRIEF.md](docs/DESIGN_BRIEF.md) | What Nagham should feel like, and the rules that keep it there |
-| [docs/DESIGN.md](docs/DESIGN.md) | The system: colour roles for both schemes, type, shape, spacing, translucency, motion, gestures |
+| [docs/DESIGN.md](docs/DESIGN.md) | The system: colour roles, type, shape, spacing, motion, gestures |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Compose, MVVM, MediaStore scanning, playback, storage, offline behaviour |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | The build in four phases |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, screenshot and device tests, and the mockup comparison in CI |
-| [docs/RELEASING.md](docs/RELEASING.md) | Signing, versioning, Play prep, distribution |
-| [docs/COPY.md](docs/COPY.md) | Every string in three locales, with the RTL and LTR rules |
+| [docs/RELEASING.md](docs/RELEASING.md) | Signing, versioning, distribution, the update manifest |
 | [docs/screens/](docs/screens/) | One file per screen: layout, components, states, interactions, RTL, motion |
-| [eyadmkv.vercel.app/nagham](https://eyadmkv.vercel.app/nagham) | The app page on the portfolio, built from these mockups |
-| [mockups/README.md](mockups/README.md) | The index of every image in the repo: renders, comparison sheets, references |
-| `mockups/screens/` | The renders at 1080×2340 |
-| `mockups/sheets/` | Contact sheets, comparisons and iteration crops, each named for the question it answers |
-| `mockups/references/` | Real captures of other apps, each folder with its source and date |
-| `mockups/source/` | The generator: HTML partials, `base.css`, palette and render scripts |
-| `mockups/art`, `mockups/fonts`, `mockups/icons` | The assets the mockups draw with |
+| [mockups/README.md](mockups/README.md) | The index of every image in the repo |
+| [mockups/source/](mockups/source/) | The generator: HTML partials, `base.css`, palette and render scripts |
+| [eyadmkv.vercel.app/nagham](https://eyadmkv.vercel.app/nagham) | The app page, with the download and the update manifest |
 
-## Rebuilding the mockups
-
-The screens are HTML laid out at 360×780dp and rendered at 3× through headless Chrome, so
-the type and spacing sit on the same grid a Compose layout will.
+The mockups are HTML laid out at 360×780dp and rendered at 3× through headless Chrome, so type and
+spacing sit on the same grid a Compose layout does:
 
 ```
 cd mockups/source
@@ -76,28 +122,26 @@ python3 build.py     # expands the partials into build/*.html
 python3 render.py    # renders every screen to mockups/screens/*.png
 ```
 
-`scheme.py` generates a full M3 dark palette from one wallpaper seed in OKLab, so any
-wallpaper can be previewed by changing the seed and re-rendering. `base.css` holds every
-design token and component style; the values there are the values in
-[docs/DESIGN.md](docs/DESIGN.md).
-
 ## Licence
 
-GPL-3.0. See [LICENSE](LICENSE). Nagham is copyleft from the first commit: anyone who gets a
-build is entitled to the source of that build, and a modified Nagham stays GPL-3.0. The repo
-is the source that satisfies it once a build is published.
-
-Nagham is distributed as a signed APK, not through Play. The streaming phase makes it an
-unofficial client of a Google service, which Play's intellectual-property policy does not
-allow, and the app updates itself through its own gate. Details in
-[RELEASING.md](docs/RELEASING.md).
+GPL-3.0, see [LICENSE](LICENSE). Nagham is copyleft from the first commit: anyone who gets a build
+is entitled to the source of that build, and a modified Nagham stays GPL-3.0. The source tarball
+attached to each release is the source for that exact APK.
 
 ## Credit
 
-The YouTube Music phase (see [ROADMAP.md](docs/ROADMAP.md)) builds on the protocol work in
-[Metrolist](https://github.com/MetrolistGroup/Metrolist), GPL-3.0, by the Metrolist
-development team. Nagham is not affiliated with YouTube or Google.
+Standing on other people's work, with the licence each is used under:
 
-Album artwork in `mockups/art/` is real Egyptian release artwork, used so the mockups show
-the app with believable content. It is not part of the app and carries no licence from this
-repository.
+- **Android and Compose** — Jetpack Compose, Material 3, Media3 / ExoPlayer, Room, DataStore,
+  Navigation, Coil, Kotlin Coroutines. Apache-2.0.
+- **Cairo** — the typeface, by Mohamed Gaber. OFL-1.1.
+- **Lyrics** — [LRCLIB](https://lrclib.net), [lrc.red](https://lrc.red),
+  [Megalobiz](https://megalobiz.com), [Better Lyrics](https://betterlyrics.org). Each has its own
+  conditions, and the app credits them where it shows their words.
+- **Streaming, when it lands** — [InnerTubeX](https://github.com/MetrolistGroup/innertubex) v0.13.2,
+  GPL-3.0, the library that owns the protocol, from the
+  [Metrolist](https://github.com/MetrolistGroup/Metrolist) project. Nagham is not affiliated with
+  YouTube or Google.
+
+Album artwork in `mockups/art/` is real Egyptian release artwork, used so the mockups show the app
+with believable content. It is not part of the app and carries no licence from this repository.
