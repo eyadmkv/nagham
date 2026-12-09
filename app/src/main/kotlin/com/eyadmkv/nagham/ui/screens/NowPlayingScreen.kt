@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.glyphPop
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.theme.NaghamType
@@ -355,6 +356,7 @@ fun NowPlayingScreen(
                         27.dp,
                         MaterialTheme.colorScheme.onPrimary,
                         contentDescription = if (player.isPlaying) "إيقاف مؤقت" else "تشغيل",
+                        modifier = Modifier.glyphPop(player.isPlaying),
                     )
                 }
                 IconBtn(

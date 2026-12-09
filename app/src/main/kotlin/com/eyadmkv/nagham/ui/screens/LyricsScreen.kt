@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -156,12 +157,18 @@ fun LyricsScreen(
                 shown.forEachIndexed { index, line ->
                     val distance = if (active < 0) index + 3 else kotlin.math.abs(index - active)
                     val current = index == active
-                    val alpha = when (distance) {
+                    val targetAlpha = when (distance) {
                         0 -> 1f
                         1 -> 0.55f
                         2 -> 0.37f
                         else -> 0.22f
                     }
+                    val alpha by androidx.compose.animation.core.animateFloatAsState(
+                        targetAlpha,
+                        if (com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current) androidx.compose.animation.core.snap()
+                        else androidx.compose.animation.core.tween(300),
+                        label = "lyric-line",
+                    )
                     val mark = if (current) Modifier.bringIntoViewRequester(requester) else Modifier
                     if (current && line.wordSynced) {
                         Text(

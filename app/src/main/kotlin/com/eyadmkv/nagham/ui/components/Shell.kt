@@ -169,6 +169,7 @@ fun PlayerCapsule(
                     16.dp,
                     MaterialTheme.colorScheme.primary,
                     contentDescription = if (player.isPlaying) "إيقاف مؤقت" else "تشغيل",
+                    modifier = Modifier.glyphPop(player.isPlaying),
                 )
             }
             Box(

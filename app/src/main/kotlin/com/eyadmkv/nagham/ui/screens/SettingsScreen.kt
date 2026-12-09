@@ -86,15 +86,17 @@ fun SettingsScreen(
 
         GroupLabel("المظهر")
         GroupedRows {
-            NavRow("اللغة", "العربية (فصحى)") {}
-            NavRow("الخط", "Cairo") {}
-            NavRow("لوحة الألوان", paletteLabel) { onOpenPalette() }
-            NavRow("الأرقام", "عربية ٠١٢٣") {}
-            NavRow("المظهر", "داكن") {}
+            NavRow(Ic.globe, "اللغة", "العربية (فصحى)") {}
+            NavRow(Ic.type, "الخط", "Cairo") {}
+            NavRow(Ic.sliders, "لوحة الألوان", paletteLabel) { onOpenPalette() }
+            NavRow(Ic.fileText, "الأرقام", "عربية ٠١٢٣") {}
+            NavRow(Ic.moon, "المظهر", "داكن") {}
             Row(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconTile(Ic.smartphone)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     "تقليل الحركة",
                     style = NaghamType.settingsRow,
@@ -107,6 +109,8 @@ fun SettingsScreen(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconTile(Ic.cloud)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     "كلمات من الشبكة",
                     style = NaghamType.settingsRow,
@@ -119,13 +123,15 @@ fun SettingsScreen(
 
         GroupLabel("المكتبة")
         GroupedRows {
-            NavRow("مجلدات المكتبة", folders(state.library.folders.size)) {}
-            NavRow("ترتيب المكتبة", "الاسم") {}
-            NavRow("إعادة مسح المكتبة", scannedAt) { onRescan() }
+            NavRow(Ic.folder, "مجلدات المكتبة", folders(state.library.folders.size)) {}
+            NavRow(Ic.arrowUpDown, "ترتيب المكتبة", "الاسم") {}
+            NavRow(Ic.rotateCcw, "إعادة مسح المكتبة", scannedAt) { onRescan() }
             Row(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconTile(Ic.clock)
+                Spacer(Modifier.width(12.dp))
                 Text(
                     "استئناف من حيث توقفت",
                     style = NaghamType.settingsRow,
@@ -143,7 +149,7 @@ fun SettingsScreen(
 
         GroupLabel("التحديثات")
         GroupedRows {
-            NavRow("آخر إصدار", updateLabel) {
+            NavRow(Ic.download, "آخر إصدار", updateLabel) {
                 if (updateAvailable) onInstallUpdate() else onCheckUpdate()
             }
         }
@@ -167,8 +173,8 @@ private fun GroupLabel(text: String) {
     Text(
         text,
         style = NaghamType.groupLabel,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 14.dp, bottom = 6.dp),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
     )
 }
 
@@ -177,19 +183,29 @@ private fun GroupedRows(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .padding(horizontal = 12.dp),
     ) { content() }
 }
 
+/** The 34dp tile that makes a row scannable (docs/screens/08-settings.md). */
 @Composable
-private fun NavRow(label: String, value: String, onClick: () -> Unit) {
+private fun IconTile(icon: Int) {
+    Box(
+        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        Ic(icon, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun NavRow(icon: Int, label: String, value: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        IconTile(icon)
         Text(
             label,
             style = NaghamType.settingsRow,

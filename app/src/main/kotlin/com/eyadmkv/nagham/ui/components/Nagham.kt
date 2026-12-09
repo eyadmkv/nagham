@@ -79,6 +79,9 @@ object Ic {
     val bug = R.drawable.ic_bug
     val globe = R.drawable.ic_globe
     val smartphone = R.drawable.ic_smartphone
+    val type = R.drawable.ic_type
+    val rotateCcw = R.drawable.ic_rotate_ccw
+    val fileText = R.drawable.ic_file_text
     val arrowUpRight = R.drawable.ic_arrow_up_right
 }
 

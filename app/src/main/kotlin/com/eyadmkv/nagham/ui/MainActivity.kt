@@ -133,12 +133,12 @@ private fun NaghamRoot() {
             navController = nav,
             startDestination = "home",
             enterTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.EnterTransition.None
-                else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+                if (prefs.reduceMotion) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
+                else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
             },
             exitTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.ExitTransition.None
-                else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+                if (prefs.reduceMotion) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
             },
         ) {
             composable("home") {
