@@ -47,6 +47,10 @@ import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
+import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
+import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
+import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
+import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 
 class MainActivity : ComponentActivity() {
@@ -320,6 +324,35 @@ private fun NaghamRoot() {
                     onClear = {},
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("sheet/playlist") {
+                AddToPlaylistSheet(
+                    player = player,
+                    trackLine = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist,
+                    playlists = emptyList(),
+                    onToggle = {},
+                    onNew = {},
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
+                )
+            }
+            composable("sheet/lyrics") {
+                LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
+            }
+            composable("sheet/timer") {
+                SleepTimerSheet(
+                    player = player,
+                    choices = listOf(
+                        TimerChoice("إيقاف بعد ١٥ دقيقة"),
+                        TimerChoice("إيقاف بعد ٣٠ دقيقة"),
+                        TimerChoice("إيقاف بعد ٤٥ دقيقة"),
+                        TimerChoice("نهاية الألبوم"),
+                        TimerChoice("إيقاف المؤقت"),
+                    ),
+                    onSelect = {},
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
                 )
             }
             composable("player") {

@@ -1,0 +1,178 @@
+package com.eyadmkv.nagham.ui.screens.sheets
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.eyadmkv.nagham.playback.PlayerUiState
+import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.PlayerSheet
+import com.eyadmkv.nagham.ui.theme.NaghamType
+
+/** A playlist offered by the add-to-playlist sheet. */
+data class PlaylistChoice(val id: Long, val name: String, val songCount: String, val holds: Boolean)
+
+/**
+ * Add to playlist: the track it will add, the playlists that exist, then "new playlist".
+ * Render: mockups/screens/14-sheet-add-to-playlist.png.
+ */
+@Composable
+fun AddToPlaylistSheet(
+    player: PlayerUiState,
+    trackLine: String,
+    playlists: List<PlaylistChoice>,
+    onToggle: (PlaylistChoice) -> Unit,
+    onNew: () -> Unit,
+    onClose: () -> Unit,
+    topInset: Dp = 0.dp,
+) {
+    PlayerSheet(title = "أضف إلى قائمة", player = player, onClose = onClose, sheetHeight = 340.dp, topInset = topInset) {
+        Text(
+            trackLine,
+            style = NaghamType.listSub,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+        )
+        Spacer(Modifier.height(4.dp))
+        playlists.forEach { playlist ->
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clickable { onToggle(playlist) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                    Ic(Ic.queue, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(playlist.name, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        playlist.songCount,
+                        style = NaghamType.listSub,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 1.dp),
+                    )
+                }
+                if (playlist.holds) {
+                    Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onNew).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                Ic(Ic.plus, 18.dp, MaterialTheme.colorScheme.primary)
+            }
+            Text("قائمة جديدة", style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/**
+ * The lyrics sheet when a track carries none: what Nagham reads, and where a .lrc file shows up.
+ * Render: mockups/screens/15-sheet-lyrics.png.
+ */
+@Composable
+fun LyricsSheetEmpty(
+    player: PlayerUiState,
+    onClose: () -> Unit,
+    topInset: Dp = 0.dp,
+) {
+    PlayerSheet(title = "الكلمات", player = player, onClose = onClose, sheetHeight = 560.dp, topInset = topInset) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 32.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Ic(Ic.lyrics, 26.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
+            Text(
+                "لا توجد كلمات لهذه الأغنية",
+                style = NaghamType.rowTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            Text(
+                "نغم يقرأ الكلمات من ملفاتك. هذه الأغنية لا تحتوي على كلمات مضمّنة.",
+                style = NaghamType.listSub,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Text(
+                "ملف .lrc بجانب الأغنية يظهر هنا.",
+                style = NaghamType.footLabel,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                modifier = Modifier.padding(top = 18.dp),
+            )
+        }
+    }
+}
+
+/** One sleep-timer choice. */
+data class TimerChoice(val label: String, val remaining: String? = null, val selected: Boolean = false)
+
+/**
+ * Sleep timer: the durations, the one counting down, and the way to cancel it.
+ * Render: mockups/screens/16-sheet-timer.png.
+ */
+@Composable
+fun SleepTimerSheet(
+    player: PlayerUiState,
+    choices: List<TimerChoice>,
+    onSelect: (TimerChoice) -> Unit,
+    onClose: () -> Unit,
+    topInset: Dp = 0.dp,
+) {
+    PlayerSheet(title = "مؤقت النوم", player = player, onClose = onClose, sheetHeight = 344.dp, topInset = topInset) {
+        Spacer(Modifier.height(2.dp))
+        choices.forEach { choice ->
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clickable { onSelect(choice) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        choice.label,
+                        style = NaghamType.rowTitle,
+                        color = if (choice.selected) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (choice.remaining != null) {
+                        Text(
+                            choice.remaining,
+                            style = NaghamType.listSub,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 1.dp),
+                        )
+                    }
+                }
+                if (choice.selected) Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}

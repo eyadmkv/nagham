@@ -29,6 +29,11 @@ import com.eyadmkv.nagham.ui.screens.FirstRunScreen
 import com.eyadmkv.nagham.ui.screens.FolderContentsScreen
 import com.eyadmkv.nagham.ui.screens.LyricLine
 import com.eyadmkv.nagham.ui.screens.LyricsScreen
+import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
+import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
+import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
+import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
+import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.screens.RadioScreen
 import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
@@ -563,6 +568,45 @@ class ScreenshotTest {
                 bottomPadding = 174.dp,
             )
         }
+    }
+
+    @Test
+    fun sheetPlaylist() = shot("19-sheet-playlist") {
+        AddToPlaylistSheet(
+            player = player,
+            trackLine = "مزيكا وخوف · لخفة",
+            playlists = listOf(
+                PlaylistChoice(1, "قائمتي الصباحية", "١٢ أغنية", true),
+                PlaylistChoice(2, "سفر", "٢٤ أغنية", false),
+                PlaylistChoice(3, "هدوء الليل", "٩ أغانٍ", false),
+            ),
+            onToggle = {},
+            onNew = {},
+            onClose = {},
+            topInset = 26.dp,
+        )
+    }
+
+    @Test
+    fun sheetLyrics() = shot("20-sheet-lyrics") {
+        LyricsSheetEmpty(player = player, onClose = {}, topInset = 26.dp)
+    }
+
+    @Test
+    fun sheetTimer() = shot("21-sheet-timer") {
+        SleepTimerSheet(
+            player = player,
+            choices = listOf(
+                TimerChoice("إيقاف بعد ١٥ دقيقة"),
+                TimerChoice("إيقاف بعد ٣٠ دقيقة", "يتبقى ١٢ دقيقة", selected = true),
+                TimerChoice("إيقاف بعد ٤٥ دقيقة"),
+                TimerChoice("نهاية الألبوم"),
+                TimerChoice("إيقاف المؤقت"),
+            ),
+            onSelect = {},
+            onClose = {},
+            topInset = 26.dp,
+        )
     }
 
     @Test

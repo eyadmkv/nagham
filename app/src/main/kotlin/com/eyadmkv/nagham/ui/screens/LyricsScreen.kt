@@ -68,6 +68,7 @@ fun LyricsScreen(
                 model = artUri,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                alpha = 0.62f,
                 modifier = Modifier.fillMaxSize().blur(58.dp),
             )
         }
