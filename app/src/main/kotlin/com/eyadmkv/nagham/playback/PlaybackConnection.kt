@@ -76,6 +76,7 @@ class PlaybackConnection(private val context: Context) {
                 c.addListener(listener)
                 publish()
                 startTicker()
+                restoreSleep()
             }
         }, ContextCompat.getMainExecutor(context))
     }
@@ -195,19 +196,60 @@ class PlaybackConnection(private val context: Context) {
     private var sleepJob: Job? = null
     private var sleepAlbum: String? = null
 
+    /**
+     * Where the deadline lives between processes. A timer the app forgets is worse than no timer:
+     * the person went to sleep trusting it.
+     */
+    private val sleepStore = context.getSharedPreferences("nagham_sleep", Context.MODE_PRIVATE)
+
     fun setSleep(choice: String?) {
         sleepJob?.cancel()
         sleepJob = null
         sleepAlbum = null
         _sleep.value = choice
-        when (choice) {
-            "15", "30", "45" -> sleepJob = scope.launch {
-                kotlinx.coroutines.delay(choice.toLong() * 60_000L)
-                controller?.pause()
-                _sleep.value = null
-            }
-            "album" -> sleepAlbum = controller?.currentMediaItem?.mediaMetadata?.albumTitle?.toString()
+        val deadline = SleepTimer.deadlineFor(choice, System.currentTimeMillis())
+        if (deadline != null) {
+            sleepStore.edit().putLong(KEY_DEADLINE, deadline).putString(KEY_CHOICE, choice).apply()
+            arm(deadline)
+            return
         }
+        sleepStore.edit().clear().apply()
+        if (choice == "album") {
+            sleepAlbum = controller?.currentMediaItem?.mediaMetadata?.albumTitle?.toString()
+        }
+    }
+
+    /** Sleeps until [deadlineMs], then pauses. Safe to call again after a restart. */
+    private fun arm(deadlineMs: Long) {
+        sleepJob?.cancel()
+        sleepJob = scope.launch {
+            val left = SleepTimer.remaining(deadlineMs, System.currentTimeMillis())
+            if (left > 0L) delay(left)
+            controller?.pause()
+            _sleep.value = null
+            sleepStore.edit().clear().apply()
+        }
+    }
+
+    /**
+     * A timer that was running when the process died is re-armed with what is left of it. A deadline
+     * that has already passed is dropped: there is nothing to pause, playback did not survive either.
+     */
+    private fun restoreSleep() {
+        val deadline = sleepStore.getLong(KEY_DEADLINE, 0L)
+        if (deadline <= 0L) return
+        if (SleepTimer.remaining(deadline, System.currentTimeMillis()) <= 0L) {
+            sleepStore.edit().clear().apply()
+            return
+        }
+        val choice = sleepStore.getString(KEY_CHOICE, null) ?: return
+        _sleep.value = choice
+        arm(deadline)
+    }
+
+    private companion object {
+        const val KEY_DEADLINE = "deadline_ms"
+        const val KEY_CHOICE = "choice"
     }
 
     fun release() {
