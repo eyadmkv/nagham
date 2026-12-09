@@ -109,6 +109,7 @@ private fun NaghamRoot() {
     val nav = rememberNavController()
     // The screen the player is on, resolved once for the favourite toggle.
     var downloadsFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    var playerSharedAxis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val currentTrackId = state.library.tracks.firstOrNull { it.title == player.title }?.id
     val cycleSort: () -> Unit = {
         vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" })
@@ -131,7 +132,14 @@ private fun NaghamRoot() {
         onSelect = { destination -> nav.navigate(destination.route) { launchSingleTop = true } },
         onTogglePlay = { vm.playbackConnection().toggle() },
         onNext = { vm.playbackConnection().next() },
-        onOpenPlayer = { nav.navigate("player") { launchSingleTop = true } },
+        onOpenPlayer = {
+            // An album sleeve slides the player in on the shared X axis; the capsule morphs instead.
+            playerSharedAxis =
+                com.eyadmkv.nagham.ui.components.ContainerOrigin.kind ==
+                    com.eyadmkv.nagham.ui.components.ContainerOrigin.Kind.Sleeve &&
+                    com.eyadmkv.nagham.ui.components.ContainerOrigin.rect != null
+            nav.navigate("player") { launchSingleTop = true }
+        },
         showBar = route != "player" && route != "about" && route?.startsWith("sheet/") != true,
         bottomInset = bottomInset,
         reduceMotion = prefs.reduceMotion,
@@ -577,7 +585,29 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
-            composable("player") {
+            composable(
+                "player",
+                enterTransition = {
+                    if (playerSharedAxis && !prefs.reduceMotion) {
+                        androidx.compose.animation.slideInHorizontally(
+                            androidx.compose.animation.core.tween(300),
+                        ) { it / 12 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))
+                    } else if (prefs.reduceMotion) {
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
+                    } else {
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
+                    }
+                },
+                popExitTransition = {
+                    if (playerSharedAxis && !prefs.reduceMotion) {
+                        androidx.compose.animation.slideOutHorizontally(
+                            androidx.compose.animation.core.tween(250),
+                        ) { it / 12 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(250))
+                    } else {
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                    }
+                },
+            ) {
                 NowPlayingScreen(
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
@@ -595,7 +625,12 @@ private fun NaghamRoot() {
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     origin = androidx.compose.runtime.remember {
+                        // Consume the origin either way; the slide uses it, the morph needs it.
                         com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
+                            .takeIf { !playerSharedAxis }
+                    },
+                    startProgress = androidx.compose.runtime.remember {
+                        com.eyadmkv.nagham.ui.components.ContainerOrigin.takeStartProgress()
                     },
                 )
             }

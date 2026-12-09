@@ -11,9 +11,21 @@ import kotlinx.coroutines.launch
  * (docs/DESIGN.md §motion, mini player → Now Playing).
  */
 object ContainerOrigin {
+    /** Which surface the player was opened from: the capsule morphs, an album sleeve slides (§9.2). */
+    enum class Kind { Capsule, Sleeve }
+
     var rect: Rect? = null
+    var kind: Kind = Kind.Capsule
+
+    /**
+     * How far the finger had already dragged the capsule up, 0..1. The player starts its expansion
+     * there instead of restarting from nothing (DESIGN.md §9.2, "the position is carried").
+     */
+    var startProgress: Float = 0f
 
     fun take(): Rect? = rect.also { rect = null }
+
+    fun takeStartProgress(): Float = startProgress.also { startProgress = 0f }
 }
 
 /**

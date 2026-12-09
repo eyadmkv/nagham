@@ -209,7 +209,12 @@ fun PlayerCapsule(
                         val v = tracker.calculateVelocity().y
                         val dp = density
                         if (-lift.value > screenPx * 0.25f || -v / dp > 600f) {
+                            ContainerOrigin.kind = ContainerOrigin.Kind.Capsule
                             ContainerOrigin.rect = bounds
+                            // Carry the drag into the expansion, so the player continues from the
+                            // finger's position rather than restarting from the capsule.
+                            ContainerOrigin.startProgress =
+                                (-lift.value / (screenPx * 0.6f)).coerceIn(0f, 0.85f)
                             onClick()
                         }
                         liftScope.launch {
@@ -232,6 +237,7 @@ fun PlayerCapsule(
             )
             .onGloballyPositioned { bounds = it.boundsInRoot() }
             .clickable {
+                ContainerOrigin.kind = ContainerOrigin.Kind.Capsule
                 ContainerOrigin.rect = bounds
                 onClick()
             },
