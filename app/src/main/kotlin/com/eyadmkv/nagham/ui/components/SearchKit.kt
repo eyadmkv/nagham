@@ -186,7 +186,10 @@ fun PillSegmentedControl(
                                 if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                             )
                             .clickable { if (!on) onSelect(index) }
-                            .padding(horizontal = if (scrolls) 18.dp else 0.dp),
+                            // 9dp, not 18: the search screen's five filters have to be all
+                            // visible at 360dp, and the scroll below is the fallback for labels
+                            // that are longer than Arabic's, not the way to reach the fifth.
+                            .padding(horizontal = if (scrolls) 9.dp else 0.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
