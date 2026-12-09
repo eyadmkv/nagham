@@ -38,7 +38,7 @@ class DownloadWorkerTest {
     @Test
     fun aGoodDownloadIsPublishedAndTheTemporaryFileIsGone() {
         val (queue, task) = queueWith()
-        val worker = DownloadWorker(queue, fetch = { ftyp() })
+        val worker = DownloadWorker(queue, fetch = { _, file -> file.writeBytes(ftyp()) })
         val outcomes = worker.drain()
         assertEquals(1, outcomes.size)
         assertTrue(outcomes[0] is DownloadWorker.Outcome.Done)
@@ -51,7 +51,7 @@ class DownloadWorkerTest {
     fun aBodyThatIsNotAudioIsNotPublished() {
         val (queue, task) = queueWith()
         val html = "<!doctype html><html><body>denied</body></html>".toByteArray() + ByteArray(2048)
-        val worker = DownloadWorker(queue, fetch = { html })
+        val worker = DownloadWorker(queue, fetch = { _, file -> file.writeBytes(html) })
         val outcome = worker.drain().single()
         assertTrue(outcome is DownloadWorker.Outcome.Failed)
         assertFalse(File(task.targetPath).exists())
@@ -62,7 +62,7 @@ class DownloadWorkerTest {
     @Test
     fun aThrownFetchCountsAsOneAttempt() {
         val (queue, task) = queueWith()
-        val worker = DownloadWorker(queue, fetch = { error("http 403") })
+        val worker = DownloadWorker(queue, fetch = { _, _ -> error("http 403") })
         val outcome = worker.drain().single()
         assertTrue(outcome is DownloadWorker.Outcome.Failed)
         assertTrue((outcome as DownloadWorker.Outcome.Failed).retrying)
@@ -73,7 +73,7 @@ class DownloadWorkerTest {
     @Test
     fun itGivesUpAfterThreeAttempts() {
         val (queue, task) = queueWith()
-        val worker = DownloadWorker(queue, fetch = { error("http 403") })
+        val worker = DownloadWorker(queue, fetch = { _, _ -> error("http 403") })
         repeat(3) { worker.drain() }
         assertEquals(DownloadState.Failed, queue.task(task.id)?.state)
         assertEquals(3, queue.task(task.id)?.attempts)
@@ -82,7 +82,7 @@ class DownloadWorkerTest {
     @Test
     fun anEmptyBodyIsNotAudio() {
         val (queue, task) = queueWith()
-        val worker = DownloadWorker(queue, fetch = { ByteArray(0) })
+        val worker = DownloadWorker(queue, fetch = { _, file -> file.writeBytes(ByteArray(0)) })
         worker.drain()
         assertFalse(File(task.targetPath).exists())
         assertTrue(queue.task(task.id)?.state != DownloadState.Done)

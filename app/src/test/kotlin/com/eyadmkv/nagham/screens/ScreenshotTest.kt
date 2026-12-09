@@ -656,8 +656,8 @@ class ScreenshotTest {
             bottomInset = 22.dp,
         ) {
             DownloadsScreen(
-                downloaded = tracks,
-                downloading = listOf(tracks[4] to 0.64f),
+                downloaded = downloadedTasks(tracks),
+                downloading = listOf(downloadedTasks(tracks).first() to 0.64f),
                 usedBytes = 1_932_735_283L,
                 totalBytes = 4_294_967_296L,
                 thumbBytes = 214_748_364L,
@@ -1098,5 +1098,17 @@ class ScreenshotTest {
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "40-collapsed.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+/** The Downloads screen lists queue tasks, so a render needs the same shape the queue holds. */
+private fun downloadedTasks(tracks: List<Track>): List<com.eyadmkv.nagham.download.DownloadTask> =
+    tracks.map { track ->
+        com.eyadmkv.nagham.download.DownloadTask(
+            id = track.id.toString(),
+            title = track.title,
+            artist = track.artist,
+            targetPath = track.path,
+            state = com.eyadmkv.nagham.download.DownloadState.Done,
+            totalBytes = track.size,
+        )
     }
 }

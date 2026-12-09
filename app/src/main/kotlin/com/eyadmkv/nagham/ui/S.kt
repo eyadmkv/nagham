@@ -241,6 +241,7 @@ object S {
     fun t_legend_songs(vararg a: Any): String = Localized.fmt(R.string.t_legend_songs, *a)
     fun t_track_meta(vararg a: Any): String = Localized.fmt(R.string.t_track_meta, *a)
     fun t_track_downloading(vararg a: Any): String = Localized.fmt(R.string.t_track_downloading, *a)
+    fun t_download_song(): String = Localized.fmt(R.string.t_download_song)
     fun t_cleanup_note(vararg a: Any): String = Localized.fmt(R.string.t_cleanup_note, *a)
     fun t_mb(vararg a: Any): String = Localized.fmt(R.string.t_mb, *a)
     fun t_last_scan(vararg a: Any): String = Localized.fmt(R.string.t_last_scan, *a)

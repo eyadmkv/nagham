@@ -248,6 +248,116 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
             rows.sortedBy { it.position }.mapNotNull { byId[it.trackId] }
         }
 
+    // ------------------------------------------------------------- downloads
+
+    /**
+     * The download queue. Restored here, before anything can start draining, so a task that was
+     * mid-flight when the process died goes back in line instead of sitting in a state nothing
+     * will ever finish.
+     */
+    private val downloads = com.eyadmkv.nagham.download.DownloadQueue(
+        com.eyadmkv.nagham.download.FileDownloadStore(java.io.File(app.filesDir, "downloads/queue.json")),
+    ).also { it.restore() }
+
+    private val _downloadTasks = MutableStateFlow(downloads.visible)
+    val downloadTasks: StateFlow<List<com.eyadmkv.nagham.download.DownloadTask>> = _downloadTasks
+
+    private val _downloadProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
+    val downloadProgress: StateFlow<Map<String, Float>> = _downloadProgress
+
+    private var draining = false
+
+    /** Queues [song] for offline use and starts draining. The task id is the video id. */
+    fun download(song: com.eyadmkv.nagham.data.streaming.RemoteSong) {
+        val dir = java.io.File(
+            app.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: app.filesDir,
+            "Nagham",
+        )
+        downloads.enqueue(
+            com.eyadmkv.nagham.download.DownloadTask(
+                id = song.videoId,
+                title = song.title,
+                artist = song.artist,
+                targetPath = java.io.File(dir, fileName(song) + ".m4a").path,
+            ),
+        )
+        publishDownloads()
+        drain()
+    }
+
+    /** The person stopped it: the queue forgets the task and the partial file goes with it. */
+    fun cancelDownload(id: String) {
+        val task = downloads.task(id) ?: return
+        runCatching { java.io.File(task.tempPath).delete() }
+        downloads.remove(id)
+        _downloadProgress.update { it - id }
+        publishDownloads()
+    }
+
+    /** A finished download the person wants gone. */
+    fun removeDownload(id: String) {
+        val task = downloads.task(id)
+        if (task != null && task.state == com.eyadmkv.nagham.download.DownloadState.Done) {
+            runCatching { java.io.File(task.targetPath).delete() }
+        }
+        downloads.remove(id)
+        publishDownloads()
+    }
+
+    private fun publishDownloads() {
+        _downloadTasks.value = downloads.visible
+    }
+
+    /**
+     * Drains the queue on IO. One pass per attempt: a task that failed is back in line, and the
+     * worker's `except` set stops it spending all three attempts before anything else runs.
+     */
+    private fun drain() {
+        if (draining) return
+        draining = true
+        viewModelScope.launch {
+            try {
+                val worker = com.eyadmkv.nagham.download.DownloadWorker(
+                    queue = downloads,
+                    fetch = { task, sink ->
+                        app.streaming.download(task.id, sink) { written, total ->
+                            if (total > 0L) {
+                                _downloadProgress.update {
+                                    it + (task.id to (written.toFloat() / total).coerceIn(0f, 1f))
+                                }
+                            }
+                        }.getOrThrow()
+                    },
+                )
+                while (true) {
+                    val outcomes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        worker.drain()
+                    }
+                    outcomes.forEach { outcome ->
+                        if (outcome is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Done) {
+                            _downloadProgress.update { it - outcome.id }
+                        }
+                    }
+                    publishDownloads()
+                    val again = outcomes.any {
+                        it is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Failed && it.retrying
+                    }
+                    if (!again) break
+                }
+            } finally {
+                draining = false
+                publishDownloads()
+            }
+        }
+    }
+
+    /** A file name a filesystem will take: the two names, no separators, bounded length. */
+    private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String {
+        val raw = listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" - ")
+        return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(120)
+            .ifBlank { song.videoId }
+    }
+
     class Factory(private val app: NaghamApp) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = LibraryViewModel(app) as T

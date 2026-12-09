@@ -62,6 +62,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun StreamingSearchScreen(
     onPlay: (List<RemoteSong>, Int) -> Unit,
+    onDownload: (RemoteSong) -> Unit = {},
     onBack: () -> Unit,
     arabicDigits: Boolean = true,
     topInset: Dp = 0.dp,
@@ -211,6 +212,18 @@ fun StreamingSearchScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    // Kept next to the row it belongs to: the same tap that plays a song can keep
+                    // it, and a download is a fact about this row, not a separate screen.
+                    com.eyadmkv.nagham.ui.components.Ic(
+                        id = com.eyadmkv.nagham.ui.components.Ic.download,
+                        size = 20.dp,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = S.t_download_song(),
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .clickable { onDownload(song) }
+                            .padding(10.dp),
+                    )
                 }
             }
             item { Box(Modifier.height(bottomPadding)) }

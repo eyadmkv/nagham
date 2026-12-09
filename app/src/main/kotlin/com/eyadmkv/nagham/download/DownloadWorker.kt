@@ -10,12 +10,13 @@ import java.io.File
  * then does the task become done. A download that is interrupted leaves a temporary file and a
  * queued task, not a track in the library that plays half a song.
  *
- * [fetch] and [validate] are injected so this can be tested without a network, and so the resolver
- * can supply the url for a task.
+ * [fetch] writes the bytes into the temporary file it is handed and [validate] decides whether they
+ * are audio; both are injected so this can be tested without a network, and so the resolver can
+ * supply the url for a task.
  */
 class DownloadWorker(
     private val queue: DownloadQueue,
-    private val fetch: suspend (DownloadTask) -> ByteArray,
+    private val fetch: suspend (DownloadTask, File) -> Unit,
     private val validate: (DownloadTask, File) -> Boolean = { _, file -> defaultValidate(file) },
 ) {
 
@@ -40,8 +41,7 @@ class DownloadWorker(
         val temp = File(task.tempPath)
         return try {
             target.parentFile?.mkdirs()
-            val bytes = kotlinx.coroutines.runBlocking { fetch(task) }
-            temp.writeBytes(bytes)
+            kotlinx.coroutines.runBlocking { fetch(task, temp) }
             if (!validate(task, temp)) {
                 temp.delete()
                 queue.onComplete(task.id, validated = false)

@@ -266,4 +266,5 @@
     <string name="t_stream_unavailable">This track is not available right now</string>
     <string name="t_stream_gone">This track is no longer on YouTube</string>
     <string name="t_stream_no_audio">The audio did not arrive, try again</string>
+    <string name="t_download_song">Download song</string>
 </resources>

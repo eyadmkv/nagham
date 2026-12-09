@@ -422,15 +422,25 @@ private fun NaghamRoot() {
                 )
             }
             composable("downloads") {
+                val tasks by vm.downloadTasks.collectAsState()
+                val progress by vm.downloadProgress.collectAsState()
                 DownloadsScreen(
-                    downloaded = state.library.tracks,
-                    downloading = emptyList(),
+                    downloaded = tasks.filter {
+                        it.state == com.eyadmkv.nagham.download.DownloadState.Done
+                    },
+                    downloading = tasks
+                        .filter {
+                            it.state == com.eyadmkv.nagham.download.DownloadState.Queued ||
+                                it.state == com.eyadmkv.nagham.download.DownloadState.Running
+                        }
+                        .map { it to (progress[it.id] ?: 0f) },
                     usedBytes = state.library.totalBytes,
                     totalBytes = 4_294_967_296L,
                     thumbBytes = 0L,
                     filter = downloadsFilter,
                     arabicDigits = prefs.arabicIndicDigits,
                     onFilter = { downloadsFilter = it },
+                    onCancel = { vm.cancelDownload(it) },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -460,6 +470,7 @@ private fun NaghamRoot() {
             // until streaming lands rather than sitting there doing nothing.
             composable("stream/search") {
                 StreamingSearchScreen(
+                    onDownload = { song -> vm.download(song) },
                     onPlay = { songs, index ->
                         // A file on the phone always wins over a stream.
                         val song = songs[index]

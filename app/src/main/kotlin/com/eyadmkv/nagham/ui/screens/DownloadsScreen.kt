@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.ui.screens
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.download.DownloadTask
 import com.eyadmkv.nagham.ui.components.GroupRow
 import com.eyadmkv.nagham.ui.components.GroupedList
 import com.eyadmkv.nagham.ui.components.NaghamChip
@@ -43,19 +44,20 @@ import com.eyadmkv.nagham.ui.theme.NaghamType
  */
 @Composable
 fun DownloadsScreen(
-    downloaded: List<Track>,
-    downloading: List<Pair<Track, Float>>,
+    downloaded: List<DownloadTask>,
+    downloading: List<Pair<DownloadTask, Float>>,
     usedBytes: Long,
     totalBytes: Long,
     thumbBytes: Long,
     filter: Int,
     arabicDigits: Boolean,
     onFilter: (Int) -> Unit,
+    onCancel: (String) -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
 ) {
-    val songsBytes = downloaded.sumOf { it.size }
+    val songsBytes = downloaded.sumOf { it.totalBytes }
     val usedFraction = if (totalBytes > 0) (usedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
     val thumbFraction = if (totalBytes > 0) (thumbBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f
 
@@ -111,11 +113,11 @@ fun DownloadsScreen(
             if (filter != 1 && downloaded.isNotEmpty()) {
                 SectionHead(title = S.s189, count = songs(downloaded.size, arabicDigits))
                 GroupedList {
-                    downloaded.forEachIndexed { index, track ->
+                    downloaded.forEachIndexed { index, task ->
                         GroupRow(
-                            title = track.title,
-                            subtitle = S.t_track_meta(track.album, megabytes(track.size, arabicDigits)),
-                            artUri = track.artUri,
+                            title = task.title,
+                            subtitle = S.t_track_meta(task.artist, megabytes(task.totalBytes, arabicDigits)),
+                            artUri = null,
                             height = 58.dp,
                             artSize = 44.dp,
                             showDivider = index != downloaded.lastIndex,
@@ -130,19 +132,25 @@ fun DownloadsScreen(
             if (downloading.isNotEmpty()) {
                 SectionHead(title = S.s201, count = formatCount(downloading.size, arabicDigits))
                 GroupedList {
-                    if (filter != 0) downloading.forEachIndexed { index, (track, progress) ->
+                    if (filter != 0) downloading.forEachIndexed { index, (task, progress) ->
                         GroupRow(
-                            title = track.title,
-                            subtitle = S.t_track_downloading(track.artist),
-                            artUri = track.artUri,
+                            title = task.title,
+                            subtitle = S.t_track_downloading(task.artist),
+                            artUri = null,
                             height = 58.dp,
                             artSize = 44.dp,
                             showDivider = index != downloading.lastIndex,
                             trailing = {
+                                // Tapping the percentage stops the download: one control, in the
+                                // place the eye is already on, and no new chrome on the row.
                                 Text(
                                     "${formatCount((progress * 100).toInt(), arabicDigits)}${S.s268}",
                                     style = NaghamType.settingsValue,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { onCancel(task.id) }
+                                        .padding(horizontal = 6.dp, vertical = 4.dp),
                                 )
                             },
                         )
