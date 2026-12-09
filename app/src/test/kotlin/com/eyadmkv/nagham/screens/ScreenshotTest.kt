@@ -200,6 +200,37 @@ class ScreenshotTest {
         }
     }
 
+    /** The hero ring with the editorial album actually playing, so the arc has a position to show. */
+    @Test
+    fun homeHeroRing() = shot("39-home-hero-ring") {
+        val playing = player.copy(
+            artUri = art("sahran"),
+            positionMs = 98_000,
+            durationMs = 244_000,
+        )
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = playing,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            HomeScreen(
+                state = state,
+                player = playing,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onPlayAlbum = {},
+                onOpenLibrary = {},
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
     @Test
     fun homeCollapsed() = shot("23-home-collapsed") {
         NaghamScaffold(

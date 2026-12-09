@@ -80,6 +80,8 @@ fun HomeScreen(
         library.albums.maxByOrNull { it.id }?.takeIf { it.artUri.isNotBlank() }
     }
 
+    val playerOnEditorial = player.artUri != null && player.artUri == editorial?.artUri
+
     val collapse = (scrollState.value / 150f).coerceIn(0f, 1f)
     Column(
         modifier
@@ -119,6 +121,10 @@ fun HomeScreen(
                     songs(editorial.trackCount, arabicDigits),
                 onPlay = { onPlayAlbum(editorial) },
                 onClick = { onOpenAlbum(editorial) },
+                // The ring only carries a position for the album that is actually playing, and
+                // the album is recognised by the cover its tracks share.
+                playing = player.isPlaying && playerOnEditorial,
+                progress = if (playerOnEditorial) player.progress else 0f,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp),
             )
         }

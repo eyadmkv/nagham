@@ -343,6 +343,8 @@ fun EditorialCard(
     modifier: Modifier = Modifier,
     height: Dp = 150.dp,
     onClick: () -> Unit = {},
+    playing: Boolean = false,
+    progress: Float = 0f,
 ) {
     Box(
         modifier
@@ -395,20 +397,95 @@ fun EditorialCard(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        Box(
-            Modifier
+        HeroPlayRing(
+            playing = playing,
+            progress = progress,
+            onClick = onPlay,
+            modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(13.dp)
-                .size(44.dp)
-                .clip(CircleShape)
-                // The mockup's editorial card leads with a solid white disc and a dark glyph, so
-                // the play control is the brightest thing on the cover (mockups/screens/39).
-                .background(Color(0xFFF7F3EE))
-                .clickable(onClick = onPlay),
-            contentAlignment = Alignment.Center,
-        ) {
-            Ic(Ic.play, 18.dp, Color(0xFF1A1512))
+                .padding(13.dp),
+        )
+    }
+}
+
+/**
+ * The hero play control, drawn the way the editorial card draws it (mockups/screens/39): a ring
+ * around the glyph, not a filled disc. The ring is the progress bar - the arc fills as the track
+ * plays, from the top and clockwise in a left-to-right layout, counter-clockwise in Arabic - so the
+ * control that starts the music also says how far into it you are.
+ *
+ * The arc follows position with a linear tween: a spring overshoots and then settles backwards,
+ * which reads as the song jumping. Reduce motion snaps the arc instead of animating it, and the
+ * value it snaps to is still the real position, so nothing lurches.
+ */
+@Composable
+fun HeroPlayRing(
+    playing: Boolean,
+    progress: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+) {
+    val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
+    val target = progress.coerceIn(0f, 1f)
+    val shownState = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = target,
+        animationSpec = if (reduce) {
+            androidx.compose.animation.core.snap()
+        } else {
+            androidx.compose.animation.core.tween(
+                durationMillis = 480,
+                easing = androidx.compose.animation.core.LinearEasing,
+            )
+        },
+        label = "hero-arc",
+    )
+    val shown = shownState.value
+    val ring = Color.White
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            // The mockup sets the ring on a dark translucent disc so it reads over any cover;
+            // without it the ring disappears into a light sleeve.
+            .background(Color.Black.copy(alpha = 0.34f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val stroke = 1.2.dp.toPx()
+            val inset = stroke / 2f
+            val box = androidx.compose.ui.geometry.Size(
+                width = this.size.width - stroke,
+                height = this.size.height - stroke,
+            )
+            drawArc(
+                color = ring.copy(alpha = 0.50f),
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = box,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(stroke),
+            )
+            if (shown > 0f) {
+                drawArc(
+                    color = ring,
+                    startAngle = -90f,
+                    sweepAngle = if (rtl) -360f * shown else 360f * shown,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                    size = box,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(
+                        width = stroke * 2f,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    ),
+                )
+            }
         }
+        Ic(if (playing) Ic.pause else Ic.play, 17.dp, ring)
     }
 }
 
