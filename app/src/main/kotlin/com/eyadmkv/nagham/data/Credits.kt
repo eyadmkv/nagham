@@ -27,6 +27,9 @@ object Credits {
                 // GPL-3.0: whoever receives a build must be able to get this library's source at
                 // the version we pinned, so the note names the version (docs/RELEASING.md).
                 Credit("InnerTubeX", S.t_stream_note, "GPL-3.0", "github.com/MetrolistGroup/innertubex"),
+                // Their queue and auto-skip rules, adapted file by file: each adapted file keeps
+                // their header and says "modified for Nagham". The note names the commit we read.
+                Credit("Metrolist", S.t_metrolist_note, "GPL-3.0", "github.com/MetrolistGroup/Metrolist"),
             ),
         ),
         CreditGroup(

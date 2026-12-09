@@ -268,4 +268,5 @@
     <string name="t_stream_no_audio">The audio did not arrive, try again</string>
     <string name="t_download_song">Download song</string>
     <string name="t_download_failed">Download did not finish</string>
+    <string name="t_metrolist_note">Download and auto-skip rules, commit 6b66f13</string>
 </resources>
