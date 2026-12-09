@@ -2,6 +2,10 @@ package com.eyadmkv.nagham.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -23,12 +27,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.draw.clip
@@ -46,6 +52,7 @@ import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.theme.NaghamType
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -80,8 +87,41 @@ fun NowPlayingScreen(
     val elapsedMs = (player.durationMs * progress).toLong()
     val remainingMs = (player.durationMs - elapsedMs).coerceAtLeast(0L)
     val artHeight = 380.dp
+    val scope = rememberCoroutineScope()
+    val pull = remember { Animatable(0f) }
+    val dismissAt = with(LocalDensity.current) { 150.dp.toPx() }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .offset { IntOffset(0, pull.value.roundToInt()) }
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onVerticalDrag = { change, delta ->
+                        change.consume()
+                        scope.launch {
+                            // Resistance grows as the screen is pulled down, and barely moves up.
+                            val next = pull.value + if (delta > 0) delta * 0.92f else delta * 0.25f
+                            pull.snapTo(next.coerceIn(-28f, 6000f))
+                        }
+                    },
+                    onDragEnd = {
+                        scope.launch {
+                            if (pull.value > dismissAt) {
+                                onBack()
+                                pull.snapTo(0f)
+                            } else {
+                                pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
+                            }
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch { pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)) }
+                    },
+                )
+            }
+            .background(MaterialTheme.colorScheme.surface),
+    ) {
         // The cover, full bleed, fading into the surface so the controls sit on solid ground.
         if (!player.artUri.isNullOrBlank()) {
             Box(
