@@ -137,7 +137,7 @@ fun AlbumScreen(
 
             Text(
                 album.title,
-                style = NaghamType.playerTitle,
+                style = NaghamType.albumTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 1,

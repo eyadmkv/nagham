@@ -86,7 +86,9 @@ object NaghamType {
     val breadcrumb = cairo(11.5f, FontWeight.Normal, 16f)
     val scanTitle = cairo(13f, FontWeight.SemiBold, 18f)
     val folderName = cairo(14f, FontWeight.SemiBold, 19f)
-    val playerTitle = cairo(25f, FontWeight.Bold, 29f)
+    val playerTitle = cairo(24f, FontWeight.Bold, 29f)
+    /** Album header title: 22/700 centred (docs/screens/03-album.md). */
+    val albumTitle = cairo(22f, FontWeight.Bold, 28f)
     /** Collection header over a sleeve (playlist, folder): 22dp bold, as the mockups set it. */
     val collectionTitle = cairo(22f, FontWeight.Bold, 26f)
     val playerSub = cairo(12.5f, FontWeight.Normal, 17f)
