@@ -144,16 +144,45 @@ private fun NaghamRoot() {
         bottomInset = bottomInset,
         reduceMotion = prefs.reduceMotion,
     ) {
+        // One rule for every destination: pushes slide in the direction of travel and pops mirror
+        // them; tabs, which are siblings, cross-fade; reduce motion snaps. The player keeps its own
+        // sleeve transition below.
+        val navRtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+            androidx.compose.ui.unit.LayoutDirection.Rtl
         NavHost(
             navController = nav,
             startDestination = "home",
             enterTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
-                else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
+                com.eyadmkv.nagham.ui.components.NavMotion.enter(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
             },
             exitTransition = {
-                if (prefs.reduceMotion) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
-                else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+                com.eyadmkv.nagham.ui.components.NavMotion.exit(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
+            },
+            popEnterTransition = {
+                com.eyadmkv.nagham.ui.components.NavMotion.enter(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
+            },
+            popExitTransition = {
+                com.eyadmkv.nagham.ui.components.NavMotion.exit(
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(initialState.destination.route),
+                    com.eyadmkv.nagham.ui.components.NavMotion.depth(targetState.destination.route),
+                    prefs.reduceMotion,
+                    navRtl,
+                )
             },
         ) {
             composable("home") {
