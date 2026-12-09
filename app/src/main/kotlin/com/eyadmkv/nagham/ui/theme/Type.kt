@@ -13,11 +13,20 @@ import com.eyadmkv.nagham.R
  * scale is expressed in weights rather than families. Times and counts carry tabular
  * figures so a running clock does not jitter.
  */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun cairoFont(weight: FontWeight) = Font(
+    R.font.cairo,
+    weight,
+    variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+        androidx.compose.ui.text.font.FontVariation.weight(weight.weight),
+    ),
+)
+
 val CairoFamily = FontFamily(
-    Font(R.font.cairo, FontWeight.Normal),
-    Font(R.font.cairo, FontWeight.Medium),
-    Font(R.font.cairo, FontWeight.SemiBold),
-    Font(R.font.cairo, FontWeight.Bold),
+    cairoFont(FontWeight.Normal),
+    cairoFont(FontWeight.Medium),
+    cairoFont(FontWeight.SemiBold),
+    cairoFont(FontWeight.Bold),
 )
 
 private fun cairo(
