@@ -1,6 +1,7 @@
 package com.eyadmkv.nagham.download
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
@@ -58,18 +59,29 @@ interface DownloadStore {
 class FileDownloadStore(private val file: java.io.File) : DownloadStore {
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = true }
 
+    /**
+     * Named, not looked up by type. This is the exact call that crashed 1.0.16 on open: the
+     * serializer plugin was missing, `encodeToString(tasks)` fell back to a reflective lookup of
+     * `List<DownloadTask>`, and kotlinx threw "Serializer for class 'wg0' is not found" while the
+     * first composition was restoring the queue.
+     */
+    private val taskListSerializer = ListSerializer(DownloadTask.serializer())
+
     override fun load(): List<DownloadTask> = runCatching {
-        if (!file.exists()) emptyList() else json.decodeFromString<List<DownloadTask>>(file.readText())
+        if (!file.exists()) emptyList() else json.decodeFromString(taskListSerializer, file.readText())
     }.getOrDefault(emptyList())
 
     override fun save(tasks: List<DownloadTask>) {
-        file.parentFile?.mkdirs()
-        // Write beside the real file and rename, so a crash mid-write cannot leave half a queue.
-        val temp = java.io.File(file.path + ".tmp")
-        temp.writeText(json.encodeToString(tasks))
-        if (!temp.renameTo(file)) {
-            file.writeText(temp.readText())
-            temp.delete()
+        // A disk that refuses the write is a lost queue, not a reason to take the app down.
+        runCatching {
+            file.parentFile?.mkdirs()
+            // Write beside the real file and rename, so a crash mid-write cannot leave half a queue.
+            val temp = java.io.File(file.path + ".tmp")
+            temp.writeText(json.encodeToString(taskListSerializer, tasks))
+            if (!temp.renameTo(file)) {
+                file.writeText(temp.readText())
+                temp.delete()
+            }
         }
     }
 }

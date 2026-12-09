@@ -45,8 +45,14 @@ class FileQueueStore(private val file: File) : QueuePersistence {
 
     private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
 
+    /**
+     * Named, not looked up by type. `decodeFromString<T>` resolves T reflectively at runtime when
+     * the compiler plugin is missing, which is how 1.0.16 shipped a crash on open.
+     */
+    private val snapshotSerializer = QueueSnapshot.serializer()
+
     override fun load(): QueueSnapshot? = runCatching {
-        if (!file.exists()) null else json.decodeFromString<QueueSnapshot>(file.readText())
+        if (!file.exists()) null else json.decodeFromString(snapshotSerializer, file.readText())
     }.getOrNull()
 
     override fun save(snapshot: QueueSnapshot) {
@@ -54,7 +60,7 @@ class FileQueueStore(private val file: File) : QueuePersistence {
             file.parentFile?.mkdirs()
             // Write beside the real file and rename: a crash mid-write must not leave half a queue.
             val temp = File(file.path + ".tmp")
-            temp.writeText(json.encodeToString(snapshot))
+            temp.writeText(json.encodeToString(snapshotSerializer, snapshot))
             if (!temp.renameTo(file)) {
                 file.writeText(temp.readText())
                 temp.delete()

@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    // The compiler plugin that writes the serializers. Without it every @Serializable class has
+    // no generated serializer, and kotlinx falls back to a reflective lookup by type that fails at
+    // runtime with "Serializer for class 'x' is not found" (1.0.16 shipped like that).
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // The release keystore never enters the repo. CI writes this file from a secret
@@ -26,8 +30,8 @@ android {
         applicationId = "com.eyadmkv.nagham"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.0.16"
+        versionCode = 18
+        versionName = "1.0.17"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the locales the app ships. Everything else falls back to ar.
         androidResources.localeFilters += listOf("ar", "en")

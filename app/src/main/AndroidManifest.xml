@@ -29,10 +29,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The error screen runs in its own process so it still opens when the main one is
+             what just broke. See data/crash/CrashLog.kt. -->
         <activity
             android:name=".ui.CrashActivity"
             android:exported="false"
-            android:label="تقرير العطل" />
+            android:excludeFromRecents="true"
+            android:process=":crash"
+            android:label="@string/crash_title"
+            android:theme="@style/Theme.Nagham" />
 
         <service
             android:name=".playback.PlaybackService"

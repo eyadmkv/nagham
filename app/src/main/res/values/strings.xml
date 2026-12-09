@@ -272,4 +272,26 @@
     <string name="t_audio_quality">جودة الصوت</string>
     <string name="t_quality_high">عالية</string>
     <string name="t_quality_auto">تلقائي</string>
+
+    <!-- The crash screen. It is drawn with plain views in its own process, so it keeps its
+         own strings rather than going through S. -->
+    <string name="crash_title">التطبيق وقف</string>
+    <string name="crash_body_checking">بنتأكد لو فيه نسخة أحدث.</string>
+    <string name="crash_body_update">فيه نسخة أحدث. حدّث وهيرجع يشتغل عادي.</string>
+    <string name="crash_body_no_update">مفيش نسخة أحدث دلوقتي. افتح التطبيق تاني، ولو رجع وقف ابعتلنا التفاصيل.</string>
+    <string name="crash_body_offline">مفيش نت، فمش قادرين نتأكد من التحديث.</string>
+    <string name="crash_update">حدّث التطبيق</string>
+    <string name="crash_restart">افتح التطبيق تاني</string>
+    <string name="crash_retry">جرّب التحديث تاني</string>
+    <string name="crash_share">ابعت التفاصيل</string>
+    <string name="crash_copy">انسخ التفاصيل</string>
+    <string name="crash_copied">التفاصيل اتنسخت</string>
+    <string name="crash_details_show">شوف التفاصيل</string>
+    <string name="crash_details_hide">اقفل التفاصيل</string>
+    <string name="crash_version">الإصدار %1$s</string>
+    <string name="crash_downloading">بننزّل التحديث… %1$s٪</string>
+    <string name="crash_opening_installer">بنفتح المثبّت…</string>
+    <string name="crash_install_failed">التحديث منزلش. جرّب تاني.</string>
+    <string name="crash_no_details">مفيش تفاصيل محفوظة.</string>
+    <string name="crash_share_subject">تقرير عطل نغم</string>
 </resources>
