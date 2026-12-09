@@ -81,7 +81,11 @@ jobs:
           target: google_apis
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # The 2026-12-09 run failed with "Timeout waiting for emulator to boot":
+          # the headless runner has no GPU, so the emulator must be told to use the
+          # software renderer, and the boot gets a longer budget than the default.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          emulator-boot-timeout: 900
           disable-animations: true
           script: ./gradlew :app:connectedDebugAndroidTest --stacktrace
 
