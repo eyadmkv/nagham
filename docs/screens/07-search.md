@@ -149,3 +149,10 @@ then albums, then artists, each under a section head.
 - Every action in the row sheet does what it says; nothing is listed that the app cannot do.
 - Arabic and English both lay out from the same file: every edge is a start or an end, never a
   left or a right.
+
+## The real screen
+
+`58-search-real.png` is not a mockup: it is `ScreenshotTest.search()`, captured by the test
+workflow on this branch and copied here unchanged, so the picture is the screen the build
+actually compiles. It shows the library source answering a query in the field, with the
+source switch and the filter row absent by design (they never share the screen with results).
