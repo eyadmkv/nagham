@@ -46,7 +46,12 @@ fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
 fun NaghamSwitch(checked: Boolean, onToggle: () -> Unit) {
     val track = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val thumb = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.outline
-    val offset by animateDpAsState(if (checked) 21.dp else 3.dp, label = "thumb")
+    val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
+    val offset by animateDpAsState(
+        if (checked) 21.dp else 3.dp,
+        animationSpec = if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(),
+        label = "thumb",
+    )
     Box(
         Modifier
             .size(width = 44.dp, height = 26.dp)

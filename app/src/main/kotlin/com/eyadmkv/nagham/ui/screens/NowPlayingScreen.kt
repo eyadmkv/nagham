@@ -88,6 +88,7 @@ fun NowPlayingScreen(
     val remainingMs = (player.durationMs - elapsedMs).coerceAtLeast(0L)
     val artHeight = 380.dp
     val scope = rememberCoroutineScope()
+    val reduceMotion = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
     val pull = remember { Animatable(0f) }
     val dismissAt = with(LocalDensity.current) { 150.dp.toPx() }
 
@@ -110,13 +111,18 @@ fun NowPlayingScreen(
                             if (pull.value > dismissAt) {
                                 onBack()
                                 pull.snapTo(0f)
+                            } else if (reduceMotion) {
+                                pull.snapTo(0f)
                             } else {
                                 pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
                             }
                         }
                     },
                     onDragCancel = {
-                        scope.launch { pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)) }
+                        scope.launch {
+                            if (reduceMotion) pull.snapTo(0f)
+                            else pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
+                        }
                     },
                 )
             }

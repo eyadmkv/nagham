@@ -122,8 +122,20 @@ private fun NaghamRoot() {
         onOpenPlayer = { nav.navigate("player") { launchSingleTop = true } },
         showBar = route != "player" && route != "about",
         bottomInset = bottomInset,
+        reduceMotion = prefs.reduceMotion,
     ) {
-        NavHost(navController = nav, startDestination = "home") {
+        NavHost(
+            navController = nav,
+            startDestination = "home",
+            enterTransition = {
+                if (prefs.reduceMotion) androidx.compose.animation.EnterTransition.None
+                else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+            },
+            exitTransition = {
+                if (prefs.reduceMotion) androidx.compose.animation.ExitTransition.None
+                else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+            },
+        ) {
             composable("home") {
                 HomeScreen(
                     state = state,
@@ -193,6 +205,8 @@ private fun NaghamRoot() {
                     onBack = { nav.popBackStack() },
                     onRescan = { vm.refresh() },
                     onOpenAbout = { nav.navigate("about") },
+                    reduceMotion = prefs.reduceMotion,
+                    onReduceMotionChange = { vm.setReduceMotion(it) },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

@@ -33,6 +33,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         Prefs(),
     )
 
+    fun setReduceMotion(value: Boolean) {
+        viewModelScope.launch { app.settings.setReduceMotion(value) }
+    }
+
     fun setPermission(granted: Boolean) {
         _state.update { it.copy(permission = granted) }
         if (granted) refresh()

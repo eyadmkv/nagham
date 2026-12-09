@@ -241,10 +241,13 @@ fun NaghamScaffold(
     onOpenPlayer: () -> Unit,
     showBar: Boolean = true,
     bottomInset: Dp = 0.dp,
+    reduceMotion: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduceMotion,
+        ) { content() }
         if (showBar) {
             BottomStack(
                 player = player,

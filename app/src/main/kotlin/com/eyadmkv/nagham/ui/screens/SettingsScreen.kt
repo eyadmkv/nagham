@@ -53,6 +53,8 @@ fun SettingsScreen(
     versionLabel: String = "نغم",
     updateLabel: String = "تحقق الآن",
     updateAvailable: Boolean = false,
+    reduceMotion: Boolean = false,
+    onReduceMotionChange: (Boolean) -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -82,6 +84,18 @@ fun SettingsScreen(
             NavRow("لوحة الألوان", "تلقائي") {}
             NavRow("الأرقام", "عربية ٠١٢٣") {}
             NavRow("المظهر", "داكن") {}
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "تقليل الحركة",
+                    style = NaghamType.settingsRow,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                NaghamSwitch(checked = reduceMotion, onChange = onReduceMotionChange)
+            }
         }
 
         GroupLabel("المكتبة")

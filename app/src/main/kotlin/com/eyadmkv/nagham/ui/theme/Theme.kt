@@ -41,6 +41,12 @@ private val WarmScheme = darkColorScheme(
     onError = Warm.onError,
 )
 
+/**
+ * Whether the user asked for less motion. Every animation reads this: when it is on, transitions
+ * snap instead of tween, springs become jumps, and nothing slides.
+ */
+val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 fun NaghamTheme(
     dynamic: Boolean = true,
