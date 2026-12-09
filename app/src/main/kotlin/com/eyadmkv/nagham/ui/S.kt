@@ -287,4 +287,6 @@ object S {
     val t_search_remove: String get() = Localized.str(R.string.t_search_remove)
     val t_search_playlists: String get() = Localized.str(R.string.t_search_playlists)
     val t_search_remove_download: String get() = Localized.str(R.string.t_search_remove_download)
+    val t_search_submit: String get() = Localized.str(R.string.t_search_submit)
+    val t_more: String get() = Localized.str(R.string.t_more)
 }

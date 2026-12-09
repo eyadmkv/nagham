@@ -124,6 +124,9 @@ fun SearchScreen(
     // Every submit starts a new search generation. A reply from an older one is dropped: the
     // field can hold B while A is still in the air, and A must not land on top of B.
     var generation by remember { mutableStateOf(0) }
+    // The same idea for playback: a stream that takes a second to resolve must not start on
+    // top of whatever the person played in the meantime.
+    var playGeneration by remember { mutableStateOf(0) }
 
     // The preference wins over the saved selection: with streaming off there is no YouTube
     // source to search, whatever this screen was last left on.
@@ -222,6 +225,18 @@ fun SearchScreen(
         run(entry.title)
     }
 
+    // Coming back to a screen the system rebuilt: the field and the filter survive in the saved
+    // state, the page behind them does not. Ask once for the pair that is already on screen.
+    var restored by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!restored) {
+            restored = true
+            if (activeSource == Source.YOUTUBE && submitted.isNotBlank() && page == null) {
+                run(submitted, currentFilter)
+            }
+        }
+    }
+
     val library = state.library
     // The library answers per keystroke: it is a filter over what is already on the phone, and
     // waiting for a submit would make it slower than the search it replaced. YouTube answers on
@@ -255,11 +270,18 @@ fun SearchScreen(
     val showArtists = activeSource == Source.YOUTUBE &&
         (currentFilter == SearchFilter.ALL || currentFilter == SearchFilter.ARTISTS)
 
+    // What the filter actually put on screen: "no results" has to be true of the rows the
+    // person can see, not of rows the filter is hiding, and it is only final once the page has
+    // no continuation left to ask for.
+    val shownRows = (showSongs && songs.isNotEmpty()) ||
+        (showAlbums && albums.isNotEmpty()) ||
+        (showArtists && artists.isNotEmpty()) ||
+        (playlists.isNotEmpty() && currentFilter == SearchFilter.ALL)
     val empty = q.isNotEmpty() && !busy && failure == null && (
         if (activeSource == Source.LIBRARY) {
             localTracks.isEmpty() && localAlbums.isEmpty() && localArtists.isEmpty()
         } else {
-            page != null && songs.isEmpty() && albums.isEmpty() && artists.isEmpty() && playlists.isEmpty()
+            page != null && page?.continuation == null && !shownRows
         }
         )
 
@@ -279,6 +301,7 @@ fun SearchScreen(
                 },
                 onSubmit = { run(query) },
                 placeholder = S.t_search_hint,
+                submitLabel = S.t_search_submit,
             )
         }
 
@@ -431,6 +454,7 @@ fun SearchScreen(
                                         albumId = track.albumId,
                                     ),
                                 )
+                                playGeneration += 1
                                 onPlayLocal(localTracks, index)
                             },
                         )
@@ -549,11 +573,36 @@ fun SearchScreen(
                                 // its own row instead of failing silently inside the player. The
                                 // player's open then hits the resolver's cache, not a second request.
                                 if (pendingId == null) {
+                                    playGeneration += 1
+                                    val mine = playGeneration
+                                    // A song the phone already has plays from the phone: a stream
+                                    // is the fallback, not the first answer.
+                                    val local = library.tracks.firstOrNull {
+                                        it.title.equals(song.title, true) &&
+                                            (song.artist.isBlank() || it.artist.equals(song.artist, true))
+                                    }
+                                    if (local != null) {
+                                        history.record(
+                                            SearchEntry(
+                                                id = song.videoId,
+                                                kind = SearchEntryKind.TRACK,
+                                                source = SearchSource.YOUTUBE,
+                                                title = song.title,
+                                                subtitle = song.artist,
+                                                artwork = song.thumbnailUrl,
+                                            ),
+                                        )
+                                        onPlayLocal(listOf(local), 0)
+                                        return@SearchResultRow
+                                    }
                                     pendingId = song.videoId
                                     rowFailure = null
                                     scope.launch {
                                         val outcome = NaghamApp.instance.streaming.resolve(song.videoId)
                                         pendingId = null
+                                        // Something else was played while this was resolving: the
+                                        // resolve is stale and the queue is not its to replace.
+                                        if (mine != playGeneration) return@launch
                                         val trouble = outcome.exceptionOrNull()
                                         if (trouble == null) {
                                             history.record(
@@ -614,7 +663,7 @@ fun SearchScreen(
                 }
 
                 val continuation = page?.continuation
-                if (continuation != null && !busy) {
+                if (continuation != null && !busy && failure == null) {
                     item {
                         // Composed only when the list reaches it, so the page is asked for when
                         // the owner scrolls to the end rather than on the first frame.

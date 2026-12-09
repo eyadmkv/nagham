@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +76,8 @@ fun SearchField(
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
     placeholder: String,
+    /** What the glyph is called out loud: it is a button, so it needs a name. */
+    submitLabel: String,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -95,7 +99,7 @@ fun SearchField(
                 .clickable(enabled = query.isNotBlank(), onClick = onSubmit),
             contentAlignment = Alignment.Center,
         ) {
-            Ic(Ic.search, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            Ic(Ic.search, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant, submitLabel)
         }
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
@@ -175,6 +179,19 @@ fun PillSegmentedControl(
             ) {
                 options.forEachIndexed { index, label ->
                     val on = index == selected
+                    // DESIGN.md asks for the selection colours to change over 150ms without the
+                    // pill moving, so the fill and the label cross-fade where they sit.
+                    val fill by animateColorAsState(
+                        targetValue = if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        animationSpec = tween(150),
+                        label = "segmentFill",
+                    )
+                    val ink by animateColorAsState(
+                        targetValue = if (on) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onSurface,
+                        animationSpec = tween(150),
+                        label = "segmentInk",
+                    )
                     Box(
                         Modifier
                             // Two options split the track; more than two keep the width their
@@ -182,9 +199,7 @@ fun PillSegmentedControl(
                             .then(if (scrolls) Modifier else Modifier.weight(1f))
                             .height(34.dp)
                             .clip(RoundedCornerShape(17.dp))
-                            .background(
-                                if (on) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            )
+                            .background(fill)
                             .clickable { if (!on) onSelect(index) }
                             // 9dp, not 18: the search screen's five filters have to be all
                             // visible at 360dp, and the scroll below is the fallback for labels
@@ -195,8 +210,7 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = NaghamType.segmentLabel,
-                            color = if (on) MaterialTheme.colorScheme.onSecondaryContainer
-                            else MaterialTheme.colorScheme.onSurface,
+                            color = ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -269,7 +283,7 @@ fun SearchResultRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            RowMoreButton(onClick = onMore)
+            RowMoreButton(onClick = onMore, label = S.t_more)
         }
         if (showDivider) {
             // The same hairline the grouped lists draw, not a Material divider: one rule for
@@ -344,7 +358,7 @@ fun RecentSearchRow(
  * other side begins, rather than a whole button's width short of it.
  */
 @Composable
-fun RowMoreButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun RowMoreButton(onClick: () -> Unit, label: String, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(36.dp)
@@ -352,7 +366,7 @@ fun RowMoreButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Ic(Ic.moreVertical, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Ic(Ic.moreVertical, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant, label)
     }
 }
 
@@ -381,8 +395,10 @@ private fun Modifier.fadeTrailing(width: Dp): Modifier = composed {
             drawRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(Color.Black, Color.Transparent),
-                    startX = if (rtl) edge else edge - fade,
-                    endX = if (rtl) fade else edge,
+                    // RTL fades the left edge: opaque from 28dp in, transparent at x=0. Doing it
+                    // from the right edge instead washes the whole row.
+                    startX = if (rtl) fade else edge - fade,
+                    endX = if (rtl) 0f else edge,
                 ),
                 blendMode = BlendMode.DstIn,
             )
