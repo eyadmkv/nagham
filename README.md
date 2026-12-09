@@ -44,13 +44,13 @@ Google Play, and they sit at the path Play's fastlane tooling reads, so the stor
 README use the same files. Nagham is not on Play yet: the APK comes from the app page above.
 
 <p>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/01-home.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/01-home.png" width="118" alt="لوحة ١: موسيقاك على جهازك"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/02-now-playing.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/02-now-playing.png" width="118" alt="لوحة ٢: شاشة مشغّل كاملة بلون خلفيتك"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/03-lyrics.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/03-lyrics.png" width="118" alt="لوحة ٣: الكلمات بتمشي مع الأغنية"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/04-library.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/04-library.png" width="118" alt="لوحة ٤: أغانيك وألبوماتك وفنانينك في مكان واحد"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/05-search.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/05-search.png" width="118" alt="لوحة ٥: دوّر بالعربي من غير تشكيل"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/06-folders.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/06-folders.png" width="118" alt="لوحة ٦: مجلداتك زي ما هي على الجهاز"></a>
-  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/07-no-account.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/07-no-account.png" width="118" alt="لوحة ٧: من غير حساب، ولا رفع، ولا سحابة"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/01-home.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/01-home.png" width="110" alt="لوحة ١: موسيقاك على جهازك"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/02-now-playing.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/02-now-playing.png" width="110" alt="لوحة ٢: شاشة مشغّل كاملة بلون خلفيتك"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/03-lyrics.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/03-lyrics.png" width="110" alt="لوحة ٣: الكلمات بتمشي مع الأغنية"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/04-library.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/04-library.png" width="110" alt="لوحة ٤: أغانيك وألبوماتك وفنانينك في مكان واحد"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/05-search.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/05-search.png" width="110" alt="لوحة ٥: دوّر بالعربي من غير تشكيل"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/06-folders.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/06-folders.png" width="110" alt="لوحة ٦: مجلداتك زي ما هي على الجهاز"></a>
+  <a href="fastlane/metadata/android/ar/images/phoneScreenshots/07-no-account.png"><img src="fastlane/metadata/android/ar/images/phoneScreenshots/07-no-account.png" width="110" alt="لوحة ٧: من غير حساب، ولا رفع، ولا سحابة"></a>
 </p>
 
 One at a time, at a larger size:
