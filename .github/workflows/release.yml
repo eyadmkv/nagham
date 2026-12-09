@@ -33,8 +33,12 @@ jobs:
         run: |
           tag="${{ github.event.inputs.tag || github.ref_name }}"
           name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          # The shared update API reads the Android version code from the release body: a GitHub
+          # release carries a tag, not a versionCode, and the updater compares numbers.
+          code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           if [ "v$name" != "$tag" ]; then
             echo "::error::tag $tag does not match versionName $name in app/build.gradle.kts"
             exit 1
@@ -96,6 +100,8 @@ jobs:
             nagham-${{ steps.version.outputs.tag }}-source.tar.gz
           body: |
             Signed release APK, built from tag `${{ steps.version.outputs.tag }}`.
+
+            versionCode: ${{ steps.version.outputs.code }}
 
             The corresponding source for this build is attached as
             `nagham-${{ steps.version.outputs.tag }}-source.tar.gz`. Nagham is
