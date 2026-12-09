@@ -2,6 +2,10 @@ package com.eyadmkv.nagham.screens
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,10 +77,16 @@ import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
+import androidx.test.core.app.ApplicationProvider
+import coil.Coil
+import coil.ImageLoader
+import kotlinx.coroutines.Dispatchers
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -91,6 +102,19 @@ class ScreenshotTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /**
+     * Coil decodes on Dispatchers.IO by default and Robolectric does not wait for that thread, so
+     * every row captured came out with the placeholder instead of the artwork the mockup shows.
+     * Unconfined decodes on the calling thread, so the frame that is drawn already has the art.
+     */
+    @Before
+    fun coilResolvesBeforeTheFrameIsDrawn() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        Coil.setImageLoader(
+            ImageLoader.Builder(context).dispatcher(Dispatchers.Unconfined).build(),
+        )
+    }
 
     private val artDir = File("../mockups/art")
     private fun art(name: String): String = File(artDir, "$name.jpg").absoluteFile.toURI().toString()
@@ -166,13 +190,94 @@ class ScreenshotTest {
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
-        rule.mainClock.advanceTimeBy(600)
+        // Coil resolves artwork off the composition, so one frame is not enough: idle the looper
+        // between frames until the images have landed, then draw the frame that has them.
+        repeat(4) {
+            rule.mainClock.advanceTimeBy(400)
+            rule.waitForIdle()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
         rule.waitForIdle()
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
+        drawSystemChrome(bitmap)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /**
+     * The status bar and the gesture bar belong to the system, not to the app, so a Robolectric
+     * capture has neither and the top and bottom of every comparison was a false difference. The
+     * mockups draw both at their own metrics (mockups/source/base.css: a 26px status bar with
+     * 11.5px 600 type, a 22px gesture band with a 104x4px pill), so the harness draws the same
+     * stand-in. It is drawn over the app's own frame, so content in the wrong place still shows.
+     */
+    private fun drawSystemChrome(bitmap: Bitmap) {
+        val canvas = Canvas(bitmap)
+        val density = 3f
+        fun dp(value: Float): Float = value * density
+        val ink = 0xFFE6E2D8.toInt()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
+        val barCentre = dp(13f)
+
+        val clock = Paint(paint).apply {
+            textSize = dp(11.5f)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("١١:٥٢", bitmap.width - dp(14f), barCentre - (clock.descent() + clock.ascent()) / 2f, clock)
+
+        var x = dp(14f)
+        val icon = dp(13f)
+        // The mockup draws the group in RTL order, so the battery sits nearest the edge.
+        floatArrayOf(0.94f, 0.76f, 0.58f, 0.42f).forEachIndexed { index, height ->
+            paint.alpha = if (index == 3) 90 else 255
+            val barHeight = icon * height * 0.72f
+            canvas.drawRoundRect(
+                RectF(x + index * dp(3.7f), barCentre + icon / 2f - barHeight, x + index * dp(3.7f) + dp(2.6f), barCentre + icon / 2f),
+                dp(0.8f), dp(0.8f), paint,
+            )
+        }
+        paint.alpha = 255
+        x += dp(16f)
+        val stroke = Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.5f); strokeCap = Paint.Cap.ROUND }
+        canvas.drawArc(RectF(x, barCentre - icon * 0.42f, x + icon, barCentre + icon * 0.58f), 215f, 110f, false, stroke)
+        canvas.drawArc(RectF(x + dp(2.6f), barCentre - icon * 0.1f, x + icon - dp(2.6f), barCentre + icon * 0.5f), 215f, 110f, false, stroke)
+        canvas.drawCircle(x + icon / 2f, barCentre + icon * 0.34f, dp(1.25f), paint)
+        x += dp(16f)
+        val battery = RectF(x, barCentre - icon * 0.34f, x + dp(18f), barCentre + icon * 0.34f)
+        canvas.drawRoundRect(battery, dp(3.4f), dp(3.4f), Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.3f) })
+        canvas.drawRoundRect(RectF(battery.left + dp(2f), battery.top + dp(2f), battery.left + dp(13.4f), battery.bottom - dp(2f)), dp(2.1f), dp(2.1f), paint)
+        canvas.drawRect(battery.right + dp(1.4f), barCentre - dp(1.8f), battery.right + dp(2.4f), barCentre + dp(1.8f), paint)
+
+        val gest = Paint(paint).apply { color = 0x8CE6E2D8.toInt() }
+        val centreY = bitmap.height - dp(11f)
+        canvas.drawRoundRect(
+            RectF(bitmap.width / 2f - dp(52f), centreY - dp(2f), bitmap.width / 2f + dp(52f), centreY + dp(2f)),
+            dp(2f), dp(2f), gest,
+        )
+    }
+
+    /** The screen a sheet opens over: the player, so the scrim and the sheet read as they do. */
+    @Composable
+    private fun PlayerBehind(content: @Composable () -> Unit) {
+        Box(Modifier.fillMaxSize()) {
+            NowPlayingScreen(
+                player = player,
+                arabicDigits = true,
+                onBack = {},
+                onToggle = {},
+                onNext = {},
+                onPrevious = {},
+                onSeek = {},
+                onShuffle = {},
+                onRepeat = {},
+                topInset = 26.dp,
+                bottomInset = 22.dp,
+            )
+            content()
+        }
     }
 
     @Test
@@ -846,6 +951,7 @@ class ScreenshotTest {
 
     @Test
     fun sheetPlaylist() = shot("19-sheet-playlist") {
+        PlayerBehind {
         AddToPlaylistSheet(
             player = player,
             trackLine = "مزيكا وخوف · لخفة",
@@ -859,6 +965,7 @@ class ScreenshotTest {
             onClose = {},
             topInset = 26.dp,
         )
+        }
     }
 
     @Test
@@ -868,6 +975,7 @@ class ScreenshotTest {
 
     @Test
     fun sheetTimer() = shot("21-sheet-timer") {
+        PlayerBehind {
         SleepTimerSheet(
             player = player,
             choices = listOf(
@@ -881,6 +989,7 @@ class ScreenshotTest {
             onClose = {},
             topInset = 26.dp,
         )
+        }
     }
 
     @Test
