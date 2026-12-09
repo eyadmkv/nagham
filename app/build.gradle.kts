@@ -30,8 +30,8 @@ android {
         applicationId = "com.eyadmkv.nagham"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "1.0.18"
+        versionCode = 20
+        versionName = "1.0.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the locales the app ships. Everything else falls back to ar.
         androidResources.localeFilters += listOf("ar", "en")
@@ -105,6 +105,10 @@ dependencies {
     implementation(libs.innertubex)
     // The library brings ktor-client-core but no engine.
     implementation(libs.ktor.client.okhttp)
+    // It also sends every request body as a @Serializable object, which ktor can only serialize
+    // with a content converter installed on the client (InnerTubeStreamClient).
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

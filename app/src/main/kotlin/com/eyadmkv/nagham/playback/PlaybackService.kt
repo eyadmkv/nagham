@@ -32,8 +32,12 @@ class PlaybackService : MediaSessionService() {
         val autoSkip = AutoSkip()
         player.addListener(object : androidx.media3.common.Player.Listener {
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                val failure = failureFor(error)
+                // The screen says why instead of sitting at 0:00, and the reason is cleared by the
+                // next track that actually plays.
+                PlaybackFailure.set(failure)
                 val decision = autoSkip.onFailure(
-                    failure = com.eyadmkv.nagham.data.streaming.StreamFailure.Gone(error.message),
+                    failure = failure,
                     repeatOne = player.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE,
                     playIntent = player.playWhenReady,
                     hasNext = player.hasNextMediaItem(),
@@ -47,11 +51,47 @@ class PlaybackService : MediaSessionService() {
                 }
             }
 
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                PlaybackFailure.clear()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == androidx.media3.common.Player.STATE_READY) PlaybackFailure.clear()
+            }
+
             override fun onEvents(player: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
                 autoSkip.onPosition(player.currentPosition, player.isPlaying)
             }
         })
         session = MediaSession.Builder(this, player).build()
+    }
+
+    /**
+     * What kind of failure the player hit, told apart instead of all being called a dead track.
+     *
+     * A track that will not resolve throws [com.eyadmkv.nagham.data.streaming.StreamFailure] and
+     * the data source carries it here as the cause; when the player failed below that, its own
+     * error code still separates "the network is gone" from "this file is not there". Calling an
+     * offline phone a dead track is what used to walk the queue to its end.
+     */
+    private fun failureFor(error: androidx.media3.common.PlaybackException): com.eyadmkv.nagham.data.streaming.StreamFailure {
+        var cause: Throwable? = error
+        var depth = 0
+        while (cause != null && depth < 8) {
+            (cause as? com.eyadmkv.nagham.data.streaming.StreamFailure)?.let { return it }
+            cause = cause.cause
+            depth++
+        }
+        return when (error.errorCode) {
+            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            -> com.eyadmkv.nagham.data.streaming.StreamFailure.Offline(error)
+
+            androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                com.eyadmkv.nagham.data.streaming.StreamFailure.Gone(error.message)
+
+            else -> com.eyadmkv.nagham.data.streaming.StreamFailure.RequestFailed(error.message, error)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

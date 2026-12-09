@@ -302,7 +302,8 @@ fun GroupRow(
                 // The row answers the same way everywhere: a name that is not a site or a
                 // placeholder, and a second line only when it says something the first does not.
                 Text(
-                    com.eyadmkv.nagham.ui.Display.name(title, subtitle),
+                    com.eyadmkv.nagham.ui.Display.readableName(title, subtitle)
+                        ?: com.eyadmkv.nagham.ui.S.track_untitled,
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowTitle,
                     color = if (playing && highlightTitle) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface,

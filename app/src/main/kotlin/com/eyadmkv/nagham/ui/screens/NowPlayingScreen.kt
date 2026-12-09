@@ -264,17 +264,21 @@ fun NowPlayingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconBtn(Ic.chevronDown, S.s058, onClick = closePlayer, tint = Color(0xFFF6F1EA))
-                Row(
-                    Modifier
-                        .height(26.dp)
-                        .clip(CircleShape)
-                        .background(Color(0x6B0C0B09))
-                        .padding(horizontal = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Ic(Ic.smartphone, 13.dp, Color(0xFFF2EDE6))
-                    Text(S.s243, style = NaghamType.overline, color = Color(0xFFF2EDE6))
+                // "From your device" is only true of the device's own files. A streamed track
+                // said it too, which made the pill a decoration instead of information.
+                if (!player.isStream) {
+                    Row(
+                        Modifier
+                            .height(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x6B0C0B09))
+                            .padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Ic(Ic.smartphone, 13.dp, Color(0xFFF2EDE6))
+                        Text(S.s243, style = NaghamType.overline, color = Color(0xFFF2EDE6))
+                    }
                 }
                 IconBtn(Ic.ellipsis, S.s123, onClick = onMore, tint = Color(0xFFF6F1EA))
             }
@@ -302,8 +306,8 @@ fun NowPlayingScreen(
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            com.eyadmkv.nagham.ui.Display.name(shownTitle, shownArtist)
-                                .ifEmpty { S.s213 },
+                            com.eyadmkv.nagham.ui.Display.readableName(shownTitle, shownArtist)
+                                ?: if (shownTitle.isBlank() && shownArtist.isBlank()) S.s213 else S.track_untitled,
                             style = NaghamType.playerTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
@@ -353,7 +357,19 @@ fun NowPlayingScreen(
                 // The bar fills from the start edge, so the elapsed time sits on that side: right in
                 // Arabic, left in English.
                 val timeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
-                Row(
+                val failure = player.failure
+                if (failure != null && player.durationMs <= 0L) {
+                    // A track that never loaded says why. Two zeros and a dead play button is the
+                    // one thing that looks like the app itself broke.
+                    Text(
+                        com.eyadmkv.nagham.ui.streamFailureText(failure),
+                        style = NaghamType.seekTime,
+                        color = timeColor,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                    )
+                } else Row(
                     Modifier.fillMaxWidth().padding(top = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {

@@ -7,7 +7,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import com.eyadmkv.nagham.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
@@ -23,7 +27,6 @@ import java.security.MessageDigest
 object UpdateInstaller {
 
     const val ActionInstallResult = "com.eyadmkv.nagham.INSTALL_RESULT"
-    const val ExtraStatus = "status"
 
     suspend fun download(context: Context, info: UpdateInfo, onProgress: (Int) -> Unit): File =
         withContext(Dispatchers.IO) {
@@ -102,14 +105,51 @@ object UpdateInstaller {
     }
 }
 
-/** The system's answer to a committed session; the pending-user-action case opens its screen. */
+/**
+ * What the last install did, for the screen that offered it.
+ *
+ * The session answers long after the download coroutine has returned, so its outcome needs a place
+ * to land that the UI can still read. Nothing is shown for a successful hand-off: the system
+ * installer is about to take over the screen.
+ */
+object UpdateInstallState {
+
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    fun fail(text: String) {
+        _message.value = text
+    }
+
+    fun clear() {
+        _message.value = null
+    }
+}
+
+/**
+ * The system's answer to a committed session.
+ *
+ * The status arrives in [PackageInstaller.EXTRA_STATUS] ("android.content.pm.extra.STATUS") and the
+ * screen the person has to confirm on arrives in [Intent.EXTRA_INTENT]. Reading the status from a
+ * key of our own meant the pending-user-action case never matched, so the confirmation screen was
+ * never opened and the update simply never installed - downloaded, then nothing.
+ */
 class UpdateInstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val status = intent.getIntExtra(UpdateInstaller.ExtraStatus, PackageInstaller.STATUS_FAILURE)
-        if (status != PackageInstaller.STATUS_PENDING_USER_ACTION) return
-        @Suppress("DEPRECATION")
-        val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(confirm)
+        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                @Suppress("DEPRECATION")
+                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(confirm)
+            }
+            PackageInstaller.STATUS_SUCCESS -> UpdateInstallState.clear()
+            else -> {
+                val detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                val line = context.getString(R.string.update_install_failed)
+                UpdateInstallState.fail(if (detail.isNullOrBlank()) line else "$line ($detail)")
+            }
+        }
     }
 }

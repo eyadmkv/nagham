@@ -136,6 +136,16 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private val _updateError = MutableStateFlow<String?>(null)
     val updateError: StateFlow<String?> = _updateError
 
+    /**
+     * The installer answers the session later, after the download coroutine is done, so its
+     * failure is picked up here rather than from a return value.
+     */
+    private val installOutcome = viewModelScope.launch {
+        com.eyadmkv.nagham.data.update.UpdateInstallState.message.collect { text ->
+            if (text != null) _updateError.value = text
+        }
+    }
+
     /** Fetches the offered APK, checks it against the manifest hash, and hands it to the installer. */
     fun installUpdate(context: android.content.Context) {
         val info = _update.value ?: return

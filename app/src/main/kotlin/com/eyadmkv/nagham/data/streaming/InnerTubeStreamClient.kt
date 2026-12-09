@@ -20,8 +20,11 @@ import com.metrolist.innertubex.sabr.SabrFailureKind
 import com.metrolist.innertubex.sabr.SabrProtocolException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.io.InterruptedIOException
 import kotlinx.coroutines.CancellationException
@@ -65,7 +68,22 @@ class InnerTubeStreamClient(
     private val hasNetwork: () -> Boolean = { true },
 ) : StreamSource, AutoCloseable {
 
-    private val http: HttpClient = HttpClient(OkHttp)
+    /**
+     * The library sends every request body as a `@Serializable` object (`SearchBody`,
+     * `PlayerBody`, ...). ktor can only serialize one when a content converter is installed, so a
+     * bare engine client throws "Fail to prepare request body for sending" inside the send
+     * pipeline before a byte leaves the phone - which is why every search and every streamed
+     * track failed on 1.0.18, the first release with streaming on by default.
+     */
+    private val http: HttpClient = HttpClient(OkHttp) {
+        install(ContentNegotiation) {
+            // YouTube adds fields without warning; an unknown key is not a failure.
+            json(Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            })
+        }
+    }
 
     private val innerTube: InnerTube = InnerTube(httpClient = http)
 

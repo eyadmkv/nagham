@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.data.streaming.StreamFailure
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,10 @@ data class PlayerUiState(
     val hasPrevious: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: Int = 0,
+    /** The item came from YouTube Music rather than from a file on the phone. */
+    val isStream: Boolean = false,
+    /** Why the current item will not play, while it will not play. */
+    val failure: StreamFailure? = null,
 ) {
     val progress: Float
         get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -122,6 +127,8 @@ class PlaybackConnection(private val context: Context) {
                 hasPrevious = c.hasPreviousMediaItem(),
                 shuffle = c.shuffleModeEnabled,
                 repeat = c.repeatMode,
+                isStream = item?.localConfiguration?.uri?.scheme == StreamingRepository.SCHEME,
+                failure = PlaybackFailure.current,
             )
         }
     }

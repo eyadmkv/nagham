@@ -45,4 +45,29 @@ class DisplayTest {
         assertThat(Display.name(title, artist)).isEqualTo(title)
         assertThat(Display.secondLine(title, artist)).isNull()
     }
+
+    @Test
+    fun aMachineNameIsNotATitle() {
+        // The tag-less file that showed "1a014366658c" as a song on the player.
+        assertThat(Display.name("1a014366658c", "\u0645\u0632\u064a\u0643\u0627 \u0648\u062e\u0648\u0641 HD"))
+            .isEqualTo("\u0645\u0632\u064a\u0643\u0627 \u0648\u062e\u0648\u0641 HD")
+        // And the artist it fell back to is not then printed under itself.
+        assertThat(Display.secondLine("1a014366658c", "\u0645\u0632\u064a\u0643\u0627 \u0648\u062e\u0648\u0641 HD")).isNull()
+    }
+
+    @Test
+    fun aShortWordlessTitleIsStillATitle() {
+        assertThat(Display.name("7am", "Someone")).isEqualTo("7am")
+        assertThat(Display.name("1985", "Someone")).isEqualTo("1985")
+    }
+
+    @Test
+    fun aRecorderFileNameIsNotATitleEither() {
+        // The other untagged shape in his library: "AUD-20261201-WA0083", artist <unknown>.
+        assertThat(Display.readableName("AUD-20261201-WA0083", "<unknown>")).isNull()
+        assertThat(Display.readableName("AUD-20261201-WA0083", "King Mounir lovers"))
+            .isEqualTo("King Mounir lovers")
+        assertThat(Display.readableName("\u0645\u062d\u0645\u062f \u0645\u0646\u064a\u0631", "King Mounir lovers"))
+            .isEqualTo("\u0645\u062d\u0645\u062f \u0645\u0646\u064a\u0631")
+    }
 }
