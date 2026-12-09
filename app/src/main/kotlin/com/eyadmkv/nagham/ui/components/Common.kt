@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,14 +107,17 @@ fun Chip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val chipBg by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        if (com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current) androidx.compose.animation.core.snap()
+        else androidx.compose.animation.core.tween(150),
+        label = "chip",
+    )
     Box(
         modifier = modifier
             .height(36.dp)
             .clip(RoundedCornerShape(50))
-            .background(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer
-                else Color.Transparent,
-            )
+            .background(chipBg)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,

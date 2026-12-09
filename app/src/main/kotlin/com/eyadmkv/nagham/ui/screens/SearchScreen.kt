@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -152,7 +153,15 @@ fun SearchScreen(
             }
         }
 
-        LazyColumn(Modifier.fillMaxSize()) {
+        val fade = remember { androidx.compose.animation.core.Animatable(1f) }
+        val reduceSearch = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
+        androidx.compose.runtime.LaunchedEffect(q) {
+            if (!reduceSearch) {
+                fade.snapTo(0.35f)
+                fade.animateTo(1f, androidx.compose.animation.core.tween(120))
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             if (albumHits.isNotEmpty()) {
                 item {
                     SearchHead(title = "ألبومات", trailing = formatCount(albumHits.size, arabicDigits))

@@ -25,8 +25,8 @@ android {
         applicationId = "com.eyadmkv.nagham"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only the three locales the app ships. Everything else falls back to ar.
         resourceConfigurations += listOf("ar", "en")

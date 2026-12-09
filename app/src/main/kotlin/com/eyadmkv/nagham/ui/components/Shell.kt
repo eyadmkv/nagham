@@ -24,6 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -122,10 +126,41 @@ fun PlayerCapsule(
 ) {
     // The capsule is where the player's container transform starts, so its bounds travel with the tap.
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val lift = remember { androidx.compose.animation.core.Animatable(0f) }
+    val liftScope = androidx.compose.runtime.rememberCoroutineScope()
+    val screenPx = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp *
+        androidx.compose.ui.platform.LocalDensity.current.density
+    val reduceLift = LocalReduceMotion.current
     Box(
         modifier
+            .offset { androidx.compose.ui.unit.IntOffset(0, lift.value.toInt()) }
             .fillMaxWidth()
             .height(58.dp)
+            .pointerInput(screenPx) {
+                // Drag up on the capsule: it follows the finger; past 25% of the screen or 600dp/s it opens
+                // the player, otherwise it springs back (DESIGN.md §9.3).
+                val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                detectVerticalDragGestures(
+                    onDragStart = { tracker.resetTracking() },
+                    onDragEnd = {
+                        val v = tracker.calculateVelocity().y
+                        val dp = density
+                        if (-lift.value > screenPx * 0.25f || -v / dp > 600f) {
+                            ContainerOrigin.rect = bounds
+                            onClick()
+                        }
+                        liftScope.launch {
+                            if (reduceLift) lift.snapTo(0f)
+                            else lift.animateTo(0f, androidx.compose.animation.core.spring(0.85f, 500f))
+                        }
+                    },
+                    onDragCancel = { liftScope.launch { lift.animateTo(0f) } },
+                    onVerticalDrag = { change, delta ->
+                        tracker.addPosition(change.uptimeMillis, change.position)
+                        liftScope.launch { lift.snapTo((lift.value + delta).coerceAtMost(0f)) }
+                    },
+                )
+            }
             .frost(
                 blur = 22.dp,
                 fill = MaterialTheme.colorScheme.surfaceContainerHigh

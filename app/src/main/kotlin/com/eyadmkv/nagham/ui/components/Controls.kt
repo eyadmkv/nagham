@@ -27,9 +27,16 @@ import com.eyadmkv.nagham.ui.theme.NaghamType
 /** Filter chip: selected takes the primary tint, the rest sit on the grouped surface. */
 @Composable
 fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-    else MaterialTheme.colorScheme.surfaceContainerHigh
-    val fg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val chipSpec = if (com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current) androidx.compose.animation.core.snap<androidx.compose.ui.graphics.Color>()
+    else androidx.compose.animation.core.tween(150)
+    val bg by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        chipSpec, label = "chip-bg",
+    )
+    val fg by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        chipSpec, label = "chip-fg",
+    )
     Box(
         Modifier
             .clip(RoundedCornerShape(16.dp))

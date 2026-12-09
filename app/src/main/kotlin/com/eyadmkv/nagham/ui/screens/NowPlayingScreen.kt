@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -194,15 +195,21 @@ fun NowPlayingScreen(
                         )
                     },
             ) {
-                AsyncImage(
-                    model = player.artUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset { IntOffset(artDrag.roundToInt(), 0) },
-                )
+                androidx.compose.animation.Crossfade(
+                    targetState = player.artUri,
+                    animationSpec = androidx.compose.animation.core.tween(if (reduceMotion) 120 else 400),
+                    label = "track-art",
+                ) { art ->
+                    AsyncImage(
+                        model = art,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .offset { IntOffset(artDrag.roundToInt(), 0) },
+                    )
+                }
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -261,10 +268,22 @@ fun NowPlayingScreen(
                 Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                Column(Modifier.weight(1f)) {
+                val risePx = with(androidx.compose.ui.platform.LocalDensity.current) { 4.dp.roundToPx() }
+                androidx.compose.animation.AnimatedContent(
+                    targetState = player.title to player.artist,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = {
+                        val rise = if (reduceMotion) 0 else risePx
+                        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(if (reduceMotion) 120 else 200)) +
+                            androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(200)) { rise }).togetherWith(
+                            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(if (reduceMotion) 120 else 200)))
+                    },
+                    label = "track-text",
+                ) { (shownTitle, shownArtist) ->
+                Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            player.title.ifEmpty { "لا شيء يُشغَّل" },
+                            shownTitle.ifEmpty { "لا شيء يُشغَّل" },
                             style = NaghamType.playerTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
@@ -279,13 +298,14 @@ fun NowPlayingScreen(
                         )
                     }
                     Text(
-                        player.artist,
+                        shownArtist,
                         style = NaghamType.playerSub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 7.dp),
                     )
+                }
                 }
                 IconBtn(Ic.heart, "إضافة للمفضلة", onClick = {}, size = 40.dp, glyph = 20.dp)
             }

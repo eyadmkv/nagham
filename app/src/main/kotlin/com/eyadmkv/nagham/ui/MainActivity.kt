@@ -448,7 +448,7 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
-            composable("queue") {
+            composable("queue", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 val current = player.let { st ->
                     state.library.tracks.firstOrNull { it.title == st.title }
                 }
@@ -464,7 +464,7 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
-            composable("sheet/newplaylist") {
+            composable("sheet/newplaylist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 var newName by remember { mutableStateOf("") }
                 NewPlaylistSheet(
                     name = newName,
@@ -502,7 +502,7 @@ private fun NaghamRoot() {
                     },
                 )
             }
-            composable("sheet/playlist") {
+            composable("sheet/playlist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 AddToPlaylistSheet(
                     player = player,
                     trackLine = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist,
@@ -528,10 +528,10 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
-            composable("sheet/lyrics") {
+            composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
             }
-            composable("sheet/timer") {
+            composable("sheet/timer", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 SleepTimerSheet(
                     player = player,
                     choices = listOf(
@@ -578,3 +578,15 @@ private fun openUrl(context: android.content.Context, url: String) {
         )
     }
 }
+
+
+/** Sheets and the queue rise on a spring (damping 0.85, stiffness 500) and leave the same way (DESIGN.md §9.2). */
+private fun sheetIn(reduce: Boolean) =
+    if (reduce) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(120))
+    else androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.85f, 500f, androidx.compose.ui.unit.IntOffset(1, 1))) { it } +
+        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200))
+
+private fun sheetOut(reduce: Boolean) =
+    if (reduce) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
+    else androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(0.85f, 500f, androidx.compose.ui.unit.IntOffset(1, 1))) { it } +
+        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
