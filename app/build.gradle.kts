@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
 }
@@ -19,7 +18,9 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.eyadmkv.nagham"
-    compileSdk = 35
+    compileSdk = 37
+    // Compose 1.13 (BOM 2026.12.00) requires the 37.1 platform.
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.eyadmkv.nagham"
@@ -28,8 +29,8 @@ android {
         versionCode = 12
         versionName = "1.0.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Only the three locales the app ships. Everything else falls back to ar.
-        resourceConfigurations += listOf("ar", "en")
+        // Only the locales the app ships. Everything else falls back to ar.
+        androidResources.localeFilters += listOf("ar", "en")
     }
 
     signingConfigs {
@@ -66,21 +67,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-
-    // Kotlin sources live in src/*/kotlin rather than src/*/java, so the
-    // directory says what is in it.
-    sourceSets {
-        getByName("main").java.srcDir("src/main/kotlin")
-        getByName("test").java.srcDir("src/test/kotlin")
-        getByName("androidTest").java.srcDir("src/androidTest/kotlin")
     }
 
     testOptions {

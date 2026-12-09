@@ -11,12 +11,18 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -956,5 +962,96 @@ class ScreenshotTest {
         } finally {
             com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
         }
+    }
+
+    /**
+     * The floating bar collapses on a downward scroll and comes back on the way up (DESIGN.md
+     * §18.3). Collapsed it carries only the active destination and search, so the Settings glyph
+     * is the tell: present while expanded, gone while collapsed.
+     */
+    @Test
+    fun navBarCollapsesOnScroll() {
+        val settings = Destination.Settings.label
+        val listState = androidx.compose.foundation.lazy.LazyListState()
+        var probe: com.eyadmkv.nagham.ui.components.NavBarSignal? = null
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                NaghamScaffold(
+                    active = Destination.Listen,
+                    player = player,
+                    onSelect = {},
+                    onTogglePlay = {},
+                    onNext = {},
+                    onOpenPlayer = {},
+                ) {
+                    probe = com.eyadmkv.nagham.ui.components.LocalNavBarSignal.current
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        Modifier.fillMaxSize().testTag("list"),
+                        state = listState,
+                    ) {
+                        items(80) { index ->
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth().height(48.dp).testTag("row-$index"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assert(rule.onAllNodesWithContentDescription(settings).fetchSemanticsNodes().isNotEmpty()) {
+            "bar did not start expanded"
+        }
+        rule.onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 250) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        println("DIAG index=${listState.firstVisibleItemIndex} offset=${listState.firstVisibleItemScrollOffset} collapsed=${probe?.collapsed} probe=${probe != null}")
+        assert(rule.onAllNodesWithContentDescription(settings).fetchSemanticsNodes().isEmpty()) {
+            "bar did not collapse on a downward scroll"
+        }
+        rule.onNodeWithTag("list").performTouchInput { swipeDown(durationMillis = 250) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        assert(rule.onAllNodesWithContentDescription(settings).fetchSemanticsNodes().isNotEmpty()) {
+            "bar did not come back on an upward scroll"
+        }
+    }
+
+    /** The collapsed bar, captured for the mockup comparison (render 40-home-collapsed.png). */
+    @Test
+    fun collapsedBarRender() {
+        val renderState = androidx.compose.foundation.lazy.LazyListState()
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                NaghamScaffold(
+                    active = Destination.Listen,
+                    player = player,
+                    onSelect = {},
+                    onTogglePlay = {},
+                    onNext = {},
+                    onOpenPlayer = {},
+                ) {
+                    androidx.compose.foundation.lazy.LazyColumn(
+                        Modifier.fillMaxSize().testTag("list"),
+                        state = renderState,
+                    ) {
+                        items(80) { index ->
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth().height(48.dp).testTag("row-$index"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 250) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { view.draw(Canvas(bitmap)) }
+        val dir = File("build/screens").apply { mkdirs() }
+        File(dir, "40-collapsed.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

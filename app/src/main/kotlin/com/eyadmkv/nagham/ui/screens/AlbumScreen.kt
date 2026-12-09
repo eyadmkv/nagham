@@ -130,6 +130,8 @@ fun AlbumScreen(
                     modifier = Modifier
                         .onGloballyPositioned { sleeve = it.boundsInRoot() }
                         .clickable {
+                            com.eyadmkv.nagham.ui.components.ContainerOrigin.kind =
+                                com.eyadmkv.nagham.ui.components.ContainerOrigin.Kind.Sleeve
                             com.eyadmkv.nagham.ui.components.ContainerOrigin.rect = sleeve
                             onOpenPlayer()
                         },

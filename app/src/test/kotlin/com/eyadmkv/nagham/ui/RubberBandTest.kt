@@ -1,0 +1,54 @@
+package com.eyadmkv.nagham.ui
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import com.eyadmkv.nagham.ui.components.RubberBandState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** DESIGN.md §9.3: overscroll moves the content at 0.3 of the finger and never runs away. */
+class RubberBandTest {
+    private fun state(density: Float = 3f) = RubberBandState(density, CoroutineScope(Dispatchers.Unconfined))
+
+    private fun RubberBandState.overscroll(px: Float): Offset =
+        connection.onPostScroll(
+            consumed = Offset.Zero,
+            available = Offset(0f, px),
+            source = NestedScrollSource.UserInput,
+        )
+
+    @Test
+    fun overscrollMovesAtResistanceAndIsConsumed() {
+        val band = state()
+        val consumed = band.overscroll(60f)
+        assertEquals("the overscroll is consumed so the platform does not also stretch", 60f, consumed.y, 0.01f)
+        assertEquals("60px of finger at 0.3 gives 18px of travel", 18f, band.offset.value, 0.01f)
+    }
+
+    @Test
+    fun overscrollAccumulatesAndClamps() {
+        val band = state(density = 3f)
+        band.overscroll(30f)
+        band.overscroll(30f)
+        assertEquals(18f, band.offset.value, 0.01f)
+        // 96dp at density 3 is the ceiling.
+        repeat(20) { band.overscroll(60f) }
+        assertTrue("rubber band clamped at ${band.offset.value}", band.offset.value <= 288f + 0.01f)
+    }
+
+    @Test
+    fun aScrollThatFitsDoesNotMoveAnything() {
+        val band = state()
+        val consumed =
+            band.connection.onPostScroll(
+                consumed = Offset(0f, -40f),
+                available = Offset.Zero,
+                source = NestedScrollSource.UserInput,
+            )
+        assertEquals(Offset.Zero, consumed)
+        assertEquals(0f, band.offset.value, 0.01f)
+    }
+}

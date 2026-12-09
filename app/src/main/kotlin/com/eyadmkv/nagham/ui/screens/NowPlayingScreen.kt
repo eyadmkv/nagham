@@ -94,6 +94,7 @@ fun NowPlayingScreen(
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
     origin: androidx.compose.ui.geometry.Rect? = null,
+    startProgress: Float = 0f,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var artDrag by remember { mutableStateOf(0f) }
@@ -111,7 +112,7 @@ fun NowPlayingScreen(
     // The container transform (DESIGN.md §motion): the screen grows out of the capsule or the
     // album sleeve it was opened from, spring damping 0.85 / stiffness 500, and shrinks back on
     // the way out. With reduce motion on, it is the plain cross-fade the NavHost already runs.
-    val grow = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
+    val grow = remember { Animatable(if (reduceMotion || origin == null) 1f else startProgress) }
     var frame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     LaunchedEffect(Unit) {
         if (!reduceMotion && origin != null) grow.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = 500f))
