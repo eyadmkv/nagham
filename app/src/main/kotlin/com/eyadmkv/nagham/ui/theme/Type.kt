@@ -73,6 +73,7 @@ object NaghamType {
     val chipLabel = cairo(13f, FontWeight.Medium, 18f)
     val navLabel = cairo(11f, FontWeight.Medium, 15f)
     val overline = cairo(11f, FontWeight.Medium, 16f, 1.4f)
+    val aboutTitle = cairo(17f, FontWeight.SemiBold, 22f)
     val breadcrumb = cairo(11.5f, FontWeight.Normal, 16f)
     val scanTitle = cairo(13f, FontWeight.SemiBold, 18f)
     val folderName = cairo(14f, FontWeight.SemiBold, 19f)
