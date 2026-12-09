@@ -404,31 +404,11 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
-            composable("radio") {
-                val seed = state.library.tracks.firstOrNull()
-                RadioScreen(
-                    seedTitle = seed?.title.orEmpty(),
-                    seedArtUri = seed?.artUri,
-                    seedLine = S.t_radio_seed(seed?.title.orEmpty()),
-                    stations = state.library.artists.take(3).map {
-                        RadioStation(
-                            name = S.t_station_around(it.name),
-                            subtitle = com.eyadmkv.nagham.ui.songs(it.trackCount, prefs.arabicIndicDigits) +
-                                " · " + com.eyadmkv.nagham.ui.albums(it.albumCount, prefs.arabicIndicDigits),
-                            artUri = state.library.albums.firstOrNull { a -> a.artist == it.name }?.artUri.orEmpty(),
-                        )
-                    },
-                    autoplayQueue = true,
-                    mixYoutube = false,
-                    arabicDigits = prefs.arabicIndicDigits,
-                    onStart = {},
-                    onStation = {},
-                    onAutoplayQueue = {},
-                    onMixYoutube = {},
-                    topInset = topInset,
-                    bottomPadding = 152.dp + bottomInset,
-                )
-            }
+            // Radio is not in this build. Its screen (mockups/screens/49-radio.png) needs the
+            // streaming phase: a "radio" built from local files is a shuffled queue, and the two
+            // switches on it (autoplay queue, mix with YouTube) cannot work without it. The route
+            // was unreachable and its Start button and station rows had no handlers, so it goes
+            // until streaming lands rather than sitting there doing nothing.
             composable("lyrics") {
                 val current = state.library.tracks.firstOrNull { it.title == player.title }
                 androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
