@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eyadmkv.nagham.download.DownloadState
 import com.eyadmkv.nagham.download.DownloadTask
 import com.eyadmkv.nagham.ui.components.GroupRow
 import com.eyadmkv.nagham.ui.components.GroupedList
@@ -133,9 +134,14 @@ fun DownloadsScreen(
                 SectionHead(title = S.s201, count = formatCount(downloading.size, arabicDigits))
                 GroupedList {
                     if (filter != 0) downloading.forEachIndexed { index, (task, progress) ->
+                        val failed = task.state == DownloadState.Failed
                         GroupRow(
                             title = task.title,
-                            subtitle = S.t_track_downloading(task.artist),
+                            subtitle = if (failed) {
+                                S.t_download_failed() + " · " + task.artist
+                            } else {
+                                S.t_track_downloading(task.artist)
+                            },
                             artUri = null,
                             height = 58.dp,
                             artSize = 44.dp,
@@ -144,9 +150,17 @@ fun DownloadsScreen(
                                 // Tapping the percentage stops the download: one control, in the
                                 // place the eye is already on, and no new chrome on the row.
                                 Text(
-                                    "${formatCount((progress * 100).toInt(), arabicDigits)}${S.s268}",
+                                    if (failed) {
+                                        S.t_download_failed()
+                                    } else {
+                                        "${formatCount((progress * 100).toInt(), arabicDigits)}${S.s268}"
+                                    },
                                     style = NaghamType.settingsValue,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (failed) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable { onCancel(task.id) }

@@ -431,7 +431,8 @@ private fun NaghamRoot() {
                     downloading = tasks
                         .filter {
                             it.state == com.eyadmkv.nagham.download.DownloadState.Queued ||
-                                it.state == com.eyadmkv.nagham.download.DownloadState.Running
+                                it.state == com.eyadmkv.nagham.download.DownloadState.Running ||
+                                it.state == com.eyadmkv.nagham.download.DownloadState.Failed
                         }
                         .map { it to (progress[it.id] ?: 0f) },
                     usedBytes = state.library.totalBytes,

@@ -259,7 +259,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         com.eyadmkv.nagham.download.FileDownloadStore(java.io.File(app.filesDir, "downloads/queue.json")),
     ).also { it.restore() }
 
-    private val _downloadTasks = MutableStateFlow(downloads.visible)
+    private val _downloadTasks = MutableStateFlow(downloads.visible + downloads.failed)
     val downloadTasks: StateFlow<List<com.eyadmkv.nagham.download.DownloadTask>> = _downloadTasks
 
     private val _downloadProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
@@ -304,8 +304,12 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         publishDownloads()
     }
 
+    /**
+     * Failed tasks are published too. A download that quietly disappears is the worst outcome:
+     * the person asked for it, and the row is where they find out it did not happen.
+     */
     private fun publishDownloads() {
-        _downloadTasks.value = downloads.visible
+        _downloadTasks.value = downloads.visible + downloads.failed
     }
 
     /**

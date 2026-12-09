@@ -267,4 +267,5 @@
     <string name="t_stream_gone">هذا المقطع لم يعد على يوتيوب</string>
     <string name="t_stream_no_audio">لم يصل الصوت، جرّب مرة أخرى</string>
     <string name="t_download_song">نزّل الأغنية</string>
+    <string name="t_download_failed">التنزيل ما كملش</string>
 </resources>
