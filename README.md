@@ -22,8 +22,8 @@ controls in RTL, and sets numbers in Arabic-Indic digits. The type is Cairo.
 
 ## Install
 
-Current version: **1.0.11** ([release notes](https://github.com/eyadmkv/nagham/releases/tag/v1.0.11),
-[APK](https://eyadmkv.vercel.app/nagham/nagham-1.0.11.apk)).
+Current version: **1.0.19** ([release notes](https://github.com/eyadmkv/nagham/releases/tag/v1.0.19),
+[download](https://eyadmkv.vercel.app/api/downloads/nagham)).
 
 1. Download the APK from the [app page](https://eyadmkv.vercel.app/nagham) or from
    [Releases](https://github.com/eyadmkv/nagham/releases/latest).
@@ -89,8 +89,10 @@ library is on the phone.
 
 Said plainly, so nobody installs it expecting otherwise:
 
-- **No streaming.** Playing from YouTube Music is built on a branch (`feat/streaming`) behind a
-  switch that is off by default, and is not part of 1.0.11.
+- **Streaming is new and needs a connection.** From 1.0.19, a song that is not on the phone plays
+  from YouTube Music, on by default. It cannot be saved for offline play, it needs an account-free
+  connection to YouTube, and a track YouTube refuses (age gate, region, removal) will not play:
+  the player says which of those it was rather than skipping silently.
 - **No accounts, sync, cloud backup or sharing between devices.**
 - **No equaliser, DSP, crossfade or gapless tuning** beyond what Media3 gives for free.
 - **No Android Auto, Wear OS, widgets or home-screen shortcuts.**
@@ -154,7 +156,7 @@ Standing on other people's work, with the licence each is used under:
 - **Lyrics** — [LRCLIB](https://lrclib.net), [lrc.red](https://lrc.red),
   [Megalobiz](https://megalobiz.com), [Better Lyrics](https://betterlyrics.org). Each has its own
   conditions, and the app credits them where it shows their words.
-- **Streaming, when it lands** — [InnerTubeX](https://github.com/MetrolistGroup/innertubex) v0.13.2,
+- **Streaming** — [InnerTubeX](https://github.com/MetrolistGroup/innertubex) v0.13.2,
   GPL-3.0, the library that owns the protocol, from the
   [Metrolist](https://github.com/MetrolistGroup/Metrolist) project. Nagham is not affiliated with
   YouTube or Google.
