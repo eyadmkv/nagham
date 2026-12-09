@@ -30,6 +30,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,6 +67,15 @@ import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.formatRemaining
 import com.eyadmkv.nagham.ui.theme.LocalReduceMotion
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
+
+/** How close the session's position must come to the drop point before the handle is released. */
+private const val SEEK_SETTLE_TOLERANCE_MS = 1_500L
+
+/** And how long the handle is held regardless, so a rejected seek cannot freeze it. */
+private const val SEEK_SETTLE_TIMEOUT_MS = 4_000L
 
 /**
  * Now Playing, as the lifted player draws it.
@@ -108,8 +119,28 @@ fun PlayerScreen(
 
     // Where the finger left the scrubber, until the session reports the new position. Without it
     // the handle snaps back to where playback was and then jumps forward once the seek lands.
+    //
+    // The hold and its two releases are lifted from BitChord's PlayerScrub: wait for the session's
+    // own position to agree with the drop point, and give up after a few seconds whatever it says,
+    // because a clamped or rejected seek would otherwise leave the handle frozen for the track.
+    // Tolerance is absolute, not a share of the duration: the wall-clock gap is what the eye sees.
     var drag by remember { mutableStateOf<Float?>(null) }
-    val shown = drag ?: state.progress
+    var pendingSeek by remember { mutableStateOf<Float?>(null) }
+    val shown = drag ?: pendingSeek ?: state.progress
+
+    LaunchedEffect(pendingSeek, state.durationMs) {
+        val target = pendingSeek ?: return@LaunchedEffect
+        if (state.durationMs <= 0L) return@LaunchedEffect
+        snapshotFlow { state.positionMs }
+            .first { positionMs -> abs(positionMs - (target * state.durationMs).toLong()) < SEEK_SETTLE_TOLERANCE_MS }
+        pendingSeek = null
+    }
+    LaunchedEffect(pendingSeek) {
+        if (pendingSeek == null) return@LaunchedEffect
+        delay(SEEK_SETTLE_TIMEOUT_MS)
+        pendingSeek = null
+    }
+    LaunchedEffect(state.song?.videoId) { pendingSeek = null }
 
     val ink = Color.White
     val soft = Color.White.copy(alpha = 0.7f)
@@ -243,7 +274,10 @@ fun PlayerScreen(
                 value = shown,
                 onValueChange = { drag = it },
                 onValueChangeFinished = {
-                    drag?.let(onSeek)
+                    drag?.let { dropped ->
+                        pendingSeek = dropped
+                        onSeek(dropped)
+                    }
                     drag = null
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 34.dp),
