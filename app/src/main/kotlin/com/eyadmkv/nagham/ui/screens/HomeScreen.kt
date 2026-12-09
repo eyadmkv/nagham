@@ -81,7 +81,7 @@ fun HomeScreen(
             .padding(top = topInset),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
             horizontalArrangement = Arrangement.End,
         ) {
             IconBtn(Ic.ellipsis, "المزيد", onClick = {})
@@ -91,13 +91,13 @@ fun HomeScreen(
             "استمع",
             style = NaghamType.screenTitle,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 0.dp),
         )
         Text(
             formatSummary(library, arabicDigits),
             style = NaghamType.summary,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -110,7 +110,7 @@ fun HomeScreen(
                 subtitle = "${editorial.artist} · ${formatCount(editorial.year, arabicDigits)} · " +
                     songs(editorial.trackCount, arabicDigits),
                 onPlay = { onPlayAlbum(editorial) },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp),
             )
         }
 
