@@ -21,6 +21,7 @@ class NaghamApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.eyadmkv.nagham.data.crash.CrashLog.install(this)
     }
 
     companion object {

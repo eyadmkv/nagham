@@ -215,12 +215,16 @@ private fun NaghamRoot() {
                 AboutScreen(
                     versionName = BuildConfig.VERSION_NAME,
                     versionCode = BuildConfig.VERSION_CODE,
-                    crashLogPresent = false,
+                    crashLogPresent = com.eyadmkv.nagham.data.crash.CrashLog.exists(context),
                     onBack = { nav.popBackStack() },
                     onOpenSource = {},
                     onOpenLicence = {},
                     onOpenCredits = {},
-                    onOpenCrashLog = {},
+                    onOpenCrashLog = {
+                        context.startActivity(
+                            android.content.Intent(context, CrashActivity::class.java),
+                        )
+                    },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

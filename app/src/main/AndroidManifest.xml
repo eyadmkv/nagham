@@ -28,6 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.CrashActivity"
+            android:exported="false"
+            android:label="تقرير العطل" />
 
         <service
             android:name=".playback.PlaybackService"
