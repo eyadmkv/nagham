@@ -1,0 +1,110 @@
+package com.eyadmkv.nagham.data.streaming
+
+/**
+ * Streaming models and the failure taxonomy.
+ *
+ * Nothing in this file touches Android, the network library or the player. The resolver and the
+ * token service are written against these types so the rules that matter (what may be cached, what
+ * may be remembered, what is retryable) are plain Kotlin and covered by unit tests.
+ *
+ * The taxonomy exists because a login wall, a regional block and a deleted video look alike in a
+ * stack trace and mean opposite things to the person holding the phone:
+ *
+ *  - a token problem is ours to fix and worth retrying in a second;
+ *  - a restriction or a removal is the track's, and re-checking it next week costs one request;
+ *  - "unavailable" is never a permanent state of a song (docs/ARCHITECTURE.md: the library is the
+ *    source of truth, a failed stream is not). It is remembered in memory, for minutes, and is
+ *    never written to the database.
+ */
+data class RemoteSong(
+    val videoId: String,
+    val title: String,
+    val artist: String,
+    val album: String?,
+    val durationMs: Long,
+    val thumbnailUrl: String?,
+)
+
+data class RemotePage(
+    val songs: List<RemoteSong>,
+    val continuation: String? = null,
+)
+
+/** A resolved audio stream, ready to hand to the player. */
+data class ResolvedAudio(
+    val videoId: String,
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+    val mimeType: String? = null,
+    val bitrateKbps: Int? = null,
+    /** Epoch millis after which the signed URL stops working, or null when the response did not say. */
+    val expiresAtMs: Long? = null,
+    /** Which extraction profile produced it, for the per-client failure memory. */
+    val client: String = "",
+) {
+    /**
+     * A URL with no stated expiry is treated as good for [ASSUMED_LIFETIME_MS]. The signed URLs
+     * YouTube hands out last about six hours; assuming less only costs a re-resolve.
+     */
+    fun usableUntil(nowMs: Long): Long = expiresAtMs ?: (nowMs + ASSUMED_LIFETIME_MS)
+
+    companion object {
+        const val ASSUMED_LIFETIME_MS: Long = 30L * 60L * 1000L
+    }
+}
+
+/**
+ * Why a stream could not be played. Every branch says whether retrying can help and whether the
+ * reason belongs to the track at all.
+ */
+sealed class StreamFailure(message: String, cause: Throwable? = null) : Exception(message, cause) {
+
+    /** No network, DNS failure, timeout. Retry when the connection is back. */
+    class Offline(cause: Throwable? = null) : StreamFailure("offline", cause)
+
+    /**
+     * YouTube wants a sign-in or a fresh attestation. Not the track's fault: the token service
+     * mints and the resolver tries again.
+     */
+    class TokenRequired(cause: Throwable? = null) : StreamFailure("token required", cause)
+
+    /** A token was minted and refused. The cached token is dropped before the retry. */
+    class TokenRejected(cause: Throwable? = null) : StreamFailure("token rejected", cause)
+
+    /** Age gate, region, or a rights holder. Re-checked later, never cached as a song state. */
+    class Restricted(val reason: String? = null) : StreamFailure("restricted: ${reason ?: "unknown"}")
+
+    /** Deleted, private, or a video id that no longer exists. Remembered briefly, in memory. */
+    class Gone(val reason: String? = null) : StreamFailure("gone: ${reason ?: "unknown"}")
+
+    /** Extraction succeeded but produced nothing this player can play (for example SABR-only). */
+    class NoPlayableStream(val reason: String? = null) : StreamFailure("no playable stream: ${reason ?: "unknown"}")
+
+    /** One extraction profile refused. Remembered per profile so the next attempt skips it. */
+    class ClientRejected(val client: String, val reason: String? = null) :
+        StreamFailure("client $client rejected: ${reason ?: "unknown"}")
+
+    /** Every profile in the ladder failed. [last] is what the final one said. */
+    class Exhausted(val last: StreamFailure?) : StreamFailure("every client failed", last)
+
+    /** Retrying the same request in a moment can change the answer. */
+    val retryable: Boolean
+        get() = when (this) {
+            is Offline, is TokenRequired, is TokenRejected, is ClientRejected -> true
+            is Restricted, is Gone, is NoPlayableStream, is Exhausted -> false
+        }
+
+    /** True when the fix is a fresh attestation rather than a different track. */
+    val tokenProblem: Boolean
+        get() = this is TokenRequired || this is TokenRejected
+
+    /**
+     * True when the answer should be forgotten quickly rather than held. A removal is not a
+     * property of the song, so it is re-checked; a restriction is re-checked too, just less often.
+     */
+    val forgetsQuickly: Boolean
+        get() = this is Gone || this is NoPlayableStream || this is ClientRejected
+}
+
+/** Turns whatever the extraction adapter threw into one of the branches above. */
+fun Throwable.toStreamFailure(): StreamFailure = this as? StreamFailure ?: StreamFailure.Offline(this)

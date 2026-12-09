@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title></title>
+<script>
+/*
+  The BotGuard harness for Nagham's token minter.
+
+  Nothing here is a copy of anyone's protocol code: the interpreter, the program and the
+  attestation all come from YouTube at run time. This file is the thin glue that runs the
+  interpreter's VM, snapshots it with the web-po signal array, and drives the minter the VM
+  hands back. The four calls are the VM's own public entry points.
+
+  All network work happens in Kotlin (NaghamTokens); the page only runs JavaScript.
+*/
+"use strict";
+
+var naghamSignal = null;
+var naghamMinter = null;
+
+function naghamLoadVm(globalName, program) {
+  var vm = window[globalName];
+  if (!vm || typeof vm.a !== "function") throw new Error("botguard vm missing");
+  var api = null;
+  var loading = vm.a(
+    program,
+    function (snapshot, shutdown, passEvent, checkCamera) {
+      api = { snapshot: snapshot, shutdown: shutdown, passEvent: passEvent, checkCamera: checkCamera };
+    },
+    true,
+    undefined,
+    function () {},
+    [[], []],
+    undefined,
+    false,
+    [function () {}, function () {}, function () {}, function () {}, function () {}]
+  );
+  return Promise.resolve(loading).then(function () {
+    return new Promise(function (resolve, reject) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        if (api && typeof api.snapshot === "function") {
+          clearInterval(timer);
+          resolve(api);
+        } else if (++tries > 10000) {
+          clearInterval(timer);
+          reject(new Error("botguard snapshot never became available"));
+        }
+      }, 1);
+    });
+  });
+}
+
+function naghamRunBotGuard(challenge) {
+  var interpreter = challenge.interpreterJavascript
+    ? challenge.interpreterJavascript.privateDoNotAccessOrElseSafeScriptWrappedValue
+    : null;
+  if (!interpreter) throw new Error("botguard interpreter missing");
+  new Function(interpreter)();
+  var signal = [];
+  return naghamLoadVm(challenge.globalName, challenge.program)
+    .then(function (api) {
+      return new Promise(function (resolve, reject) {
+        try {
+          api.snapshot(
+            function (response) { resolve(response); },
+            [undefined, undefined, signal, undefined]
+          );
+        } catch (error) {
+          reject(error);
+        }
+      });
+    })
+    .then(function (response) {
+      naghamSignal = signal;
+      return response;
+    });
+}
+
+async function naghamCreateMinter(integrityToken) {
+  if (!naghamSignal || typeof naghamSignal[0] !== "function") {
+    throw new Error("botguard minter factory missing");
+  }
+  var minter = await naghamSignal[0](integrityToken);
+  if (typeof minter !== "function") throw new Error("botguard minter missing");
+  naghamMinter = minter;
+}
+
+/* The token as a comma-separated byte list; Kotlin base64url-encodes it with the library's own
+   helper so the encoding rule lives in one place. */
+async function naghamToken(identifier) {
+  if (!naghamMinter) throw new Error("botguard minter not ready");
+  var bytes = await naghamMinter(identifier);
+  if (!(bytes instanceof Uint8Array)) throw new Error("botguard token is not bytes");
+  return Array.prototype.join.call(bytes, ",");
+}
+</script>
+</head>
+<body></body>
+</html>
