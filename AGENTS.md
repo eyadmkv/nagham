@@ -46,6 +46,13 @@ running them.
   `scripts/`; read a script before running it.
 - `skills/android/SOURCE.md` records the origin, commit and Apache-2.0 licence of the Android
   skills.
+- `skills/motion-design/` (MIT, `LottieFiles/motion-design-skill`) is motion direction: timing and
+  easing tables, choreography, the Disney principles applied to UI, entrance/exit and state
+  feedback patterns, and a quality checklist. Read `SKILL.md`,
+  `reference/timing-easing-tables.md` and `reference/quality-checklist.md` before any motion work,
+  and `director/choreography.md` before any staggered sequence. It is medium-neutral but its
+  examples are web; where it gives a duration and `docs/DESIGN.md` §9 gives a spring, DESIGN.md
+  wins.
 - `skills/mobile-android-design/` (MIT, `wshobson/agents`) is the Material 3 and Jetpack Compose
   expression of mobile design: Compose components, M3 theming, Android navigation. Read it with
   `skills/mobile-design/`: the principles there, the platform code here.
