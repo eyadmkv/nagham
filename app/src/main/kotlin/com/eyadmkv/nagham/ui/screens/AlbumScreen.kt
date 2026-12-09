@@ -264,7 +264,7 @@ fun AlbumScreen(
                             Modifier.size(24.dp).clip(CircleShape).clickable { query = "" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Ic(Ic.close, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                            Ic(Ic.close, 16.dp, MaterialTheme.colorScheme.onSurfaceVariant, S.s232)
                         }
                     }
                 }

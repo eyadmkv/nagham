@@ -567,13 +567,11 @@ private fun NaghamRoot() {
                     name = newName,
                     onNameChange = { newName = it },
                     onCreate = {
-                        val asked = entry.arguments?.getString("ids").orEmpty()
+                        // Whatever the caller asked for is what gets seeded, and nothing else:
+                        // an empty selection makes an empty playlist instead of quietly picking
+                        // up whatever the player happens to hold.
+                        val seeds = entry.arguments?.getString("ids").orEmpty()
                             .split(',').mapNotNull { it.trim().toLongOrNull() }
-                        // A request that carries its own selection keeps it; the player route
-                        // still seeds from what is playing.
-                        val seeds = if (asked.isNotEmpty()) asked else listOfNotNull(
-                            state.library.tracks.firstOrNull { it.title == player.title }?.id,
-                        )
                         vm.createPlaylist(newName, seeds) { id ->
                             newName = ""
                             nav.popBackStack()
@@ -668,7 +666,10 @@ private fun NaghamRoot() {
                         }
                         nav.popBackStack()
                     },
-                    onNew = { nav.navigate("sheet/newplaylist") },
+                    onNew = {
+                        val playing = state.library.tracks.firstOrNull { it.title == player.title }?.id
+                        nav.navigate("sheet/newplaylist?ids=" + (playing?.toString() ?: ""))
+                    },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )

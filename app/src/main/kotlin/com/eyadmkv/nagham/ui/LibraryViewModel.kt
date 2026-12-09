@@ -268,8 +268,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     fun deletePlaylist(id: Long) = viewModelScope.launch {
-        app.database.dao().clearPlaylistTracks(id)
-        app.database.dao().deletePlaylist(id)
+        val dao = app.database.dao()
+        // One transaction, so an append can never land between the clear and the delete and
+        // leave a batch attached to a playlist that no longer exists.
+        app.database.withTransaction {
+            dao.clearPlaylistTracks(id)
+            dao.deletePlaylist(id)
+        }
     }
 
     /** The tracks of one playlist, resolved against the scanned library. */
