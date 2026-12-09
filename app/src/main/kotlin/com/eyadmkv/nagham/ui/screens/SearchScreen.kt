@@ -175,25 +175,10 @@ fun SearchScreen(
                     ) {
                         items(albumHits.size) { index ->
                             val album = albumHits[index]
-                            Column(Modifier.clickable { onOpenAlbum(album) }) {
-                                Artwork(uri = album.artUri, size = 104.dp, corner = 6.dp, placeholderGlyph = 26.dp)
-                                Text(
-                                    album.title,
-                                    style = NaghamType.cardTitle,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 7.dp),
-                                )
-                                Text(
-                                    album.artist,
-                                    style = NaghamType.cardArtist,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 1.dp),
-                                )
-                            }
+                            // The same card the library and the artist page use: same width, same
+                            // label styles, same clamps. Search used to draw its own, a size larger
+                            // with different type, which is how two carousels end up not matching.
+                            AlbumCard(album = album, onClick = { onOpenAlbum(album) })
                         }
                     }
                 }
