@@ -36,7 +36,10 @@ import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.DownloadsScreen
 import com.eyadmkv.nagham.ui.screens.RadioScreen
 import com.eyadmkv.nagham.ui.screens.RadioStation
+import com.eyadmkv.nagham.ui.screens.FirstRunScreen
+import com.eyadmkv.nagham.ui.screens.FolderContentsScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
+import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
@@ -264,6 +267,41 @@ private fun NaghamRoot() {
                     onStation = {},
                     onAutoplayQueue = {},
                     onMixYoutube = {},
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("lyrics") {
+                val current = state.library.tracks.firstOrNull { it.title == player.title }
+                LyricsScreen(
+                    title = player.title,
+                    artist = player.artist,
+                    album = current?.album.orEmpty(),
+                    artUri = player.artUri,
+                    lines = emptyList(),
+                    provider = "",
+                    positionMs = player.positionMs,
+                    durationMs = player.durationMs,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onSeek = { vm.playbackConnection().seekToFraction(it) },
+                    onBack = { nav.popBackStack() },
+                    onFavourite = {},
+                    onMore = {},
+                    topInset = topInset,
+                )
+            }
+            composable("folder/{name}") { entry ->
+                val name = entry.arguments?.getString("name").orEmpty()
+                val folderTracks = state.library.tracks.filter { it.folder == name }
+                FolderContentsScreen(
+                    crumbs = listOf("التخزين الداخلي", name),
+                    folderName = name,
+                    tracks = folderTracks,
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onPlay = { list, index -> vm.play(list, index) },
+                    onBack = { nav.popBackStack() },
+                    onPlayAll = { if (folderTracks.isNotEmpty()) vm.play(folderTracks, 0) },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

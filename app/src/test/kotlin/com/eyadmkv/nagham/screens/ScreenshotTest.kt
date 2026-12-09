@@ -25,6 +25,10 @@ import com.eyadmkv.nagham.ui.screens.Credit
 import com.eyadmkv.nagham.ui.screens.CreditGroup
 import com.eyadmkv.nagham.ui.screens.CreditsScreen
 import com.eyadmkv.nagham.ui.screens.DownloadsScreen
+import com.eyadmkv.nagham.ui.screens.FirstRunScreen
+import com.eyadmkv.nagham.ui.screens.FolderContentsScreen
+import com.eyadmkv.nagham.ui.screens.LyricLine
+import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.RadioScreen
 import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
@@ -495,6 +499,68 @@ class ScreenshotTest {
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 40.dp,
+            )
+        }
+    }
+
+    @Test
+    fun lyrics() = shot("16-lyrics") {
+        LyricsScreen(
+            title = "مزيكا وخوف",
+            artist = "مريم صالح",
+            album = "لخفة",
+            artUri = art("lekhfa"),
+            lines = listOf(
+                LyricLine("كان في صوت بيقول ارجع", 3),
+                LyricLine("وأنا اللي كنت فاكرني نسيت", 2),
+                LyricLine("والشارع فاضح خطوتي", 1),
+                LyricLine("بصّيت لقيتني", 1),
+                LyricLine("لسه هنا", 0),
+                LyricLine("بتنفّس الصبح اللي فات", 1),
+                LyricLine("والليل بيعدّي بيعدّي", 2),
+                LyricLine("وبيسألني رايح فين", 3),
+                LyricLine("وأنا بعدّي معاه", 3),
+                LyricLine("والحكاية مالهاش آخر", 3),
+            ),
+            provider = "LRCLIB",
+            positionMs = 132_000,
+            durationMs = 326_000,
+            arabicDigits = true,
+            onSeek = {},
+            onBack = {},
+            onFavourite = {},
+            onMore = {},
+            topInset = 26.dp,
+        )
+    }
+
+    @Test
+    fun firstRun() = shot("17-first-run") {
+        FirstRunScreen(onAllow = {}, onPickFolders = {}, topInset = 26.dp, bottomInset = 22.dp)
+    }
+
+    @Test
+    fun folderContents() = shot("18-folder") {
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            FolderContentsScreen(
+                crumbs = listOf("التخزين الداخلي", "الموسيقى", "Download"),
+                folderName = "Download",
+                tracks = tracks,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                onPlayAll = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
             )
         }
     }
