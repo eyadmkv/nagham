@@ -52,6 +52,9 @@ fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
 /** Test tag on the switch thumb, so a test can prove it actually travels. */
 const val SwitchThumbTag = "switch-thumb"
 
+/** Test tag on the switch track, so a test can prove the thumb stays inside it. */
+const val SwitchTrackTag = "switch-track"
+
 /** The one switch in the app: 44x26 pill; the thumb travels from the leading to the trailing edge when on. */
 @Composable
 fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -66,6 +69,7 @@ fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifi
     Box(
         modifier
             .size(width = 44.dp, height = 26.dp)
+            .testTag(SwitchTrackTag)
             .clip(RoundedCornerShape(13.dp))
             .background(track)
             .clickable { onChange(!checked) },

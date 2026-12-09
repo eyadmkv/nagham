@@ -294,7 +294,8 @@ fun NowPlayingScreen(
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            shownTitle.ifEmpty { S.s213 },
+                            com.eyadmkv.nagham.ui.Display.name(shownTitle, shownArtist)
+                                .ifEmpty { S.s213 },
                             style = NaghamType.playerTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
@@ -309,7 +310,7 @@ fun NowPlayingScreen(
                         )
                     }
                     Text(
-                        shownArtist,
+                        com.eyadmkv.nagham.ui.Display.secondLine(shownTitle, shownArtist) ?: "",
                         style = NaghamType.playerSub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

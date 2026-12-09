@@ -299,8 +299,10 @@ fun GroupRow(
                 }
             }
             Column(Modifier.weight(1f)) {
+                // The row answers the same way everywhere: a name that is not a site or a
+                // placeholder, and a second line only when it says something the first does not.
                 Text(
-                    title,
+                    com.eyadmkv.nagham.ui.Display.name(title, subtitle),
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowTitle,
                     color = if (playing && highlightTitle) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface,
@@ -308,7 +310,7 @@ fun GroupRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    subtitle,
+                    com.eyadmkv.nagham.ui.Display.secondLine(title, subtitle) ?: "",
                     style = com.eyadmkv.nagham.ui.theme.NaghamType.rowSub,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

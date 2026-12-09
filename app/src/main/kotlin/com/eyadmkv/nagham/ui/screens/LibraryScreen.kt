@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -285,10 +286,12 @@ fun AlbumCard(
     art: Dp = 96.dp,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.clickable(onClick = onClick)) {
+    // Every card is exactly as wide as its artwork, so a long title cannot widen one card and
+    // shove the row out of alignment; the label lines are clamped and reserved.
+    Column(modifier.width(art).clickable(onClick = onClick)) {
         Artwork(uri = album.artUri, size = art, corner = 4.dp)
         Text(
-            album.title,
+            com.eyadmkv.nagham.ui.Display.name(album.title, album.artist),
             style = NaghamType.rowSub,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -296,7 +299,7 @@ fun AlbumCard(
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
-            album.artist,
+            com.eyadmkv.nagham.ui.Display.secondLine(album.title, album.artist) ?: "",
             style = NaghamType.capsuleArtist,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
