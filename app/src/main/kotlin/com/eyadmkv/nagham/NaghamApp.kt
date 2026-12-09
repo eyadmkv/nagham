@@ -18,7 +18,7 @@ class NaghamApp : Application() {
     val database: NaghamDatabase by lazy { NaghamDatabase.build(this) }
     val media: MediaStoreRepository by lazy { MediaStoreRepository(this) }
     val settings: Settings by lazy { Settings(this) }
-    val playback: PlaybackConnection by lazy { PlaybackConnection(this) }
+    val playback: PlaybackConnection by lazy { PlaybackConnection(this, settings) }
     val lyrics: LyricsRepository by lazy { LyricsRepository(this, database, settings) }
     /** Search, browse and stream extraction. Touching it builds the client; the WebView inside it
      *  only starts when a token is actually needed. */

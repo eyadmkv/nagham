@@ -416,6 +416,27 @@ class ScreenshotTest {
         assert(hits == listOf("palette", "digits", "folders", "rescan")) { "got $hits" }
     }
 
+    /** Every switch Settings draws writes the setting behind it, so none of them is decoration. */
+    @Test
+    fun settingsSwitchesAreWired() {
+        val hits = mutableListOf<String>()
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                SettingsScreen(
+                    prefs = Prefs(), state = state, onBack = {}, onRescan = {},
+                    onReduceMotionChange = { hits += "motion:$it" },
+                    onOnlineLyricsChange = { hits += "lyrics:$it" },
+                    onResumeChange = { hits += "resume:$it" },
+                    topInset = 26.dp, bottomPadding = 174.dp,
+                )
+            }
+        }
+        for (label in listOf("تقليل الحركة", "كلمات من الشبكة", "استئناف من حيث توقفت")) {
+            rule.onNodeWithText(label).performScrollTo().performClick()
+        }
+        assert(hits == listOf("motion:true", "lyrics:true", "resume:false")) { "got $hits" }
+    }
+
     /** A sheet closes on a scrim tap, on back, and on its X (DESIGN.md §9.6). */
     @Test
     fun sheetClosesOnScrimAndBack() {

@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.prefs.Settings
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -44,7 +46,7 @@ data class PlayerUiState(
         get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 }
 
-class PlaybackConnection(private val context: Context) {
+class PlaybackConnection(private val context: Context, private val settings: Settings) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
@@ -316,6 +318,15 @@ class PlaybackConnection(private val context: Context) {
         if (c.mediaItemCount > 0) return
         val saved = queueStore.load() ?: return
         if (saved.isEmpty) return
+        // "Resume where you stopped" is a real switch: with it off the queue is still written
+        // down, it is just not put back at launch, so the app opens with an empty player.
+        scope.launch {
+            if (!settings.flow.first().resume) return@launch
+            putBack(c, saved)
+        }
+    }
+
+    private fun putBack(c: MediaController, saved: QueueSnapshot) {
         val items = saved.items.map { entry ->
             MediaItem.Builder()
                 .setMediaId(entry.mediaId)

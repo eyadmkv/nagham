@@ -297,4 +297,8 @@
     <string name="track_untitled">Untitled track</string>
     <string name="crash_no_details">No details were saved.</string>
     <string name="crash_share_subject">Nagham crash report</string>
+    <string name="t_settings_ytmusic">YouTube Music</string>
+    <string name="t_reduce_motion_note">Motion becomes a quick fade instead of a slide.</string>
+    <string name="t_lyrics_online_note">Lyrics are fetched online when the file has none.</string>
+    <string name="t_resume_note">The app opens on the last song, at the point you left it.</string>
 </resources>

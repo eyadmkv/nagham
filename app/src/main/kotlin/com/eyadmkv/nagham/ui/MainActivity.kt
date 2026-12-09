@@ -270,8 +270,6 @@ private fun NaghamRoot() {
                     arabicDigits = prefs.arabicIndicDigits,
                     digitsLabel = when (prefs.digits) { "arab" -> S.t_digits_arab; "latn" -> S.t_digits_latn; else -> S.t_digits_auto },
                     onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
-                    streaming = prefs.streaming,
-                    onStreamingChange = { vm.setStreaming(it) },
                     qualityLabel = if (prefs.audioQuality == "auto") S.t_quality_auto else S.t_quality_high,
                     onCycleQuality = { vm.setAudioQuality(if (prefs.audioQuality == "auto") "high" else "auto") },
                     onOpenStreamSearch = { nav.navigate("stream/search") },

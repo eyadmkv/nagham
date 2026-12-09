@@ -3,10 +3,7 @@ package com.eyadmkv.nagham.ui.screens
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +11,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +40,24 @@ import com.eyadmkv.nagham.ui.theme.NaghamType
 import java.util.Calendar
 
 /**
- * Settings — الإعدادات. One large title, then inset grouped lists: المظهر, المكتبة, and the
- * version line at the foot. Render: mockups/screens/32-settings-after.png.
+ * Card, row and divider metrics. The structure is BitChord's settings — a large title, inset
+ * cards of rows with a header above each, one row anatomy for every kind of setting, and a
+ * divider that starts at the text rather than at the card's edge — set in Nagham's dp and
+ * Nagham's roles. Sizes are Nagham's own scale: 46-52dp rows, not BitChord's.
+ */
+private val CardInset = 16.dp
+private val RowInset = 16.dp
+private val GlyphSize = 20.dp
+private val GlyphGap = 14.dp
+private val ChevronSize = 15.dp
+
+/** Dividers start where the text starts, so a row reads as one line of text. */
+private val TextInset = RowInset + GlyphSize + GlyphGap
+
+/**
+ * Settings — الإعدادات. One large title, then inset cards: المظهر, المكتبة, YouTube Music and
+ * التحديثات, with the version line at the foot. Every row here is a setting the app reads:
+ * see docs/screens/08-settings.md for the ones that were removed and why.
  */
 @Composable
 fun SettingsScreen(
@@ -71,9 +85,6 @@ fun SettingsScreen(
     paletteLabel: String = S.s161,
     onlineLyrics: Boolean = false,
     onOnlineLyricsChange: (Boolean) -> Unit = {},
-    /** Streaming is off by default; the row below is the only way in. */
-    streaming: Boolean = false,
-    onStreamingChange: (Boolean) -> Unit = {},
     qualityLabel: String = S.t_quality_high,
     onCycleQuality: () -> Unit = {},
     onOpenStreamSearch: () -> Unit = {},
@@ -98,96 +109,73 @@ fun SettingsScreen(
             S.s086,
             style = NaghamType.screenTitle,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
         )
 
-        GroupLabel(S.s126)
-        GroupedRows {
-            NavRow(Ic.globe, S.s119, languageLabel) { onOpenLanguage() }
-            NavRow(Ic.sliders, S.s220, paletteLabel) { onOpenPalette() }
-            NavRow(Ic.fileText, S.s077, digitsLabel) { onToggleDigits() }
-            Row(
-                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(Ic.smartphone)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    S.s159,
-                    style = NaghamType.settingsRow,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                NaghamSwitch(checked = reduceMotion, onChange = onReduceMotionChange)
-            }
-            Row(
-                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(Ic.cloud)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    S.s205,
-                    style = NaghamType.settingsRow,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                NaghamSwitch(checked = onlineLyrics, onChange = onOnlineLyricsChange)
-            }
-            Row(
-                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(Ic.globe)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    S.t_stream_switch,
-                    style = NaghamType.settingsRow,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                NaghamSwitch(checked = streaming, onChange = onStreamingChange)
-            }
-            if (streaming) {
-                NavRow(Ic.search, S.t_stream_search, "") { onOpenStreamSearch() }
-                NavRow(Ic.sliders, S.t_audio_quality, qualityLabel) { onCycleQuality() }
-            }
+        SettingsGroup(S.s126) {
+            SettingsRow(Ic.globe, S.s119, value = languageLabel, onClick = onOpenLanguage)
+            RowDivider()
+            SettingsRow(Ic.sliders, S.s220, value = paletteLabel, onClick = onOpenPalette)
+            RowDivider()
+            SettingsRow(Ic.fileText, S.s077, value = digitsLabel, onClick = onToggleDigits)
+            RowDivider()
+            SwitchRow(
+                icon = Ic.smartphone,
+                title = S.s159,
+                subtitle = S.t_reduce_motion_note,
+                checked = reduceMotion,
+                onChange = onReduceMotionChange,
+            )
+            RowDivider()
+            SwitchRow(
+                icon = Ic.cloud,
+                title = S.s205,
+                subtitle = S.t_lyrics_online_note,
+                checked = onlineLyrics,
+                onChange = onOnlineLyricsChange,
+            )
         }
 
-        GroupLabel(S.s128)
-        GroupedRows {
-            NavRow(Ic.folder, S.s227, folders(state.library.folders.size, arabicDigits)) { onOpenFolders() }
-            NavRow(Ic.arrowUpDown, S.s150, sortLabel) { onCycleSort() }
-            NavRow(Ic.rotateCcw, S.s057, scannedAt) { onRescan() }
-            Row(
-                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconTile(Ic.clock)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    S.s070,
-                    style = NaghamType.settingsRow,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                NaghamSwitch(
-                    checked = resume,
-                    onChange = {
-                        resume = it
-                        onResumeChange(it)
-                    },
-                )
-            }
+        SettingsGroup(S.s128) {
+            SettingsRow(
+                Ic.folder,
+                S.s227,
+                value = folders(state.library.folders.size, arabicDigits),
+                onClick = onOpenFolders,
+            )
+            RowDivider()
+            SettingsRow(Ic.arrowUpDown, S.s150, value = sortLabel, onClick = onCycleSort)
+            RowDivider()
+            SettingsRow(Ic.rotateCcw, S.s057, value = scannedAt, onClick = onRescan)
+            RowDivider()
+            SwitchRow(
+                icon = Ic.clock,
+                title = S.s070,
+                subtitle = S.t_resume_note,
+                checked = resume,
+                onChange = {
+                    resume = it
+                    onResumeChange(it)
+                },
+            )
         }
 
-        GroupLabel(S.s091)
-        GroupedRows {
-            NavRow(Ic.download, S.s037, updateLabel) {
-                if (updateAvailable) onInstallUpdate() else onCheckUpdate()
-            }
+        SettingsGroup(S.t_settings_ytmusic) {
+            SettingsRow(Ic.search, S.t_stream_search, onClick = onOpenStreamSearch)
+            RowDivider()
+            // The quality belongs to the source above it rather than to a row of its own: no
+            // glyph, indented to the text, the way BitChord draws a setting that hangs off the
+            // one before it.
+            SettingsSubRow(S.t_audio_quality, value = qualityLabel, onClick = onCycleQuality)
+        }
+
+        SettingsGroup(S.s091) {
+            SettingsRow(
+                Ic.download,
+                S.s037,
+                value = updateLabel,
+                onClick = { if (updateAvailable) onInstallUpdate() else onCheckUpdate() },
+            )
         }
 
         Text(
@@ -204,59 +192,143 @@ fun SettingsScreen(
     }
 }
 
+/**
+ * One inset card of rows, with a small header above it. The header is a name, not a sentence,
+ * so it is not upper-cased: Arabic has no case, and the label size already separates it.
+ */
 @Composable
-private fun GroupLabel(text: String) {
+private fun SettingsGroup(header: String, content: @Composable () -> Unit) {
     Text(
-        text,
+        header,
         style = NaghamType.groupLabel,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 6.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = CardInset + 4.dp, end = CardInset, top = 26.dp, bottom = 8.dp),
     )
-}
-
-@Composable
-private fun GroupedRows(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = CardInset)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) { content() }
 }
 
-/** The 34dp tile that makes a row scannable (docs/screens/08-settings.md). */
 @Composable
-private fun IconTile(icon: Int) {
+private fun RowDivider() {
     Box(
-        Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
+        Modifier
+            .fillMaxWidth()
+            .padding(start = TextInset)
+            .height(0.5.dp)
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+    )
+}
+
+/**
+ * The one row anatomy: a glyph, the name, an optional line under it saying what the setting
+ * does, and on the trailing edge either a control or the current value and a chevron.
+ */
+@Composable
+private fun SettingsRow(
+    icon: Int,
+    title: String,
+    subtitle: String? = null,
+    value: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = RowInset, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Ic(icon, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Ic(icon, GlyphSize, MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(GlyphGap))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = NaghamType.settingsRow,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = NaghamType.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        if (trailing != null) {
+            trailing()
+        } else {
+            if (value != null) {
+                Text(
+                    value,
+                    style = NaghamType.settingsValue,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            Ic(Ic.chevronLeft, ChevronSize, MaterialTheme.colorScheme.outline)
+        }
     }
 }
 
+/** A row that belongs to the row above it: no glyph, aligned to the text, no divider. */
 @Composable
-private fun NavRow(icon: Int, label: String, value: String, onClick: () -> Unit) {
+private fun SettingsSubRow(title: String, value: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(start = TextInset, end = RowInset, top = 8.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        IconTile(icon)
         Text(
-            label,
+            title,
             style = NaghamType.settingsRow,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.width(12.dp))
         Text(
             value,
             style = NaghamType.settingsValue,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
-        Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.width(4.dp))
+        Ic(Ic.chevronLeft, ChevronSize, MaterialTheme.colorScheme.outline)
     }
 }
 
+/**
+ * A switch row. The whole row toggles, not just the switch: the switch is 44dp wide and the
+ * row is the thing the thumb lands on.
+ */
+@Composable
+private fun SwitchRow(
+    icon: Int,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    SettingsRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        onClick = { onChange(!checked) },
+        trailing = { NaghamSwitch(checked = checked, onChange = onChange) },
+    )
+}
