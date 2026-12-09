@@ -75,9 +75,23 @@ interface NaghamDao {
 
     @Query("SELECT * FROM play_events ORDER BY playedAt DESC LIMIT :limit")
     suspend fun recentPlays(limit: Int = 50): List<PlayEventEntity>
+
+    @Query("SELECT playlistId, COUNT(*) AS count FROM playlist_tracks GROUP BY playlistId")
+    fun playlistCounts(): Flow<List<PlaylistCount>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_tracks WHERE playlistId = :id")
+    suspend fun lastPosition(id: Long): Int
+
+    @Query("SELECT playlistId FROM playlist_tracks WHERE trackId = :trackId")
+    suspend fun playlistsHolding(trackId: Long): List<Long>
+
+    @Query("DELETE FROM playlist_tracks WHERE playlistId = :id AND trackId = :trackId")
+    suspend fun removeTrack(id: Long, trackId: Long)
 }
 
 data class PlayCount(val trackId: Long, val plays: Int)
+
+data class PlaylistCount(val playlistId: Long, val count: Int)
 
 @Database(
     entities = [PlaylistEntity::class, PlaylistTrackEntity::class, PlayEventEntity::class, PositionEntity::class],

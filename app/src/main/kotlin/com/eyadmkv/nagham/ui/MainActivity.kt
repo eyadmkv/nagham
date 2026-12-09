@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -50,6 +53,7 @@ import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
+import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -77,6 +81,8 @@ private fun NaghamRoot() {
     val state by vm.state.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val player by vm.playback.collectAsState()
+    val playlists by vm.playlists.collectAsState()
+    val playlistCounts by vm.playlistCounts.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setPermission(granted)
@@ -219,6 +225,23 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
+            composable("playlist/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull() ?: -1L
+                val stored by vm.playlistTracks(id).collectAsState(initial = emptyList())
+                val playlist = playlists.firstOrNull { it.id == id }
+                PlaylistScreen(
+                    title = playlist?.name.orEmpty(),
+                    artUri = stored.firstOrNull()?.artUri,
+                    tracks = stored,
+                    isLocal = true,
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onPlay = { list, index -> vm.play(list, index) },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
             composable("downloads") {
                 DownloadsScreen(
                     downloaded = state.library.tracks,
@@ -328,10 +351,16 @@ private fun NaghamRoot() {
                 )
             }
             composable("sheet/newplaylist") {
+                var newName by remember { mutableStateOf("") }
                 NewPlaylistSheet(
-                    name = "",
-                    onNameChange = {},
-                    onCreate = { nav.popBackStack() },
+                    name = newName,
+                    onNameChange = { newName = it },
+                    onCreate = {
+                        val track = state.library.tracks.firstOrNull { it.title == player.title }
+                        vm.createPlaylist(newName, track?.id)
+                        newName = ""
+                        nav.popBackStack()
+                    },
                     onCancel = { nav.popBackStack() },
                     topInset = topInset,
                     background = {
@@ -361,9 +390,24 @@ private fun NaghamRoot() {
                 AddToPlaylistSheet(
                     player = player,
                     trackLine = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist,
-                    playlists = emptyList(),
-                    onToggle = {},
-                    onNew = {},
+                    playlists = playlists.map { playlist ->
+                        PlaylistChoice(
+                            id = playlist.id,
+                            name = playlist.name,
+                            songCount = com.eyadmkv.nagham.ui.songs(
+                                playlistCounts[playlist.id] ?: 0,
+                                prefs.arabicIndicDigits,
+                            ),
+                            holds = false,
+                        )
+                    },
+                    onToggle = { choice ->
+                        state.library.tracks.firstOrNull { it.title == player.title }?.let { track ->
+                            vm.addToPlaylist(choice.id, track.id)
+                        }
+                        nav.popBackStack()
+                    },
+                    onNew = { nav.navigate("sheet/newplaylist") },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )

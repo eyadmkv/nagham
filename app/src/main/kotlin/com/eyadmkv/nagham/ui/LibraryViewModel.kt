@@ -8,6 +8,7 @@ import com.eyadmkv.nagham.data.model.Library
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Prefs
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -62,6 +63,56 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     fun playbackConnection() = app.playback
+
+    /** Playlists as stored, oldest first, with how many tracks each holds. */
+    val playlists: StateFlow<List<com.eyadmkv.nagham.data.db.PlaylistEntity>> =
+        app.database.dao().playlists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val playlistCounts: StateFlow<Map<Long, Int>> =
+        app.database.dao().playlistCounts()
+            .map { counts -> counts.associate { it.playlistId to it.count } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Creates a playlist, optionally with the track that asked for it already inside. */
+    fun createPlaylist(name: String, firstTrackId: Long? = null) = viewModelScope.launch {
+        val clean = name.trim().ifBlank { "قائمة جديدة" }
+        val id = app.database.dao().upsertPlaylist(com.eyadmkv.nagham.data.db.PlaylistEntity(name = clean))
+        if (firstTrackId != null) {
+            app.database.dao().upsertPlaylistTrack(
+                com.eyadmkv.nagham.data.db.PlaylistTrackEntity(playlistId = id, position = 0, trackId = firstTrackId),
+            )
+        }
+    }
+
+    fun addToPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {
+        val next = app.database.dao().lastPosition(playlistId) + 1
+        app.database.dao().upsertPlaylistTrack(
+            com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
+                playlistId = playlistId,
+                position = next,
+                trackId = trackId,
+            ),
+        )
+    }
+
+    fun removeFromPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {
+        app.database.dao().removeTrack(playlistId, trackId)
+    }
+
+    fun deletePlaylist(id: Long) = viewModelScope.launch {
+        app.database.dao().clearPlaylistTracks(id)
+        app.database.dao().deletePlaylist(id)
+    }
+
+    /** The tracks of one playlist, resolved against the scanned library. */
+    fun playlistTracks(id: Long): kotlinx.coroutines.flow.Flow<List<Track>> =
+        kotlinx.coroutines.flow.combine(
+            app.database.dao().playlistTracks(id),
+            state,
+        ) { rows, libraryState ->
+            val byId = libraryState.library.tracks.associateBy { it.id }
+            rows.sortedBy { it.position }.mapNotNull { byId[it.trackId] }
+        }
 
     class Factory(private val app: NaghamApp) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
