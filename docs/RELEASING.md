@@ -72,16 +72,32 @@ pass.
 
 1. `TESTING.md` suites green, including the screenshot comparison against
    `../mockups/screens/`.
-2. Merged manifest permissions reviewed and explained in the release notes: `INTERNET` for the
-   update manifest, plus streaming when that phase lands. Nothing else.
-3. The source for exactly this build is available to whoever gets it: a public tag, or a
+2. **Mockup check, every run, every screen.** Render the whole app with the screenshot harness,
+   build the side-by-side sheets against the latest mockup for each screen, look at them, fix
+   what differs, re-render, and send the sheets out with the release:
+
+   ```
+   ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*' --no-daemon \
+       -Dkotlin.compiler.execution.strategy=in-process
+   python3 scripts/mockup_sheets.py --out /downloads/compare
+   ```
+
+   Compare against the *latest* frame per screen, the list in `scripts/mockup_sheets.py`. A
+   screen that was redesigned has a later frame (`31-library-after`, `32-settings-after`,
+   `39-home-editorial`, `42`-`49`), and measuring against the superseded one reports drift that
+   was already decided against. The harness renders a small test library, so empty artwork,
+   three folders and one album per artist are the fixture, not a defect: compare structure and
+   type, not content. Both the before-fix and the after-fix sheets go out with the release.
+3. Merged manifest permissions reviewed and explained in the release notes: `INTERNET` for the
+   update manifest and the lyrics sources, plus streaming when that phase lands. Nothing else.
+4. The source for exactly this build is available to whoever gets it: a public tag, or a
    source archive beside the APK.
-4. Both colour schemes checked on a device, one warm wallpaper and one cool one.
-5. RTL spot-check: transport order, slider direction, times summing to duration. LTR spot-check
+5. Both colour schemes checked on a device, one warm wallpaper and one cool one.
+6. RTL spot-check: transport order, slider direction, times summing to duration. LTR spot-check
    in English.
-6. TalkBack pass over the screens.
-7. Changelog written in Arabic (MSA and Egyptian) and English.
-8. The update manifest on the portfolio points at this build, with the correct `versionCode`
+7. TalkBack pass over the screens.
+8. Changelog written in Arabic (MSA and Egyptian) and English.
+9. The update manifest on the portfolio points at this build, with the correct `versionCode`
    and `sha256`.
 
 ## Hosting
