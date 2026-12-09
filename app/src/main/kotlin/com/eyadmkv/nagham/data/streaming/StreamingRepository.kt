@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.data.streaming
 import android.content.Context
 import android.net.Uri
 import com.eyadmkv.nagham.data.model.Track
+import com.metrolist.innertubex.extraction.AudioQuality
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,7 +24,17 @@ class StreamingRepository(context: Context) {
 
     private val minter = WebViewBotGuardMinter(context.applicationContext)
     private val tokens = TokenService(minter, scope)
-    private val client = InnerTubeStreamClient(InnerTubeTokenProvider(tokens))
+    /**
+     * What the extractor is asked for. A plain mutable value, not a flow: the provider below reads
+     * it on every extraction, so a change in Settings applies to the next track.
+     */
+    @Volatile
+    var audioQuality: AudioQuality = AudioQuality.HIGH
+
+    private val client = InnerTubeStreamClient(
+        tokens = InnerTubeTokenProvider(tokens),
+        quality = { audioQuality },
+    )
     private val resolver = StreamResolver(client, scope)
 
     // ---------------------------------------------------------------- reading

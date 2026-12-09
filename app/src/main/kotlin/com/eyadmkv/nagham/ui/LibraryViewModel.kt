@@ -248,6 +248,29 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
             rows.sortedBy { it.position }.mapNotNull { byId[it.trackId] }
         }
 
+    // ---------------------------------------------------------- audio quality
+
+    /**
+     * The extractor reads this on each request, so the row in Settings is not a promise for the
+     * next launch: the next track already uses it.
+     */
+    init {
+        viewModelScope.launch {
+            prefs.collect { current ->
+                app.streaming.audioQuality =
+                    if (current.audioQuality == "auto") {
+                        com.metrolist.innertubex.extraction.AudioQuality.AUTO
+                    } else {
+                        com.metrolist.innertubex.extraction.AudioQuality.HIGH
+                    }
+            }
+        }
+    }
+
+    fun setAudioQuality(value: String) {
+        viewModelScope.launch { app.settings.setAudioQuality(value) }
+    }
+
     // ------------------------------------------------------------- downloads
 
     /**

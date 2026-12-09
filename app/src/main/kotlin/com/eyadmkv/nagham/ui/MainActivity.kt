@@ -272,6 +272,8 @@ private fun NaghamRoot() {
                     onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
                     streaming = prefs.streaming,
                     onStreamingChange = { vm.setStreaming(it) },
+                    qualityLabel = if (prefs.audioQuality == "auto") S.t_quality_auto else S.t_quality_high,
+                    onCycleQuality = { vm.setAudioQuality(if (prefs.audioQuality == "auto") "high" else "auto") },
                     onOpenStreamSearch = { nav.navigate("stream/search") },
                     languageLabel = Locales.native(prefs.locale),
                     onOpenLanguage = { nav.navigate("sheet/language") },

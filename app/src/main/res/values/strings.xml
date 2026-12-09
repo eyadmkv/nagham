@@ -269,4 +269,7 @@
     <string name="t_download_song">نزّل الأغنية</string>
     <string name="t_download_failed">التنزيل ما كملش</string>
     <string name="t_metrolist_note">قواعد التنزيل والتخطي الآلي، الإصدار 6b66f13</string>
+    <string name="t_audio_quality">جودة الصوت</string>
+    <string name="t_quality_high">عالية</string>
+    <string name="t_quality_auto">تلقائي</string>
 </resources>

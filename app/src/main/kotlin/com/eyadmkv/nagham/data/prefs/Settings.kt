@@ -25,6 +25,8 @@ data class Prefs(
     val onlineLyrics: Boolean = false,
     /** Streaming is off until the owner turns it on: the app is a local player by default. */
     val streaming: Boolean = false,
+    /** "high" asks for the best audio the extractor offers; "auto" lets it pick. */
+    val audioQuality: String = "high",
     /** Track ids the owner marked, as strings because DataStore has no set of longs. */
     val favourites: Set<String> = emptySet(),
 ) {
@@ -48,6 +50,7 @@ class Settings(private val context: Context) {
     private val customAccentKey = intPreferencesKey("custom_accent")
     private val onlineLyricsKey = booleanPreferencesKey("online_lyrics")
     private val streamingKey = booleanPreferencesKey("streaming")
+    private val qualityKey = stringPreferencesKey("audio_quality")
     private val favouritesKey = stringPreferencesKey("favourites")
 
     val flow: Flow<Prefs> = context.dataStore.data.map { p ->
@@ -63,6 +66,7 @@ class Settings(private val context: Context) {
             customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
             onlineLyrics = p[onlineLyricsKey] ?: false,
             streaming = p[streamingKey] ?: false,
+            audioQuality = p[qualityKey] ?: "high",
             favourites = p[favouritesKey]?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
         )
     }
@@ -78,6 +82,7 @@ class Settings(private val context: Context) {
     suspend fun setCustomAccent(value: Int) = context.dataStore.edit { it[customAccentKey] = value }
     suspend fun setOnlineLyrics(value: Boolean) = context.dataStore.edit { it[onlineLyricsKey] = value }
     suspend fun setStreaming(value: Boolean) = context.dataStore.edit { it[streamingKey] = value }
+    suspend fun setAudioQuality(value: String) = context.dataStore.edit { it[qualityKey] = value }
 
     suspend fun toggleFavourite(id: Long) = context.dataStore.edit { p ->
         val current = p[favouritesKey]?.split(",")?.filter { it.isNotBlank() }?.toMutableSet() ?: mutableSetOf()

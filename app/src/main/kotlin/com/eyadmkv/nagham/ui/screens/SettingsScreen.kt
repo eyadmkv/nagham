@@ -74,6 +74,8 @@ fun SettingsScreen(
     /** Streaming is off by default; the row below is the only way in. */
     streaming: Boolean = false,
     onStreamingChange: (Boolean) -> Unit = {},
+    qualityLabel: String = S.t_quality_high,
+    onCycleQuality: () -> Unit = {},
     onOpenStreamSearch: () -> Unit = {},
     onOpenPalette: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
@@ -148,6 +150,7 @@ fun SettingsScreen(
             }
             if (streaming) {
                 NavRow(Ic.search, S.t_stream_search, "") { onOpenStreamSearch() }
+                NavRow(Ic.sliders, S.t_audio_quality, qualityLabel) { onCycleQuality() }
             }
         }
 
