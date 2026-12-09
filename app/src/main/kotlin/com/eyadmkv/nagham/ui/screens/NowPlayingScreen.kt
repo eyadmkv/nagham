@@ -3,6 +3,11 @@ package com.eyadmkv.nagham.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -78,6 +83,7 @@ fun NowPlayingScreen(
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
+    origin: androidx.compose.ui.geometry.Rect? = null,
 ) {
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     var artDrag by remember { mutableStateOf(0f) }
@@ -92,9 +98,42 @@ fun NowPlayingScreen(
     val pull = remember { Animatable(0f) }
     val dismissAt = with(LocalDensity.current) { 150.dp.toPx() }
 
+    // The container transform (DESIGN.md §motion): the screen grows out of the capsule or the
+    // album sleeve it was opened from, spring damping 0.85 / stiffness 500, and shrinks back on
+    // the way out. With reduce motion on, it is the plain cross-fade the NavHost already runs.
+    val grow = remember { Animatable(if (reduceMotion || origin == null) 1f else 0f) }
+    var frame by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    LaunchedEffect(Unit) {
+        if (!reduceMotion && origin != null) grow.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = 500f))
+    }
+    val closePlayer: () -> Unit = {
+        if (reduceMotion || origin == null) {
+            onBack()
+        } else {
+            scope.launch {
+                grow.animateTo(0f, tween(350))
+                onBack()
+            }
+        }
+    }
+
     Box(
         modifier
             .fillMaxSize()
+            .onGloballyPositioned { frame = it.boundsInRoot() }
+            .graphicsLayer {
+                val progress = grow.value
+                if (origin != null && frame.width > 0f && progress < 1f) {
+                    val from = origin.width / frame.width
+                    val scale = from + (1f - from) * progress
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = (origin.center.x - frame.center.x) * (1f - progress)
+                    translationY = (origin.center.y - frame.center.y) * (1f - progress)
+                    clip = true
+                    shape = RoundedCornerShape(16.dp.toPx() * (1f - progress))
+                }
+            }
             .offset { IntOffset(0, pull.value.roundToInt()) }
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
@@ -109,7 +148,7 @@ fun NowPlayingScreen(
                     onDragEnd = {
                         scope.launch {
                             if (pull.value > dismissAt) {
-                                onBack()
+                                closePlayer()
                                 pull.snapTo(0f)
                             } else if (reduceMotion) {
                                 pull.snapTo(0f)
@@ -197,7 +236,7 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronDown, "إغلاق", onClick = onBack, tint = Color(0xFFF6F1EA))
+                IconBtn(Ic.chevronDown, "إغلاق", onClick = closePlayer, tint = Color(0xFFF6F1EA))
                 Row(
                     Modifier
                         .height(26.dp)

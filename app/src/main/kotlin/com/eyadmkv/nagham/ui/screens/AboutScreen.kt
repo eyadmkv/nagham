@@ -40,6 +40,7 @@ fun AboutScreen(
     onOpenSource: () -> Unit,
     onOpenLicence: () -> Unit,
     onOpenCredits: () -> Unit,
+    creditCount: Int = 19,
     onOpenCrashLog: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
@@ -125,7 +126,7 @@ fun AboutScreen(
         AboutGroup {
             AboutRow(
                 "شكر وتقدير",
-                value = "١٩",
+                value = arabicDigits(creditCount.toString()),
                 onClick = onOpenCredits,
                 trailing = { Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline) },
             )

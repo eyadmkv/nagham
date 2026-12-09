@@ -16,6 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +60,7 @@ fun AlbumScreen(
     player: PlayerUiState,
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
+    onOpenPlayer: () -> Unit = {},
     onBack: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
@@ -106,12 +114,20 @@ fun AlbumScreen(
                 IconBtn(Ic.ellipsis, "المزيد", onClick = {})
             }
 
+            // Tapping the sleeve opens the player, and its bounds start the container transform.
+            var sleeve by remember { mutableStateOf(Rect.Zero) }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Artwork(
                     uri = album.artUri,
                     size = 164.dp,
                     corner = 6.dp,
                     placeholderGlyph = 40.dp,
+                    modifier = Modifier
+                        .onGloballyPositioned { sleeve = it.boundsInRoot() }
+                        .clickable {
+                            com.eyadmkv.nagham.ui.components.ContainerOrigin.rect = sleeve
+                            onOpenPlayer()
+                        },
                 )
             }
 

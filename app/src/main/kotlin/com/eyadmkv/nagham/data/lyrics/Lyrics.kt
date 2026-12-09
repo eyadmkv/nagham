@@ -40,6 +40,8 @@ data class Lyrics(
     val source: LyricsSource,
     val lines: List<LyricLine>,
     val offsetMs: Long = 0L,
+    /** The sheet's own page, which the badge links to where a provider asks for credit. */
+    val pageUrl: String? = null,
 ) {
     val wordSynced: Boolean get() = lines.any { it.wordSynced }
     val isEmpty: Boolean get() = lines.isEmpty()

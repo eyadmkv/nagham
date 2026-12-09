@@ -12,7 +12,7 @@ object TtmlParser {
     private val begin = Regex("""\bbegin\s*=\s*"([^"]+)"""", RegexOption.IGNORE_CASE)
     private val end = Regex("""\bend\s*=\s*"([^"]+)"""", RegexOption.IGNORE_CASE)
 
-    fun parse(text: String): Lyrics? {
+    fun parse(text: String, source: LyricsSource = LyricsSource.Sidecar): Lyrics? {
         val lines = mutableListOf<LyricLine>()
         paragraph.findAll(text).forEach { match ->
             val attributes = match.groupValues[1]
@@ -31,7 +31,7 @@ object TtmlParser {
             lines += LyricLine(startMs = start, endMs = finish, text = plain, words = words)
         }
         if (lines.isEmpty()) return null
-        return Lyrics(source = LyricsSource.Sidecar, lines = lines.sortedBy { it.startMs })
+        return Lyrics(source = source, lines = lines.sortedBy { it.startMs })
     }
 
     private fun time(attributes: String, pattern: Regex): Long? {

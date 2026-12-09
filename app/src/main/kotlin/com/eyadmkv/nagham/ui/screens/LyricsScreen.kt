@@ -1,6 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ fun LyricsScreen(
     onBack: () -> Unit,
     onFavourite: () -> Unit,
     onMore: () -> Unit,
+    onOpenSource: (String) -> Unit = {},
     topInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
@@ -183,8 +185,12 @@ fun LyricsScreen(
             }
 
             Column(Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, bottom = 34.dp)) {
+                // The badge names the source and opens its page, which is where the credit is met.
+                val creditUrl = lyrics?.pageUrl ?: lyrics?.source?.creditUrl?.let { "https://$it" }
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (creditUrl != null) Modifier.clickable { onOpenSource(creditUrl) } else Modifier),
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -195,7 +201,7 @@ fun LyricsScreen(
                         color = Color.White.copy(alpha = 0.78f),
                         modifier = Modifier.padding(start = 4.dp),
                     )
-                    Ic(Ic.chevronLeft, 12.dp, Color.White.copy(alpha = 0.7f))
+                    if (creditUrl != null) Ic(Ic.chevronLeft, 12.dp, Color.White.copy(alpha = 0.7f))
                 }
                 Spacer(Modifier.height(11.dp))
                 val fraction = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f

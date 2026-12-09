@@ -34,6 +34,7 @@ import com.eyadmkv.nagham.NaghamApp
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.screens.AboutScreen
+import com.eyadmkv.nagham.ui.screens.CreditsScreen
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.AccountScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
@@ -281,14 +282,24 @@ private fun NaghamRoot() {
                     versionCode = BuildConfig.VERSION_CODE,
                     crashLogPresent = com.eyadmkv.nagham.data.crash.CrashLog.exists(context),
                     onBack = { nav.popBackStack() },
-                    onOpenSource = {},
-                    onOpenLicence = {},
-                    onOpenCredits = {},
+                    onOpenSource = { openUrl(context, "https://github.com/eyadmkv/nagham") },
+                    onOpenLicence = { openUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") },
+                    onOpenCredits = { nav.navigate("credits") },
+                    creditCount = com.eyadmkv.nagham.data.Credits.count,
                     onOpenCrashLog = {
                         context.startActivity(
                             android.content.Intent(context, CrashActivity::class.java),
                         )
                     },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("credits") {
+                CreditsScreen(
+                    groups = com.eyadmkv.nagham.data.Credits.groups,
+                    onOpen = { openUrl(context, if (it.startsWith("http")) it else "https://$it") },
+                    onBack = { nav.popBackStack() },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -417,6 +428,7 @@ private fun NaghamRoot() {
                     onBack = { nav.popBackStack() },
                     onFavourite = {},
                     onMore = {},
+                    onOpenSource = { openUrl(context, if (it.startsWith("http")) it else "https://$it") },
                     topInset = topInset,
                 )
             }
@@ -548,9 +560,21 @@ private fun NaghamRoot() {
                     onLyrics = { nav.navigate("sheet/lyrics") },
                     onQueue = { nav.navigate("queue") },
                     onTimer = { nav.navigate("sheet/timer") },
+                    origin = androidx.compose.runtime.remember {
+                        com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
+                    },
                 )
             }
         }
     }
+    }
+}
+
+/** Opens a page outside the app: the credit lines, the source and the licence all land here. */
+private fun openUrl(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)),
+        )
     }
 }

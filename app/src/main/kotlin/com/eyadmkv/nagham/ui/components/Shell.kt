@@ -18,9 +18,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.playback.PlayerUiState
+import com.eyadmkv.nagham.ui.theme.LocalReduceMotion
 import com.eyadmkv.nagham.ui.theme.NaghamType
 
 /** The four destinations of the floating pill bar (DESIGN.md §18). */
@@ -56,8 +63,12 @@ fun PillNav(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.70f))
+            .frost(
+                blur = 26.dp,
+                fill = MaterialTheme.colorScheme.surfaceContainerHigh
+                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.70f),
+                shape = RoundedCornerShape(28.dp),
+            )
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
@@ -109,13 +120,23 @@ fun PlayerCapsule(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The capsule is where the player's container transform starts, so its bounds travel with the tap.
+    var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     Box(
         modifier
             .fillMaxWidth()
             .height(58.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f))
-            .clickable(onClick = onClick),
+            .frost(
+                blur = 22.dp,
+                fill = MaterialTheme.colorScheme.surfaceContainerHigh
+                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.78f),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .onGloballyPositioned { bounds = it.boundsInRoot() }
+            .clickable {
+                ContainerOrigin.rect = bounds
+                onClick()
+            },
     ) {
         Row(
             Modifier.fillMaxSize().padding(horizontal = 9.dp),

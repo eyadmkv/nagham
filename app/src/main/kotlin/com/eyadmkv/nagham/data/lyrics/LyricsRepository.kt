@@ -8,6 +8,7 @@ import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -29,7 +30,12 @@ class LyricsRepository(
     private val context: Context,
     private val database: NaghamDatabase,
     private val settings: Settings,
-    private val providers: List<LyricsProvider> = listOf(LrclibProvider()),
+    private val providers: List<LyricsProvider> = listOf(
+        LrclibProvider(),
+        LrcRedProvider(),
+        MegalobizProvider(),
+        BetterLyricsProvider(),
+    ),
 ) {
 
     private val hitsTtl = 30L * 24 * 60 * 60 * 1000
@@ -47,8 +53,15 @@ class LyricsRepository(
         cached(key)?.let { return it }
         if (!onlineEnabled()) return null
         val query = LyricsQuery(track.title, track.artist, track.album, track.durationMs)
+        // Each provider gets 2.5s and the whole chain 6s, so a slow service never holds the screen.
+        val deadline = System.currentTimeMillis() + 6_000
         for (provider in providers) {
-            val found = runCatching { provider.fetch(query) }.getOrNull() ?: continue
+            val left = deadline - System.currentTimeMillis()
+            if (left <= 0) break
+            val found = runCatching {
+                withTimeout(minOf(2_500L, left)) { provider.fetch(query) }
+            }.getOrNull() ?: continue
+            if (!matchesRecording(found, track.durationMs)) continue
             store(key, found, hit = true)
             return found
         }
@@ -65,7 +78,9 @@ class LyricsRepository(
         if (System.currentTimeMillis() - row.fetchedAt > ttl) return@withContext null
         if (!row.hit) return@withContext null
         val source = LyricsSource.entries.firstOrNull { it.id == row.source } ?: LyricsSource.Lrclib
-        LrcParser.parse(row.payload, source)
+        val page = row.payload.lineSequence().firstOrNull { it.startsWith("[page:") }
+            ?.removePrefix("[page:")?.removeSuffix("]")
+        LrcParser.parse(row.payload, source).copy(pageUrl = page)
     }
 
     private suspend fun store(key: String, lyrics: Lyrics?, hit: Boolean) = withContext(Dispatchers.IO) {
@@ -89,6 +104,7 @@ class LyricsRepository(
 
     /** The LRC text is what the cache holds, so a cached row parses back to the same lines. */
     private fun serialize(lyrics: Lyrics): String = buildString {
+        lyrics.pageUrl?.let { append("[page:").append(it).append("]\n") }
         append("[offset:").append(lyrics.offsetMs).append("]\n")
         lyrics.lines.forEach { line ->
             append(stamp(line.startMs))
@@ -145,4 +161,14 @@ class LyricsRepository(
         val capabilities = manager.getNetworkCapabilities(network) ?: return false
         return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
+}
+
+/**
+ * A sheet has to look like this recording: at least four timed lines, and nothing timed more than
+ * 5s past the track. Both are the signature of the wrong recording or a stub.
+ */
+internal fun matchesRecording(lyrics: Lyrics, durationMs: Long): Boolean {
+    if (lyrics.lines.count { it.startMs > 0 } < 4) return false
+    if (durationMs <= 0) return true
+    return lyrics.lines.maxOf { it.startMs } <= durationMs + 5_000
 }
