@@ -59,5 +59,12 @@ class SwitchGeometryTest {
         assertThat(onThumb.top).isAtLeast(onTrack.top)
         assertThat(onThumb.bottom).isAtMost(onTrack.bottom)
         assertThat(offThumb.right).isAtMost(offTrack.right)
+
+        // And it actually travelled: the on thumb is on the other side of the centre line.
+        val centre = (onTrack.left + onTrack.right) / 2f
+        val onCentre = (onThumb.left + onThumb.right) / 2f
+        val offCentre = (offThumb.left + offThumb.right) / 2f
+        assertThat(onCentre).isGreaterThan(centre)
+        assertThat(onCentre - offCentre).isAtLeast(30f)
     }
 }
