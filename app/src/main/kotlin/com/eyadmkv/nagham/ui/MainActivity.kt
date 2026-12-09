@@ -279,6 +279,7 @@ private fun NaghamRoot() {
                     onCycleSort = { vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" }) },
                     paletteLabel = Palettes.label(prefs.palette),
                     onOpenPalette = { nav.navigate("palette") },
+                    onResumeChange = { vm.setResume(it) },
                     reduceMotion = prefs.reduceMotion,
                     onReduceMotionChange = { vm.setReduceMotion(it) },
                     onlineLyrics = prefs.onlineLyrics,

@@ -316,15 +316,16 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     private fun restoreQueue() {
         val c = controller ?: return
         if (c.mediaItemCount > 0) return
-        val saved = queueStore.load() ?: return
-        if (saved.isEmpty) return
         // "Resume where you stopped" is a real switch: with it off the queue is still written
         // down, it is just not put back at launch, so the app opens with an empty player.
         scope.launch {
             if (!settings.flow.first().resume) return@launch
-            // Reading the pref is a suspension point, so playback can have started in the
-            // meantime; a restore landing on top of that would replace what is playing.
+            // Reading the pref is a suspension point, so by now playback can have started, or the
+            // owner can have cleared the queue. Both are checked after the wait: the snapshot is
+            // read here rather than before it, so a clear that deleted it cannot be undone.
             if (c.mediaItemCount > 0) return@launch
+            val saved = queueStore.load() ?: return@launch
+            if (saved.isEmpty) return@launch
             putBack(c, saved)
         }
     }
