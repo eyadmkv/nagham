@@ -156,7 +156,6 @@ class PlaybackConnection(private val context: Context) {
     fun playStream(songs: List<RemoteSong>, startIndex: Int) {
         val c = controller ?: return
         val items = songs.map { song ->
-            val artwork = song.thumbnailUrl
             MediaItem.Builder()
                 .setMediaId(song.videoId)
                 .setUri("${StreamingRepository.SCHEME}://video/${song.videoId}")
@@ -165,7 +164,10 @@ class PlaybackConnection(private val context: Context) {
                         .setTitle(song.title)
                         .setArtist(song.artist)
                         .setAlbumTitle(song.album)
-                        .apply { artwork?.let { setArtworkUri(android.net.Uri.parse(it)) } }
+                        .apply {
+                            val local = artwork.uriFor(song.thumbnailUrl)
+                            if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                        }
                         .build(),
                 )
                 .build()
@@ -175,6 +177,8 @@ class PlaybackConnection(private val context: Context) {
         c.play()
         orderBeforeShuffle = emptyList()
         checkpoint(force = true)
+        // Covers come down while the music plays; the next time this queue is built they are files.
+        songs.forEach { artwork.prefetch(it.thumbnailUrl) }
     }
 
     fun toggle() {
@@ -257,6 +261,9 @@ class PlaybackConnection(private val context: Context) {
     private val queueStore: QueuePersistence =
         FileQueueStore(java.io.File(context.filesDir, "playback/queue.json"))
 
+    /** Covers on disk, so the session does not refetch them and shows art offline. */
+    private val artwork = ArtworkCache(java.io.File(context.filesDir, "artwork"))
+
     private var lastSavedPositionMs = -1L
     private var orderBeforeShuffle: List<String> = emptyList()
 
@@ -311,7 +318,10 @@ class PlaybackConnection(private val context: Context) {
                         .setTitle(entry.title)
                         .setArtist(entry.artist)
                         .setAlbumTitle(entry.album)
-                        .apply { entry.artworkUri?.let { setArtworkUri(android.net.Uri.parse(it)) } }
+                        .apply {
+                            val local = artwork.uriFor(entry.artworkUri)
+                            if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                        }
                         .build(),
                 )
                 .build()
