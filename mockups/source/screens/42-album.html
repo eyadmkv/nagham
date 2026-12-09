@@ -33,8 +33,12 @@
   display:flex;align-items:center;justify-content:center;gap:8px;font-family:Cairo;font-size:14px;font-weight:600}
 .playpill svg{width:20px;height:20px;fill:currentColor;stroke:none}
 
-.tracks{position:relative;z-index:2;flex:0 1 auto;min-height:0;overflow:hidden;margin:10px 0 12px;border-radius:12px;height:60px}
-.grp{margin:0 16px;border-radius:12px;background:var(--sc-high);overflow:hidden}
+/* The clip box is the card itself, so the visible bottom edge is a rounded corner and never a
+   row sliced in half. One whole 60dp row fits above the chrome at this canvas. */
+.tracks{position:relative;z-index:2;flex:0 1 auto;min-height:0;overflow:hidden;margin:10px 16px 0;
+  border-radius:12px;height:60px;background:var(--sc-high)}
+.grp{margin:0;border-radius:12px;background:var(--sc-high);overflow:hidden}
+.fade{height:12px;flex:none;background:linear-gradient(180deg,rgba(20,19,15,0),var(--surface));position:relative;z-index:2}
 .r{display:flex;align-items:center;gap:12px;height:60px;padding:0 6px 0 14px;position:relative}
 .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
 .r .n{width:28px;font-size:12px;font-weight:500;color:var(--on-surface-variant);flex:none;text-align:center;
@@ -88,6 +92,7 @@
   <div class="r"><div class="n">٦</div><div class="tx"><div class="a">الشهوة والسعار</div></div><div class="d" dir="ltr">٤:٢٥</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
   <div class="r"><div class="n">٧</div><div class="tx"><div class="a">تسكر تبكي</div></div><div class="d" dir="ltr">٦:٢٦</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
 </div></div>
+<div class="fade"></div>
 
 <div class="mini"><div class="bar"><b style="width:38%"></b></div>
 <img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>

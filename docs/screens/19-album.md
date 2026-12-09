@@ -31,7 +31,8 @@ WhatsApp that morning): the layout is the reference's, the surface and the type 
   control is drawn for show — there is no "save to library" because a local album is already
   in the library, and no queue actions because the player has no insert-into-queue.
 - **The list ends above the chrome.** Rows never sit under the floating mini player and nav bar:
-  the mockup clips the list on a row boundary, and in the app the list carries a bottom content
+  the mockup's clip box is the card itself, so the last visible row ends on its own rounded corner
+  with a 12dp fade into the chrome, and in the app the list carries a bottom content
   inset of the mini player plus the nav bar (152dp) so the last row can always scroll clear.
 - **A sort or a filter never renumbers.** A row keeps the sleeve's own number wherever it is
   shown, the same rule the BitChord reference applies to album pages.
