@@ -65,8 +65,10 @@ jobs:
           keyPassword=$KEY_PASSWORD
           PROPS
 
+      # gradle.properties keeps the heap small for a 2 GB laptop; R8 needs more than
+      # that on a release, so the runner gives it 4 GB (it has 16).
       - name: Assemble the signed release
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
       - name: Prove the APK is signed with the release key
         run: |
