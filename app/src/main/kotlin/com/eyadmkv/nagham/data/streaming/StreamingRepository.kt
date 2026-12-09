@@ -82,6 +82,92 @@ class StreamingRepository(context: Context) {
     fun videoIdOf(uri: Uri): String? =
         if (uri.scheme == SCHEME) uri.lastPathSegment else null
 
+    // ------------------------------------------------------------- downloads
+
+    /**
+     * Fetch a resolved stream into [sink] for offline listening.
+     *
+     * Downloads always take the direct-url path: a SABR session belongs to the player's transport
+     * and cannot be replayed from a file, so the extraction is asked for a progressive url.
+     *
+     * A refused token is dropped and the extraction retried once, the same rule [audioFor] follows
+     * for playback, because the second mint is a different token and on a stale attestation that is
+     * the difference between a file and a failure. A removed track (410) is the track's, not ours,
+     * and is not retried. A half-written file is deleted before the failure is returned, so the
+     * queue's next attempt starts clean.
+     */
+    suspend fun download(
+        videoId: String,
+        sink: java.io.File,
+        onProgress: (written: Long, total: Long) -> Unit = { _, _ -> },
+    ): Result<Unit> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        var failure: StreamFailure? = null
+        for (attempt in 0..1) {
+            val stream = resolver.resolve(videoId, preferProgressive = true)
+                .getOrElse { return@withContext Result.failure(it) }
+            if (stream.url.isBlank()) {
+                return@withContext Result.failure(StreamFailure.NoPlayableStream("no direct url"))
+            }
+            try {
+                fetchTo(stream, sink, onProgress)
+                return@withContext Result.success(Unit)
+            } catch (e: StreamFailure) {
+                failure = e
+                runCatching { if (sink.exists()) sink.delete() }
+                if (!e.tokenProblem || attempt == 1) return@withContext Result.failure(e)
+                tokens.invalidate()
+                resolver.forget(videoId)
+            }
+        }
+        Result.failure(failure ?: StreamFailure.Offline())
+    }
+
+    /** One HTTP transfer, reported as it lands. Redirects are followed by the connection itself. */
+    private fun fetchTo(
+        stream: ResolvedAudio,
+        sink: java.io.File,
+        onProgress: (Long, Long) -> Unit,
+    ) {
+        val connection = (java.net.URL(stream.url).openConnection() as java.net.HttpURLConnection).apply {
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            instanceFollowRedirects = true
+            stream.headers.forEach { (key, value) -> setRequestProperty(key, value) }
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw httpFailure(code, stream)
+            val total = connection.contentLengthLong
+            sink.parentFile?.mkdirs()
+            sink.outputStream().use { out ->
+                connection.inputStream.use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    var written = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        out.write(buffer, 0, read)
+                        written += read
+                        onProgress(written, total)
+                    }
+                }
+            }
+        } catch (e: java.io.IOException) {
+            throw StreamFailure.Offline(e)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    /** What an HTTP status means for a download: ours to fix, the track's, or the network's. */
+    private fun httpFailure(code: Int, stream: ResolvedAudio): StreamFailure = when (code) {
+        401, 403 -> StreamFailure.TokenRejected()
+        404, 410 -> StreamFailure.Gone("http $code")
+        408, 429 -> StreamFailure.Offline()
+        in 500..599 -> StreamFailure.Offline()
+        else -> StreamFailure.ClientRejected(stream.client, "http $code")
+    }
+
     suspend fun close() {
         resolver.clear()
         tokens.close()
@@ -92,5 +178,7 @@ class StreamingRepository(context: Context) {
         /** Our own scheme: a MediaItem carries an id, the signed url is resolved when it opens. */
         const val SCHEME = "nagham-stream"
         private const val RESOLVE_TIMEOUT_MS = 30_000L
+        private const val CONNECT_TIMEOUT_MS = 20_000
+        private const val READ_TIMEOUT_MS = 30_000
     }
 }
