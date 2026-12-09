@@ -78,6 +78,9 @@ class PlaybackService : MediaSessionService() {
         var cause: Throwable? = error
         var depth = 0
         while (cause != null && depth < 8) {
+            // The SABR data source wraps the reason in its own IOException and does not always
+            // keep it as the cause, so the field is the reliable place to read it from.
+            (cause as? SabrPlaybackException)?.let { return it.failure }
             (cause as? com.eyadmkv.nagham.data.streaming.StreamFailure)?.let { return it }
             cause = cause.cause
             depth++
