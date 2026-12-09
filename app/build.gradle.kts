@@ -101,6 +101,11 @@ android {
 }
 
 dependencies {
+    // Frosted glass: the lifted player chrome is built on Haze. Apache-2.0; real blur is a
+    // RenderEffect on API 31+, and below that Haze falls back to a translucent scrim, which is
+    // what Nagham draws today anyway. See ui/player/PlayerFrost.kt for the decision.
+    implementation(libs.haze)
+    implementation(libs.haze.materials)
     // Streaming: the protocol lives in InnerTubeX, the app owns the token and the player.
     implementation(libs.innertubex)
     // The library brings ktor-client-core but no engine.
