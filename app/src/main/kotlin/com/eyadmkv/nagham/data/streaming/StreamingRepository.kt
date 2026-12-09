@@ -38,7 +38,19 @@ class StreamingRepository(context: Context) {
 
     // ------------------------------------------------------------- extraction
 
-    suspend fun resolve(videoId: String): Result<ResolvedAudio> = resolver.resolve(videoId)
+    /**
+     * Ids whose SABR session failed on this device. In memory only: a restart tries SABR again,
+     * because a failure can come from a stale attestation rather than from the track.
+     */
+    private val sabrFailed: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    suspend fun resolve(videoId: String): Result<ResolvedAudio> =
+        resolver.resolve(videoId, preferProgressive = sabrFailed.contains(videoId))
+
+    /** The player's SABR session did not work for this id; the next attempt goes to a url. */
+    fun noteSabrFailed(videoId: String) {
+        sabrFailed.add(videoId)
+    }
 
     /**
      * A resolved stream for the player's data source, which is a blocking call on a loading thread.
@@ -48,12 +60,13 @@ class StreamingRepository(context: Context) {
      */
     fun audioFor(videoId: String): ResolvedAudio = runBlocking {
         withTimeout(RESOLVE_TIMEOUT_MS) {
-            val first = resolver.resolve(videoId)
+            val direct = sabrFailed.contains(videoId)
+            val first = resolver.resolve(videoId, preferProgressive = direct)
             val failure = first.exceptionOrNull()
             if (failure is StreamFailure.TokenRejected || failure is StreamFailure.TokenRequired) {
                 tokens.invalidate()
                 resolver.forget(videoId)
-                resolver.resolve(videoId).getOrThrow()
+                resolver.resolve(videoId, preferProgressive = direct).getOrThrow()
             } else {
                 first.getOrThrow()
             }

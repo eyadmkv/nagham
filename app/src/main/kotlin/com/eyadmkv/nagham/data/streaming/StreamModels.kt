@@ -41,12 +41,20 @@ data class ResolvedAudio(
     val expiresAtMs: Long? = null,
     /** Which extraction profile produced it, for the per-client failure memory. */
     val client: String = "",
+    /**
+     * Set when the audio only exists over SABR, in which case [url] is empty and the player pulls
+     * bytes from this session instead. See SabrTransport.kt.
+     */
+    val sabr: SabrSession? = null,
 ) {
     /**
      * A URL with no stated expiry is treated as good for [ASSUMED_LIFETIME_MS]. The signed URLs
      * YouTube hands out last about six hours; assuming less only costs a re-resolve.
      */
     fun usableUntil(nowMs: Long): Long = expiresAtMs ?: (nowMs + ASSUMED_LIFETIME_MS)
+
+    /** True when the player has to pull the audio through a SABR session rather than a url. */
+    val isSabr: Boolean get() = sabr != null
 
     companion object {
         const val ASSUMED_LIFETIME_MS: Long = 30L * 60L * 1000L

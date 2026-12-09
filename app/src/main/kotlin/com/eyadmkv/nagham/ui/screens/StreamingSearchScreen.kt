@@ -25,6 +25,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,10 +43,12 @@ import com.eyadmkv.nagham.NaghamApp
 import com.eyadmkv.nagham.data.streaming.RemotePage
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
+import com.eyadmkv.nagham.data.streaming.toStreamFailure
 import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
+import com.eyadmkv.nagham.ui.streamFailureText
 import com.eyadmkv.nagham.ui.theme.NaghamType
 import kotlinx.coroutines.launch
 
@@ -72,21 +75,29 @@ fun StreamingSearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<RemoteSong>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var failure by remember { mutableStateOf<StreamFailure?>(null) }
+    var searched by remember { mutableStateOf(false) }
+    var pendingId by remember { mutableStateOf<String?>(null) }
+    val failures = remember { mutableStateMapOf<String, StreamFailure>() }
 
     fun run(text: String) {
         if (text.isBlank() || busy) return
         busy = true
-        message = null
+        failure = null
         keyboard?.hide()
         scope.launch {
             val outcome = streaming.search(text)
             busy = false
             results = outcome.getOrDefault(RemotePage(emptyList())).songs
-            message = outcome.exceptionOrNull()?.let { failureText(it) }
-                ?: if (results.isEmpty()) S.t_stream_empty else null
+            failure = outcome.exceptionOrNull()?.toStreamFailure()
+            searched = true
         }
     }
+
+    // A failed search says why; a search that found nothing says that instead. "No results" for
+    // both is what makes an app look broken when it is only offline.
+    val message = failure?.let { streamFailureText(it) }
+        ?: if (searched && !busy && results.isEmpty()) S.t_stream_empty else null
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         LazyColumn(Modifier.fillMaxSize().padding(top = topInset)) {
@@ -141,10 +152,26 @@ fun StreamingSearchScreen(
                 }
             }
             itemsIndexed(results, key = { _, song -> song.videoId }) { index, song ->
+                val failure = failures[song.videoId]
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { onPlay(results, index) }
+                        .clickable(enabled = pendingId == null) {
+                            // The tap resolves first, so a track that will not play says why on
+                            // its own row instead of failing silently inside the player. The
+                            // player's open then hits the resolver's cache, not a second request.
+                            pendingId = song.videoId
+                            scope.launch {
+                                val outcome = streaming.resolve(song.videoId)
+                                pendingId = null
+                                val problem = outcome.exceptionOrNull()
+                                if (problem == null) {
+                                    onPlay(results, index)
+                                } else {
+                                    failures[song.videoId] = problem.toStreamFailure()
+                                }
+                            }
+                        }
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -162,15 +189,22 @@ fun StreamingSearchScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.album)
-                                .joinToString(" · "),
+                            failure?.let { streamFailureText(it) }
+                                ?: listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.album)
+                                    .joinToString(" · "),
                             style = NaghamType.listSub,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (failure != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (song.durationMs > 0) {
+                    if (pendingId == song.videoId) {
+                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else if (song.durationMs > 0) {
                         Text(
                             formatDuration(song.durationMs, arabicDigits),
                             style = NaghamType.listSub,
@@ -182,15 +216,4 @@ fun StreamingSearchScreen(
             item { Box(Modifier.height(bottomPadding)) }
         }
     }
-}
-
-/**
- * A failure in words a person can act on. A token problem is ours and says so; a removed track is
- * the track's; no network is no network.
- */
-private fun failureText(error: Throwable): String = when (error) {
-    is StreamFailure.Offline -> S.t_stream_offline
-    is StreamFailure.TokenRequired, is StreamFailure.TokenRejected -> S.t_stream_token
-    is StreamFailure.Restricted, is StreamFailure.Gone -> S.t_stream_empty
-    else -> S.t_stream_token
 }

@@ -46,14 +46,20 @@ class StreamResolver(
     private val refusedClients = HashMap<String, Long>()
     private val forgotten = HashMap<String, Long>()
 
-    /** Resolve [videoId] to a playable stream, joining an identical request already in flight. */
-    suspend fun resolve(videoId: String): Result<ResolvedAudio> {
+    /**
+     * Resolve [videoId] to a playable stream, joining an identical request already in flight.
+     *
+     * [preferProgressive] skips the SABR attempt. It is set for an id whose SABR session already
+     * failed on this device, so the retry costs one request instead of repeating the same failure.
+     */
+    suspend fun resolve(videoId: String, preferProgressive: Boolean = false): Result<ResolvedAudio> {
         require(videoId.isNotBlank()) { "empty video id" }
 
         cachedNow(videoId)?.let { return Result.success(it) }
 
+        val key = if (preferProgressive) "$videoId\u0000direct" else videoId
         val attempt = mutex.withLock {
-            inFlight[videoId] ?: scope.async { extract(videoId) }.also { inFlight[videoId] = it }
+            inFlight[key] ?: scope.async { extract(videoId, preferProgressive) }.also { inFlight[key] = it }
         }
         return try {
             attempt.await()
@@ -61,7 +67,7 @@ class StreamResolver(
             // Whoever is last to leave clears the slot, so a completed failure does not pin memory
             // and the next ask starts a fresh attempt.
             mutex.withLock {
-                if (attempt.isCompleted && inFlight[videoId] === attempt) inFlight.remove(videoId)
+                if (attempt.isCompleted && inFlight[key] === attempt) inFlight.remove(key)
             }
         }
     }
@@ -90,7 +96,7 @@ class StreamResolver(
         }
     }
 
-    private suspend fun extract(videoId: String): Result<ResolvedAudio> {
+    private suspend fun extract(videoId: String, preferProgressive: Boolean): Result<ResolvedAudio> {
         val now = clock()
         var excluded: Set<String>
         mutex.withLock {
@@ -107,7 +113,7 @@ class StreamResolver(
 
         repeat(clientRetries + 1) {
             val outcome = try {
-                source.extract(videoId, excluded)
+                source.extract(videoId, excluded, preferProgressive)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (error: Throwable) {
@@ -162,7 +168,12 @@ class StreamResolver(
 fun interface StreamSource {
     /**
      * @param excludedClients profiles the resolver wants skipped this time.
+     * @param preferProgressive skip the SABR attempt for an id whose session already failed here.
      * @throws StreamFailure when nothing playable came back.
      */
-    suspend fun extract(videoId: String, excludedClients: Set<String>): ResolvedAudio
+    suspend fun extract(
+        videoId: String,
+        excludedClients: Set<String>,
+        preferProgressive: Boolean,
+    ): ResolvedAudio
 }

@@ -81,3 +81,34 @@ The pure parts (resolver, token cache, local-first match, the shelf parser) are 
 device: the first thing to check is that a search plays a track, which exercises all four
 attestation steps at once. If search works and playback returns `TokenRequired`, the minter is the
 part to look at, not the resolver.
+
+## Transports: SABR first, a url second
+
+YouTube Music serves most audio over SABR, and SABR is not a url: extraction returns a session
+(`sabrBootstrap`) and the player pulls the media bytes from it, starting at a media time. A player
+that only understands urls sees a `sabr://<id>` placeholder and cannot play the track at all. That
+is why the transport is a decision the player makes, not a detail hidden in extraction:
+
+| Path | When | What the player does |
+| --- | --- | --- |
+| SABR | extraction returned a session (the default) | `SabrAudioDataSource` opens a session near the byte position the player wants and pulls chunks; a seek opens a new session |
+| url | no session came back, or this id's session already failed on this device | `DefaultHttpDataSource` opens the signed url with the response's headers |
+
+`InnerTubeStreamClient` asks for SABR first (`SABR_HINTS`, `sabrFirst = true`) and still allows a
+url in the same response, so a track with one is not refused for lack of a session. When that
+extraction produces neither, it makes one more request for a plain url (`DIRECT_HINTS`,
+`allowSabr = false`).
+
+A SABR failure is remembered in memory per video id (`StreamingRepository.noteSabrFailed`), so the
+next attempt for that track goes straight to a url instead of repeating the failure. Nothing about
+it is written to the database: a restart tries SABR again, because the cause is often a stale
+attestation rather than the track.
+
+Where the bytes meet the player: `playback/SabrAudioDataSource.kt` (a Media3 `DataSource`),
+`data/streaming/SabrTransport.kt` (the session and chunk interfaces plus `SabrByteClock`, which
+maps a byte position onto a start time), and `LibrarySabrSession` in `InnerTubeStreamClient.kt`,
+the only place the library's SABR types appear.
+
+Known limit: SABR chunks are assumed to carry the initialization segment when a session starts
+mid-track. That is what the library's own player relies on, and only a real device can confirm it
+for this app.

@@ -1,0 +1,47 @@
+<div class="screen srch">
+<style>
+.sbar{display:flex;align-items:center;gap:10px;padding:10px 16px 0;flex:none}
+.sbar .back{display:flex;padding:8px;color:var(--on-surface)}
+.sbar .back svg{width:22px;height:22px}
+.sbox{flex:1;height:48px;border-radius:24px;background:var(--sc-high);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--on-surface-variant)}
+.sbox svg.i{width:18px;height:18px;flex:none}
+.sbox .q{flex:1;font-size:13.5px;color:var(--on-surface);font-weight:500}
+.sbox .x{display:flex}
+.sbox .x svg{width:15px;height:15px}
+.title{font-size:22px;font-weight:700;padding:18px 20px 12px;flex:none}
+.src{display:flex;align-items:center;gap:6px;padding:0 20px 4px;font-size:11px;color:var(--on-surface-variant)}
+.src svg{width:13px;height:13px}
+.lab{font-size:12px;color:var(--on-surface-variant);padding:14px 20px 4px;flex:none}
+.rw{display:flex;align-items:center;gap:12px;padding:8px 20px}
+.rw img{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none}
+.rw .tx{flex:1;min-width:0}
+.rw .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw .b.no{color:#FFB4AB}
+.rw .d{font-size:11.5px;color:var(--on-surface-variant);flex:none}
+.rw.off img{opacity:.4}
+.rw.off .a{color:var(--on-surface-variant)}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline-variant);border-top-color:var(--primary);flex:none}
+</style>
+{{STATUS}}
+<div class="sbar">
+  <div class="back"><svg class="i"><use href="#i-chevron-right"/></svg></div>
+  <div class="sbox">
+    <svg class="i"><use href="#i-search"/></svg>
+    <div class="q">كايروكي</div>
+    <div class="x"><svg class="i"><use href="#i-x"/></svg></div>
+  </div>
+</div>
+<div class="title">ابحث في YouTube Music</div>
+<div class="src"><svg class="i"><use href="#i-globe"/></svg><span>النتائج من يوتيوب، والتشغيل يحتاج اتصالاً</span></div>
+<div class="lab">٥ نتائج</div>
+<div style="flex:none">
+  <div class="rw"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">مزيكا وخوف</div><div class="b">لِخفة · مريم صالح</div></div><div class="d" dir="ltr">٥:٢٦</div></div>
+  <div class="rw"><img src="../../art/syrr.jpg"><div class="tx"><div class="a">الفقد</div><div class="b">سِر · مريم صالح</div></div><div class="d" dir="ltr">٥:١٩</div></div>
+  <div class="rw off"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">نص عقلي</div><div class="b no">هذا المقطع محجوب في بلدك</div></div></div>
+  <div class="rw"><img src="../../art/syrr.jpg"><div class="tx"><div class="a">عايز أوصل</div><div class="b">لِخفة · مريم صالح</div></div><div class="spin"></div></div>
+  <div class="rw"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">حاجة تانية</div><div class="b">لِخفة · مريم صالح</div></div><div class="d" dir="ltr">٣:٥٥</div></div>
+</div>
+<div style="flex:1"></div>
+{{GEST}}
+</div>

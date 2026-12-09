@@ -12,11 +12,25 @@ import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.models.YouTubeClient
+import com.metrolist.innertubex.sabr.ExperimentalSabrApi
+import com.metrolist.innertubex.sabr.SabrAudioStream
+import com.metrolist.innertubex.sabr.SabrBootstrap
+import com.metrolist.innertubex.sabr.SabrChunk
+import com.metrolist.innertubex.sabr.SabrFailureKind
+import com.metrolist.innertubex.sabr.SabrProtocolException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import java.io.IOException
+import java.io.InterruptedIOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The only file that knows the streaming library exists.
@@ -27,6 +41,13 @@ import java.io.IOException
  * Reading and searching need no attestation; extraction does. That split is why the token service
  * is a separate component: browse and search keep working while the minter is warming up, broken
  * or deliberately off.
+ *
+ * Two transports, tried in this order:
+ *
+ * 1. **SABR.** YouTube Music serves most audio this way, and the library hands back a session
+ *    rather than a url. The player pulls bytes from it through SabrAudioDataSource.
+ * 2. **A plain url** (progressive or HLS). Tried when SABR produced nothing, or first when this id
+ *    already failed over SABR on this device.
  */
 class InnerTubeStreamClient(
     private val tokens: TokenProvider,
@@ -50,6 +71,9 @@ class InnerTubeStreamClient(
         innerTube = innerTube,
         tokenProvider = tokens,
     )
+
+    /** Chunk streams run here, off the player's loading thread. */
+    private val streamScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // ---------------------------------------------------------------- reading
 
@@ -92,11 +116,51 @@ class InnerTubeStreamClient(
 
     // ------------------------------------------------------------- extraction
 
-    override suspend fun extract(videoId: String, excludedClients: Set<String>): ResolvedAudio {
+    override suspend fun extract(
+        videoId: String,
+        excludedClients: Set<String>,
+        preferProgressive: Boolean,
+    ): ResolvedAudio {
+        if (!preferProgressive) {
+            sabrOrNull(videoId, excludedClients)?.let { return it }
+        }
+        return progressive(videoId, excludedClients)
+    }
+
+    /**
+     * One extraction asking for SABR. Returns null when the response had no session and no url
+     * this player can open, so the caller can try the plain path; a restriction or a removal is
+     * thrown, because those are the track's and a second request will say the same thing.
+     */
+    private suspend fun sabrOrNull(videoId: String, excludedClients: Set<String>): ResolvedAudio? {
+        val stream = try {
+            extractor.extract(
+                videoId = videoId,
+                hints = SABR_HINTS,
+                excludedClients = excludedClients,
+                audioQuality = AudioQuality.HIGH,
+            )
+        } catch (restriction: StreamFailure.Restricted) {
+            throw restriction
+        } catch (gone: StreamFailure.Gone) {
+            throw gone
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            // SABR is the experimental path. A url is still worth one request.
+            return null
+        } ?: return null
+
+        stream.toSabrResolved(videoId)?.let { return it }
+        // The same response may still carry a url; use it rather than paying for a second request.
+        return runCatching { stream.toResolved(videoId) }.getOrNull()
+    }
+
+    private suspend fun progressive(videoId: String, excludedClients: Set<String>): ResolvedAudio {
         val stream = request {
             extractor.extract(
                 videoId = videoId,
-                hints = HINTS,
+                hints = DIRECT_HINTS,
                 excludedClients = excludedClients,
                 audioQuality = AudioQuality.HIGH,
             )
@@ -106,6 +170,7 @@ class InnerTubeStreamClient(
     }
 
     override fun close() {
+        streamScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
         runCatching { http.close() }
     }
 
@@ -118,7 +183,7 @@ class InnerTubeStreamClient(
      */
     private suspend fun <T> request(block: suspend () -> T): T = try {
         block()
-    } catch (cancellation: kotlinx.coroutines.CancellationException) {
+    } catch (cancellation: CancellationException) {
         throw cancellation
     } catch (failure: StreamFailure) {
         throw failure
@@ -178,17 +243,12 @@ class InnerTubeStreamClient(
         else -> StreamFailure.Restricted("http $status")
     }
 
-    /**
-     * The audio URL a progressive player can actually open. SABR-only responses are reported as
-     * unplayable rather than handed to ExoPlayer as an empty URI.
-     */
+    /** The audio url a plain data source can open, for the responses that carry one. */
     private fun ExtractedStream.toResolved(videoId: String): ResolvedAudio {
         if (audioUrl.isBlank()) {
             throw StreamFailure.NoPlayableStream(if (sabrBootstrap != null) "sabr only" else "empty url")
         }
-        // A SABR result carries "sabr://<id>" as a placeholder and a bootstrap instead of a url.
-        // Handing that to the player fails later, with a confusing error; it is not playable here.
-        if (audioUrl.startsWith("sabr://") || sabrBootstrap != null) {
+        if (audioUrl.startsWith("sabr://")) {
             throw StreamFailure.NoPlayableStream("sabr only")
         }
         if (requireBoundedRange && rangeChunkSizeBytes <= 0L) {
@@ -205,18 +265,145 @@ class InnerTubeStreamClient(
         )
     }
 
-    private companion object {
-        /**
-         * Only the transports a plain Media3 player can open. SABR is excluded on purpose: it
-         * needs its own data source, and asking for it would return a stream this app cannot
-         * play. Bounded-range and progressive are on, so extraction is not narrowed to one
-         * profile.
-         */
-        val HINTS: ContentHints = ContentHints(wantVideo = false).withStreamCapabilities(
-            allowHls = true,
-            allowSabr = false,
-            allowBoundedRange = true,
-            allowProgressive = true,
+    /** The SABR session, when extraction returned one. */
+    @OptIn(ExperimentalSabrApi::class)
+    private fun ExtractedStream.toSabrResolved(videoId: String): ResolvedAudio? {
+        val session = sabrBootstrap ?: return null
+        return ResolvedAudio(
+            videoId = videoId,
+            url = "",
+            mimeType = session.mimeType,
+            bitrateKbps = bitrate?.takeIf { it > 0 }?.div(1000),
+            client = if (clientName.isBlank()) profileId else clientName,
+            sabr = LibrarySabrSession(session, http, streamScope),
         )
     }
+
+    private companion object {
+        /**
+         * SABR first, with a url allowed in the same response so a track that has one is not
+         * refused for lack of a session.
+         */
+        val SABR_HINTS: ContentHints = ContentHints(wantVideo = false, sabrFirst = true)
+            .withStreamCapabilities(
+                allowHls = true,
+                allowSabr = true,
+                allowBoundedRange = true,
+                allowProgressive = true,
+            )
+
+        /** The plain path: only transports a url-based data source can open. */
+        val DIRECT_HINTS: ContentHints = ContentHints(wantVideo = false)
+            .withStreamCapabilities(
+                allowHls = true,
+                allowSabr = false,
+                allowBoundedRange = true,
+                allowProgressive = true,
+            )
+    }
+}
+
+/**
+ * One SABR session, adapted to [SabrSession].
+ *
+ * The library serves chunks as a flow and the player pulls them one at a time from its own
+ * thread, so each open runs a collector that feeds a small channel. Two chunks of slack is enough
+ * to hide a round trip without buffering a whole track in memory.
+ */
+@OptIn(ExperimentalSabrApi::class)
+private class LibrarySabrSession(
+    private val bootstrap: SabrBootstrap,
+    private val http: HttpClient,
+    private val scope: CoroutineScope,
+) : SabrSession {
+
+    override val mimeType: String get() = bootstrap.mimeType
+
+    override val durationMs: Long get() = bootstrap.durationMs
+
+    override val contentLengthBytes: Long? get() = bootstrap.contentLengthBytes
+
+    override val bitrateBps: Long
+        get() {
+            val bytes = bootstrap.contentLengthBytes ?: return 0L
+            val duration = bootstrap.durationMs
+            if (bytes <= 0L || duration <= 0L) return 0L
+            return (bytes * 8_000L / duration).coerceAtLeast(1L)
+        }
+
+    override fun open(startMs: Long): SabrChunkSource =
+        LibraryChunkSource(bootstrap, http, scope, startMs)
+}
+
+@OptIn(ExperimentalSabrApi::class)
+private class LibraryChunkSource(
+    bootstrap: SabrBootstrap,
+    http: HttpClient,
+    scope: CoroutineScope,
+    startMs: Long,
+) : SabrChunkSource {
+
+    private val chunks = Channel<SabrChunk>(capacity = 2)
+
+    /** Where the stream is, as far as the library's own buffering logic is concerned. */
+    @Volatile
+    private var positionMs: Long = startMs
+
+    private val job = scope.launch {
+        try {
+            SabrAudioStream(
+                httpClient = http,
+                bootstrap = bootstrap,
+                maxRequestsWithoutProgress = 2,
+                playbackPositionMs = { positionMs },
+                initialPlayerTimeMs = startMs,
+            ).chunks().collect { chunk ->
+                positionMs = chunk.startMs ?: positionMs
+                chunks.send(chunk)
+            }
+            chunks.close()
+        } catch (cancellation: CancellationException) {
+            chunks.close()
+            throw cancellation
+        } catch (error: Throwable) {
+            chunks.close(error.asStreamFailure())
+        }
+    }
+
+    override suspend fun next(): SabrChunkData {
+        val received = withTimeoutOrNull(READ_TIMEOUT_MS) { chunks.receiveCatching() }
+            ?: throw StreamFailure.Offline(InterruptedIOException("sabr chunk timed out"))
+        received.exceptionOrNull()?.let { throw it }
+        val chunk = received.getOrNull() ?: throw StreamFailure.NoPlayableStream("sabr stream ended")
+        return SabrChunkData(
+            bytes = chunk.data,
+            startRange = chunk.startRange,
+            startMs = chunk.startMs,
+            isInitialization = chunk.isInitialization,
+        )
+    }
+
+    override fun close() {
+        chunks.close()
+        job.cancel()
+    }
+
+    private companion object {
+        const val READ_TIMEOUT_MS = 30_000L
+    }
+}
+
+/** A SABR wire failure, in the same words as everything else. */
+@OptIn(ExperimentalSabrApi::class)
+private fun Throwable.asStreamFailure(): StreamFailure = when {
+    this is StreamFailure -> this
+    this is SabrProtocolException -> when (kind) {
+        // The attestation went stale mid-track: ours to fix, so the token is dropped and the
+        // stream is resolved again.
+        SabrFailureKind.ATTESTATION_REQUIRED -> StreamFailure.TokenRejected(this)
+        SabrFailureKind.RELOAD_PLAYER -> StreamFailure.TokenRequired(this)
+        SabrFailureKind.PROTOCOL -> StreamFailure.NoPlayableStream(message)
+    }
+    this is IOException -> StreamFailure.Offline(this)
+    else -> StreamFailure.NoPlayableStream(message)
 }

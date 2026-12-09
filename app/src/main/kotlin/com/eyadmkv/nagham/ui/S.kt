@@ -263,4 +263,10 @@ object S {
     val t_stream_empty: String get() = Localized.str(R.string.t_stream_empty)
     val t_stream_offline: String get() = Localized.str(R.string.t_stream_offline)
     val t_stream_token: String get() = Localized.str(R.string.t_stream_token)
+    val t_stream_age: String get() = Localized.str(R.string.t_stream_age)
+    val t_stream_explicit: String get() = Localized.str(R.string.t_stream_explicit)
+    val t_stream_busy: String get() = Localized.str(R.string.t_stream_busy)
+    val t_stream_unavailable: String get() = Localized.str(R.string.t_stream_unavailable)
+    val t_stream_gone: String get() = Localized.str(R.string.t_stream_gone)
+    val t_stream_no_audio: String get() = Localized.str(R.string.t_stream_no_audio)
 }
