@@ -322,6 +322,9 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         // down, it is just not put back at launch, so the app opens with an empty player.
         scope.launch {
             if (!settings.flow.first().resume) return@launch
+            // Reading the pref is a suspension point, so playback can have started in the
+            // meantime; a restore landing on top of that would replace what is playing.
+            if (c.mediaItemCount > 0) return@launch
             putBack(c, saved)
         }
     }
