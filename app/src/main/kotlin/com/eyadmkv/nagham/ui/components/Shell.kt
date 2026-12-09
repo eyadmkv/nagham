@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
@@ -476,6 +477,7 @@ fun BottomStack(
  * Every screen sits in this: the content fills the frame and the floating stack rides on top
  * of it, so lists pass under the frosted chrome instead of being cut off by it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun NaghamScaffold(
     active: Destination,
@@ -493,12 +495,22 @@ fun NaghamScaffold(
     val signal = remember(density) { NavBarSignal(density) }
     // A new screen starts with the bar out; only a scroll collapses it.
     androidx.compose.runtime.LaunchedEffect(active) { signal.expand() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val rubber = remember(density) { RubberBandState(density, scope) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduceMotion,
             LocalNavBarSignal provides signal,
+            // Our own rubber band replaces the platform stretch (DESIGN.md §9.3).
+            androidx.compose.foundation.LocalOverscrollConfiguration provides null,
         ) {
-            Box(Modifier.fillMaxSize().nestedScroll(signal.connection)) { content() }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .nestedScroll(signal.connection)
+                    .nestedScroll(rubber.connection)
+                    .graphicsLayer { translationY = if (reduceMotion) 0f else rubber.offset.value },
+            ) { content() }
         }
         if (showBar) {
             BottomStack(
