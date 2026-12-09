@@ -62,6 +62,7 @@ fun LibraryScreen(
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onRequestPermission: () -> Unit,
+    onOpenAlbum: (com.eyadmkv.nagham.data.model.Album) -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -110,10 +111,7 @@ fun LibraryScreen(
                     ) {
                         items(library.albums.take(12).size) { index ->
                             val album = library.albums[index]
-                            AlbumCard(album = album, onClick = {
-                                val albumTracks = tracks.filter { it.albumId == album.id }
-                                if (albumTracks.isNotEmpty()) onPlay(albumTracks, 0)
-                            })
+                            AlbumCard(album = album, onClick = { onOpenAlbum(album) })
                         }
                     }
                 }
@@ -164,10 +162,7 @@ fun LibraryScreen(
                                 AlbumCard(
                                     album = album,
                                     art = 104.dp,
-                                    onClick = {
-                                        val albumTracks = tracks.filter { it.albumId == album.id }
-                                        if (albumTracks.isNotEmpty()) onPlay(albumTracks, 0)
-                                    },
+                                    onClick = { onOpenAlbum(album) },
                                 )
                             }
                         }

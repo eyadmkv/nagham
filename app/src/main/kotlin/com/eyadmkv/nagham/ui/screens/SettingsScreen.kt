@@ -49,6 +49,7 @@ fun SettingsScreen(
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     onResumeChange: (Boolean) -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var resume by remember(prefs.resume) { mutableStateOf(prefs.resume) }
@@ -106,7 +107,10 @@ fun SettingsScreen(
             "نغم ١٫٠٫٠",
             style = NaghamType.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-            modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onOpenAbout)
+                .padding(top = 20.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         Spacer(Modifier.height(bottomPadding))

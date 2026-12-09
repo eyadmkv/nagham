@@ -237,6 +237,7 @@ fun GroupRow(
     modifier: Modifier = Modifier,
     height: Dp = 68.dp,
     artSize: Dp = 52.dp,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     showDivider: Boolean = true,
     playing: Boolean = false,
@@ -248,7 +249,8 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box {
+            leading?.invoke()
+            if (artSize > 0.dp) Box {
                 Artwork(uri = artUri, size = artSize, corner = 4.dp, placeholderGlyph = 16.dp)
                 if (playing) {
                     // The playing row dims its own cover and puts the equaliser on it.
@@ -304,12 +306,14 @@ fun EditorialCard(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 150.dp,
+    onClick: () -> Unit = {},
 ) {
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(14.dp)),
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
     ) {
         Artwork(uri = artUri, size = height, modifier = Modifier.fillMaxSize(), corner = 14.dp, placeholderGlyph = 34.dp)
         Box(
@@ -437,5 +441,33 @@ fun EqualiserBars(modifier: Modifier = Modifier, height: Dp = 13.dp) {
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
+    }
+}
+
+/** The filled action from the album header: 40dp pill in `primary` with its glyph. */
+@Composable
+fun FilledButton(
+    label: String,
+    glyph: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .height(40.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Ic(glyph, 18.dp, MaterialTheme.colorScheme.onPrimary)
+        Text(
+            label,
+            style = com.eyadmkv.nagham.ui.theme.NaghamType.buttonLabel,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

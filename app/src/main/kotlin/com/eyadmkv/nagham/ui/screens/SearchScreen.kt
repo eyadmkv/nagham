@@ -60,6 +60,7 @@ fun SearchScreen(
     player: PlayerUiState,
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
+    onOpenAlbum: (Album) -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     initialQuery: String = "",
@@ -163,12 +164,7 @@ fun SearchScreen(
                     ) {
                         items(albumHits.size) { index ->
                             val album = albumHits[index]
-                            Column(
-                                Modifier.clickable {
-                                    val albumTracks = library.tracks.filter { it.albumId == album.id }
-                                    if (albumTracks.isNotEmpty()) onPlay(albumTracks, 0)
-                                },
-                            ) {
+                            Column(Modifier.clickable { onOpenAlbum(album) }) {
                                 Artwork(uri = album.artUri, size = 104.dp, corner = 6.dp, placeholderGlyph = 26.dp)
                                 Text(
                                     album.title,

@@ -19,6 +19,9 @@ import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
+import com.eyadmkv.nagham.ui.screens.AboutScreen
+import com.eyadmkv.nagham.ui.screens.AlbumScreen
+import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
@@ -249,5 +252,80 @@ class ScreenshotTest {
             topInset = 26.dp,
             bottomInset = 22.dp,
         )
+    }
+
+    @Test
+    fun album() = shot("07-album") {
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AlbumScreen(
+                album = library.albums.first(),
+                tracks = tracks,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun artist() = shot("08-artist") {
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            ArtistScreen(
+                name = "مريم صالح",
+                albums = library.albums,
+                tracks = tracks,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun about() = shot("09-about") {
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            showBar = false,
+        ) {
+            AboutScreen(
+                versionName = "1.0.0",
+                versionCode = 12,
+                crashLogPresent = false,
+                onBack = {},
+                onOpenSource = {},
+                onOpenLicence = {},
+                onOpenCredits = {},
+                onOpenCrashLog = {},
+                topInset = 26.dp,
+                bottomPadding = 40.dp,
+            )
+        }
     }
 }

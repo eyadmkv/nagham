@@ -25,9 +25,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.eyadmkv.nagham.BuildConfig
 import com.eyadmkv.nagham.NaghamApp
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
+import com.eyadmkv.nagham.ui.screens.AboutScreen
+import com.eyadmkv.nagham.ui.screens.AlbumScreen
+import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -90,7 +94,7 @@ private fun NaghamRoot() {
         onTogglePlay = { vm.playbackConnection().toggle() },
         onNext = { vm.playbackConnection().next() },
         onOpenPlayer = { nav.navigate("player") { launchSingleTop = true } },
-        showBar = route != "player",
+        showBar = route != "player" && route != "about",
         bottomInset = bottomInset,
     ) {
         NavHost(navController = nav, startDestination = "home") {
@@ -105,6 +109,7 @@ private fun NaghamRoot() {
                         if (tracks.isNotEmpty()) vm.play(tracks, 0)
                     },
                     onOpenLibrary = { nav.navigate("library") { launchSingleTop = true } },
+                    onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
                     onRequestPermission = { launcher.launch(audioPermission()) },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
@@ -117,6 +122,7 @@ private fun NaghamRoot() {
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onRequestPermission = { launcher.launch(audioPermission()) },
+                    onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -127,6 +133,7 @@ private fun NaghamRoot() {
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
+                    onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -148,6 +155,52 @@ private fun NaghamRoot() {
                     state = state,
                     onBack = { nav.popBackStack() },
                     onRescan = { vm.refresh() },
+                    onOpenAbout = { nav.navigate("about") },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("album/{id}") { entry ->
+                val id = entry.arguments?.getString("id")?.toLongOrNull()
+                val album = state.library.albums.firstOrNull { it.id == id }
+                if (album != null) {
+                    AlbumScreen(
+                        album = album,
+                        tracks = state.library.tracks.filter { it.albumId == album.id },
+                        player = player,
+                        arabicDigits = prefs.arabicIndicDigits,
+                        onPlay = { tracks, index -> vm.play(tracks, index) },
+                        onBack = { nav.popBackStack() },
+                        topInset = topInset,
+                        bottomPadding = 152.dp + bottomInset,
+                    )
+                }
+            }
+            composable("artist/{name}") { entry ->
+                val name = entry.arguments?.getString("name").orEmpty()
+                val artistTracks = state.library.tracks.filter { it.artist == name }
+                ArtistScreen(
+                    name = name,
+                    albums = state.library.albums.filter { it.artist == name },
+                    tracks = artistTracks,
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onPlay = { tracks, index -> vm.play(tracks, index) },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("about") {
+                AboutScreen(
+                    versionName = BuildConfig.VERSION_NAME,
+                    versionCode = BuildConfig.VERSION_CODE,
+                    crashLogPresent = false,
+                    onBack = { nav.popBackStack() },
+                    onOpenSource = {},
+                    onOpenLicence = {},
+                    onOpenCredits = {},
+                    onOpenCrashLog = {},
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

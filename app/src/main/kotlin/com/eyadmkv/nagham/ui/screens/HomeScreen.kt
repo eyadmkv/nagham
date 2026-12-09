@@ -55,6 +55,7 @@ fun HomeScreen(
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onPlayAlbum: (Album) -> Unit,
+    onOpenAlbum: (Album) -> Unit = {},
     onOpenLibrary: () -> Unit,
     onRequestPermission: () -> Unit,
     topInset: Dp = 0.dp,
@@ -110,6 +111,7 @@ fun HomeScreen(
                 subtitle = "${editorial.artist} · ${formatCount(editorial.year, arabicDigits)} · " +
                     songs(editorial.trackCount, arabicDigits),
                 onPlay = { onPlayAlbum(editorial) },
+                onClick = { onOpenAlbum(editorial) },
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp),
             )
         }
