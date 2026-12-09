@@ -49,6 +49,7 @@ import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
+import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -324,6 +325,36 @@ private fun NaghamRoot() {
                     onClear = {},
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("sheet/newplaylist") {
+                NewPlaylistSheet(
+                    name = "",
+                    onNameChange = {},
+                    onCreate = { nav.popBackStack() },
+                    onCancel = { nav.popBackStack() },
+                    topInset = topInset,
+                    background = {
+                        NaghamScaffold(
+                            active = Destination.Library,
+                            player = player,
+                            onSelect = { dest -> nav.navigate(dest.route) },
+                            onTogglePlay = { vm.playbackConnection().toggle() },
+                            onNext = { vm.playbackConnection().next() },
+                            onOpenPlayer = { nav.navigate("player") },
+                            bottomInset = bottomInset,
+                        ) {
+                            LibraryScreen(
+                                state = state,
+                                player = player,
+                                arabicDigits = prefs.arabicIndicDigits,
+                                onPlay = { list, index -> vm.play(list, index) },
+                                onRequestPermission = {},
+                                topInset = topInset,
+                                bottomPadding = 152.dp + bottomInset,
+                            )
+                        }
+                    },
                 )
             }
             composable("sheet/playlist") {

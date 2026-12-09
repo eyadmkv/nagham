@@ -31,6 +31,7 @@ import com.eyadmkv.nagham.ui.screens.LyricLine
 import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
+import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
@@ -606,6 +607,38 @@ class ScreenshotTest {
             onSelect = {},
             onClose = {},
             topInset = 26.dp,
+        )
+    }
+
+    @Test
+    fun newPlaylist() = shot("22-new-playlist") {
+        NewPlaylistSheet(
+            name = "مشاوير الصبح",
+            onNameChange = {},
+            onCreate = {},
+            onCancel = {},
+            topInset = 26.dp,
+            background = {
+                NaghamScaffold(
+                    active = Destination.Library,
+                    player = player,
+                    onSelect = {},
+                    onTogglePlay = {},
+                    onNext = {},
+                    onOpenPlayer = {},
+                    bottomInset = 22.dp,
+                ) {
+                    LibraryScreen(
+                        state = state,
+                        player = player,
+                        arabicDigits = true,
+                        onPlay = { _, _ -> },
+                        onRequestPermission = {},
+                        topInset = 26.dp,
+                        bottomPadding = 174.dp,
+                    )
+                }
+            },
         )
     }
 
