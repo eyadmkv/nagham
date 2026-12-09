@@ -133,3 +133,10 @@ left off. It was the one switch worth keeping rather than deleting.
 **The fold.** The list is longer than one screen — التحديثات and the version line sit below it —
 and it scrolls, which `settingsScrollsToLastRow` proves. `settingsSwitchesAreWired` proves each
 switch writes its setting.
+
+**The switch in the drawing is the app's switch.** `NaghamSwitch` is 44×26 with no ring and
+does not mirror: the thumb sits at the left when off and at the right when on, in Arabic too.
+The mockup now draws exactly that, so the build can be compared to it; DESIGN.md still describes
+46×28 with a 2dp ring and a thumb at the trailing edge when on, and `SwitchGeometryTest` pins
+the current geometry. Reconciling the component with that paragraph is its own change, not this
+one.
