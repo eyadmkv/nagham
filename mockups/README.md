@@ -14,6 +14,7 @@ The owner's instruction, 9 December 2026: "KEEP THE IMAGES IN THE MOCKUPS".
 | `references/` | Real captures of other apps, each folder with a `NOTES.md` giving its source and date |
 | `source/` | The generator: `screens/*.html` (one partial per screen), `base.css` (every design token and M3 component), `parts.py` (status bar, gesture bar, navigation bar), `build.py`, `render.py`, `scheme.py` |
 | `store/` | The Play Store deck: the `app-store-screenshots` editor, its project JSON, the screens it places, and the exported 1080×1920 set under `store/export/`. See `store/README.md` for where the screens came from. |
+| `../fastlane/metadata/android/ar/images/` | The same seven store PNGs at the path Play's fastlane tooling reads, byte-identical to `store/export/android-phone/1080x1920/ar/`, plus the 512×512 listing icon. Play reads that path and nothing else, so it is the one image folder outside `mockups/`; the README shows the set from there. |
 | `art/` | Album artwork used in the mockups, at 900px |
 | `fonts/` | Cairo (variable) and Inter |
 | `icons/` | The Lucide SVGs the screens draw from |
