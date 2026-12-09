@@ -118,22 +118,30 @@ fun NowPlayingScreen(
     LaunchedEffect(Unit) {
         if (!reduceMotion && origin != null) grow.animateTo(1f, spring(dampingRatio = 0.85f, stiffness = 500f))
     }
+    // The screen owns its own exit, so the host does not run a second transition on top of it.
+    // Opened from a sleeve or the capsule it shrinks back into that rectangle; opened any other
+    // way (a deep link, process death) it fades, which is what the host used to do for it.
+    val fade = remember { Animatable(1f) }
     val closePlayer: () -> Unit = {
-        if (reduceMotion || origin == null) {
+        if (reduceMotion) {
             onBack()
         } else {
             scope.launch {
-                grow.animateTo(0f, tween(350))
+                if (origin != null) grow.animateTo(0f, tween(350)) else fade.animateTo(0f, tween(160))
                 onBack()
             }
         }
     }
+    // The system back gesture and button collapse it the same way the chevron does; without this
+    // they popped the route and the player vanished instead of shrinking.
+    androidx.activity.compose.BackHandler(enabled = true, onBack = closePlayer)
 
     Box(
         modifier
             .fillMaxSize()
             .onGloballyPositioned { frame = it.boundsInRoot() }
             .graphicsLayer {
+                alpha = fade.value
                 val progress = grow.value
                 if (origin != null && frame.width > 0f && progress < 1f) {
                     val from = origin.width / frame.width

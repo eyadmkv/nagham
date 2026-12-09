@@ -635,18 +635,10 @@ private fun NaghamRoot() {
                         androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
                     }
                 },
-                // Collapsing keeps the player fully opaque: it slides and is covered by the screen
-                // underneath. Fading it out was the other half of the flash, because half a player
-                // over half a home screen is not a picture anyone should see.
-                popExitTransition = {
-                    if (prefs.reduceMotion) {
-                        androidx.compose.animation.ExitTransition.None
-                    } else {
-                        androidx.compose.animation.slideOutHorizontally(
-                            androidx.compose.animation.core.tween(220),
-                        ) { it / 12 }
-                    }
-                },
+                // The player runs its own exit (shrink into the sleeve, or a fade when it has no
+                // origin), so the host adds nothing on top: a second transition here was what put
+                // half a player over half a home screen.
+                popExitTransition = { androidx.compose.animation.ExitTransition.None },
             ) {
                 NowPlayingScreen(
                     player = player,
