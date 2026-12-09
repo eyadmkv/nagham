@@ -3,7 +3,6 @@
   "tolerance": 10,
   "screens": {
     "01-home": 35.12,
-    "23-home-collapsed": 35.45,
     "02-library": 39.92,
     "04-folders": 24.85,
     "05-settings": 55.8,
