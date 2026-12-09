@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +70,7 @@ fun RadioScreen(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
             Text(
-                "الراديو",
+                S.s106,
                 style = NaghamType.headline,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
@@ -99,9 +101,9 @@ fun RadioScreen(
                 )
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text("راديو من مكتبتك", style = NaghamType.cardLabel, color = MaterialTheme.colorScheme.primary)
+                        Text(S.s177, style = NaghamType.cardLabel, color = MaterialTheme.colorScheme.primary)
                         Text(
-                            "من $seedTitle",
+                            S.t_from_seed(seedTitle),
                             style = NaghamType.editorialTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -117,12 +119,12 @@ fun RadioScreen(
                             modifier = Modifier.padding(top = 4.dp),
                         )
                     }
-                    FilledButton(label = "ابدأ الراديو", glyph = Ic.play, onClick = onStart)
+                    FilledButton(label = S.s066, glyph = Ic.play, onClick = onStart)
                 }
             }
 
             SectionHead(
-                title = "محطات مبنية على مكتبتك",
+                title = S.s228,
                 count = formatCount(stations.size, arabicDigits),
             )
             GroupedList {
@@ -140,11 +142,11 @@ fun RadioScreen(
                 }
             }
 
-            SectionHead(title = "التشغيل التلقائي")
+            SectionHead(title = S.s095)
             GroupedList {
                 SettingRow(
-                    title = "تابع بعد نهاية القائمة",
-                    value = "يبني راديو من آخر أغنية، من مكتبتك",
+                    title = S.s145,
+                    value = S.s260,
                     trailing = { NaghamSwitch(checked = autoplayQueue, onToggle = { onAutoplayQueue(!autoplayQueue) }) },
                 )
                 Box(
@@ -152,13 +154,13 @@ fun RadioScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
                 SettingRow(
-                    title = "امزج مصادر يوتيوب ميوزيك",
-                    value = "يتطلب حساب يوتيوب ميوزيك متصلًا",
+                    title = S.s136,
+                    value = S.s261,
                     trailing = { NaghamSwitch(checked = mixYoutube, onToggle = { onMixYoutube(!mixYoutube) }) },
                 )
             }
 
-            NoteLine("الراديو محلي بالكامل: لا يُشغِّل شيئًا لا تملكه، ولا يتصل بأي خدمة.")
+            NoteLine(S.s107)
             Spacer(Modifier.height(bottomPadding))
         }
     }

@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.data.update
 
+import com.eyadmkv.nagham.ui.S
+
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -61,7 +63,7 @@ object UpdateInstaller {
             val actual = sha256(target)
             if (info.sha256.isNotBlank() && !actual.equals(info.sha256, ignoreCase = true)) {
                 target.delete()
-                throw IllegalStateException("بصمة الملف لا تطابق البيان")
+                throw IllegalStateException(S.s142)
             }
             target
         }

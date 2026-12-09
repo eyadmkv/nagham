@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,10 +47,10 @@ import com.eyadmkv.nagham.ui.songs
 import com.eyadmkv.nagham.ui.theme.NaghamType
 
 private enum class LibTab(val label: String) {
-    Songs("الأغاني"),
-    Albums("الألبومات"),
-    Artists("الفنانون"),
-    Folders("المجلدات"),
+    Songs(S.s078),
+    Albums(S.s082),
+    Artists(S.s114),
+    Folders(S.s121),
 }
 
 /**
@@ -61,6 +63,7 @@ fun LibraryScreen(
     state: LibraryState,
     player: PlayerUiState,
     arabicDigits: Boolean,
+    sortOrder: String = "title",
     onPlay: (List<Track>, Int) -> Unit,
     onRequestPermission: () -> Unit,
     onOpenAlbum: (com.eyadmkv.nagham.data.model.Album) -> Unit = {},
@@ -70,7 +73,13 @@ fun LibraryScreen(
 ) {
     val library = state.library
     var tab by remember { mutableStateOf(LibTab.Songs) }
-    val tracks = remember(library) { library.tracks.sortedBy { it.title } }
+    val tracks = remember(library, sortOrder) {
+        when (sortOrder) {
+            "artist" -> library.tracks.sortedWith(compareBy({ it.artist }, { it.title }))
+            "recent" -> library.tracks.sortedByDescending { it.dateAdded }
+            else -> library.tracks.sortedBy { it.title }
+        }
+    }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val collapse = if (listState.firstVisibleItemIndex > 0) 1f
         else (listState.firstVisibleItemScrollOffset / 150f).coerceIn(0f, 1f)
@@ -82,13 +91,13 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             CollapsingTitle(
-                title = "المكتبة",
+                title = S.s128,
                 progress = collapse,
                 modifier = Modifier.weight(1f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconBtn(Ic.arrowUpDown, "ترتيب المكتبة", onClick = {})
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                IconBtn(Ic.arrowUpDown, S.s150, onClick = {})
+                IconBtn(Ic.ellipsis, S.s123, onClick = {})
             }
         }
 
@@ -103,8 +112,8 @@ fun LibraryScreen(
             LibTab.Songs -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item {
                     SectionHead(
-                        title = "أُضيف حديثًا",
-                        action = "الكل",
+                        title = S.s054,
+                        action = S.s116,
                         modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
                     )
                 }
@@ -121,7 +130,7 @@ fun LibraryScreen(
                 }
                 item {
                     SectionHead(
-                        title = "كل الأغاني",
+                        title = S.s202,
                         count = formatCount(tracks.size, arabicDigits),
                         modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
                     )

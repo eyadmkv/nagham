@@ -39,9 +39,10 @@ fun formatCount(n: Int, arabic: Boolean = true): String =
 fun formatCount(n: Long, arabic: Boolean = true): String =
     if (arabic) arabicDigits(n.toString()) else n.toString()
 
-/** Counted phrases rather than a glued noun (COPY.md rule 7). */
+/** Counted phrases rather than a glued noun (COPY.md rule 7). English uses the plain one/other rule. */
 fun songs(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
+    if (Localized.isEnglish) return if (count == 1) "$n song" else "$n songs"
     return when {
         count in 3..10 -> "$n أغانٍ"
         else -> "$n أغنية"
@@ -50,6 +51,7 @@ fun songs(count: Int, arabic: Boolean = true): String {
 
 fun albums(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
+    if (Localized.isEnglish) return if (count == 1) "$n album" else "$n albums"
     return when (count) {
         1 -> "$n ألبوم"
         2 -> "$n ألبومان"
@@ -60,6 +62,7 @@ fun albums(count: Int, arabic: Boolean = true): String {
 
 fun folders(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
+    if (Localized.isEnglish) return if (count == 1) "$n folder" else "$n folders"
     return when (count) {
         1 -> "$n مجلد"
         2 -> "$n مجلدان"
@@ -70,6 +73,7 @@ fun folders(count: Int, arabic: Boolean = true): String {
 
 fun results(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
+    if (Localized.isEnglish) return if (count == 1) "$n result" else "$n results"
     return when {
         count in 3..10 -> "$n نتائج"
         else -> "$n نتيجة"
@@ -79,7 +83,8 @@ fun results(count: Int, arabic: Boolean = true): String {
 fun formatBytes(bytes: Long, arabic: Boolean = true): String {
     val gb = bytes / 1_073_741_824.0
     val mb = bytes / 1_048_576.0
-    val text = if (gb >= 1.0) "%.1f جيجابايت".format(gb) else "%.0f ميجابايت".format(mb)
+    val en = Localized.isEnglish
+    val text = if (gb >= 1.0) "%.1f %s".format(java.util.Locale.ROOT, gb, if (en) "GB" else "جيجابايت") else "%.0f %s".format(java.util.Locale.ROOT, mb, if (en) "MB" else "ميجابايت")
     return if (arabic) arabicDigits(arabicSeparators(text)) else text
 }
 
@@ -98,7 +103,7 @@ fun formatClock(hourOfDay: Int, minute: Int, arabic: Boolean = true): String {
         hourOfDay % 12 == 0 -> 12
         else -> hourOfDay % 12
     }
-    val suffix = if (hourOfDay < 12) "صباحًا" else "مساءً"
+    val suffix = if (hourOfDay < 12) S.s183 else S.s230
     val text = "%d:%02d %s".format(h12, minute, suffix)
     return if (arabic) arabicDigits(text) else text
 }
@@ -106,6 +111,15 @@ fun formatClock(hourOfDay: Int, minute: Int, arabic: Boolean = true): String {
 /** `٤٦ دقيقة` under an hour, `١٠ ساعات` above it, for album and artist meta lines. */
 fun formatSpan(ms: Long, arabic: Boolean = true): String {
     val minutes = (ms / 60_000).coerceAtLeast(0)
+    if (Localized.isEnglish) {
+        val h = minutes / 60
+        val m = minutes % 60
+        return when {
+            h > 0 && m > 0 -> "${formatCount(h, arabic)} hr ${formatCount(m, arabic)} min"
+            h > 0 -> "${formatCount(h, arabic)} hr"
+            else -> "${formatCount(minutes, arabic)} min"
+        }
+    }
     return when {
         minutes >= 60 -> {
             val hours = minutes / 60
@@ -114,8 +128,8 @@ fun formatSpan(ms: Long, arabic: Boolean = true): String {
             val base = if (hours in 3L..10L) "$n ساعات" else "$n ساعة"
             if (rest == 0L) base else "$base و${formatCount(rest, arabic)} دقيقة"
         }
-        minutes == 1L -> "دقيقة"
-        minutes == 2L -> "دقيقتان"
+        minutes == 1L -> S.s175
+        minutes == 2L -> S.s176
         minutes in 3L..10L -> "${formatCount(minutes, arabic)} دقائق"
         else -> "${formatCount(minutes, arabic)} دقيقة"
     }

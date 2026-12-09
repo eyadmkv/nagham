@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -97,7 +98,11 @@ fun Ic(
         painter = painterResource(id),
         contentDescription = contentDescription,
         colorFilter = ColorFilter.tint(tint),
-        modifier = modifier.size(size),
+        modifier = modifier.size(size).then(
+            // Chevrons and arrows of travel mirror with the layout direction.
+            if ((id == Ic.chevronLeft || id == Ic.chevronRight) && androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr)
+                Modifier.graphicsLayer { scaleX = -1f } else Modifier,
+        ),
     )
 }
 

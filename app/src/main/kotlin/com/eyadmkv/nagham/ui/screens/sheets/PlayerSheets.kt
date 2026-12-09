@@ -1,5 +1,8 @@
 package com.eyadmkv.nagham.ui.screens.sheets
 
+import com.eyadmkv.nagham.ui.S
+import com.eyadmkv.nagham.ui.Locales
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,7 +47,7 @@ fun AddToPlaylistSheet(
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
-    PlayerSheet(title = "أضف إلى قائمة", player = player, onClose = onClose, sheetHeight = 340.dp, topInset = topInset) {
+    PlayerSheet(title = S.s047, player = player, onClose = onClose, sheetHeight = 340.dp, topInset = topInset) {
         Text(
             trackLine,
             style = NaghamType.listSub,
@@ -87,7 +90,7 @@ fun AddToPlaylistSheet(
             Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
                 Ic(Ic.plus, 18.dp, MaterialTheme.colorScheme.primary)
             }
-            Text("قائمة جديدة", style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.primary)
+            Text(S.s199, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -102,7 +105,7 @@ fun LyricsSheetEmpty(
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
-    PlayerSheet(title = "الكلمات", player = player, onClose = onClose, sheetHeight = 560.dp, topInset = topInset) {
+    PlayerSheet(title = S.s117, player = player, onClose = onClose, sheetHeight = 560.dp, topInset = topInset) {
         Column(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = 32.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -110,20 +113,20 @@ fun LyricsSheetEmpty(
         ) {
             Ic(Ic.lyrics, 26.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
             Text(
-                "لا توجد كلمات لهذه الأغنية",
+                S.s210,
                 style = NaghamType.rowTitle,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 12.dp),
             )
             Text(
-                "نغم يقرأ الكلمات من ملفاتك. هذه الأغنية لا تحتوي على كلمات مضمّنة.",
+                S.s252,
                 style = NaghamType.listSub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 6.dp),
             )
             Text(
-                "ملف .lrc بجانب الأغنية يظهر هنا.",
+                S.s238,
                 style = NaghamType.footLabel,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                 modifier = Modifier.padding(top = 18.dp),
@@ -133,7 +136,7 @@ fun LyricsSheetEmpty(
 }
 
 /** One sleep-timer choice. */
-data class TimerChoice(val label: String, val remaining: String? = null, val selected: Boolean = false)
+data class TimerChoice(val id: String, val label: String, val remaining: String? = null, val selected: Boolean = false)
 
 /**
  * Sleep timer: the durations, the one counting down, and the way to cancel it.
@@ -147,7 +150,7 @@ fun SleepTimerSheet(
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
-    PlayerSheet(title = "مؤقت النوم", player = player, onClose = onClose, sheetHeight = 344.dp, topInset = topInset) {
+    PlayerSheet(title = S.s224, player = player, onClose = onClose, sheetHeight = 344.dp, topInset = topInset) {
         Spacer(Modifier.height(2.dp))
         choices.forEach { choice ->
             Row(
@@ -172,6 +175,36 @@ fun SleepTimerSheet(
                     }
                 }
                 if (choice.selected) Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+
+/** One row per shipped locale; the checked one is the current choice. Picking applies at once. */
+@Composable
+fun LanguageSheet(
+    player: PlayerUiState,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onClose: () -> Unit,
+    topInset: Dp = 0.dp,
+) {
+    PlayerSheet(title = S.t_lang_title, player = player, onClose = onClose, sheetHeight = 300.dp, topInset = topInset) {
+        Spacer(Modifier.height(2.dp))
+        Locales.all.forEach { tag ->
+            Row(
+                Modifier.fillMaxWidth().height(52.dp).clickable { onSelect(tag) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    Locales.native(tag),
+                    style = NaghamType.rowTitle,
+                    color = if (tag == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                if (tag == selected) Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
             }
         }
     }

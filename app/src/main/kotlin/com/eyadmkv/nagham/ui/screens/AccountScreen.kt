@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,7 +55,7 @@ fun AccountScreen(
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
             Text(
-                "الحساب",
+                S.s102,
                 style = NaghamType.headline,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp),
@@ -78,12 +80,12 @@ fun AccountScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (connected) accountName else "غير متصل بيوتيوب ميوزيك",
+                        if (connected) accountName else S.s193,
                         style = NaghamType.listTitle,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        if (connected) "المكتبة المحلية تعمل كاملة معه" else "مكتبتك المحلية تعمل كاملة بدونه",
+                        if (connected) S.s129 else S.s235,
                         style = NaghamType.listSub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 1.dp),
@@ -92,11 +94,11 @@ fun AccountScreen(
                 Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
             }
 
-            SectionHead(title = "الحساب")
+            SectionHead(title = S.s102)
             GroupedList {
                 SettingRow(
-                    title = "نسخة احتياطية للقوائم",
-                    value = "آخر نسخة: $lastBackup",
+                    title = S.s248,
+                    value = S.t_last_backup(lastBackup),
                     trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                     onClick = {},
                 )
@@ -105,16 +107,16 @@ fun AccountScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
                 SettingRow(
-                    title = "تسجيل الخروج",
+                    title = S.s151,
                     trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                     onClick = onSignOut,
                 )
             }
 
-            SectionHead(title = "البيانات على هذا الجهاز")
+            SectionHead(title = S.s089)
             GroupedList {
                 SettingRow(
-                    title = "المجلدات المفحوصة",
+                    title = S.s122,
                     value = foldersSummary,
                     trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                     onClick = onFolders,
@@ -124,8 +126,8 @@ fun AccountScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
                 SettingRow(
-                    title = "مساحة التخزين",
-                    value = "صور مصغّرة $thumbnailBytes",
+                    title = S.s231,
+                    value = S.t_thumbs(thumbnailBytes),
                     trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                     onClick = onStorage,
                 )
@@ -134,8 +136,8 @@ fun AccountScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
                 )
                 SettingRow(
-                    title = "حذف كل البيانات",
-                    value = "القوائم وسجل التشغيل على هذا الجهاز",
+                    title = S.s169,
+                    value = S.s115,
                     trailing = { Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)) },
                     onClick = onDeleteAll,
                 )

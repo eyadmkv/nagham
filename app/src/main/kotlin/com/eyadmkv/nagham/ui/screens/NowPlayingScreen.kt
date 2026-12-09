@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
@@ -246,7 +248,7 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronDown, "إغلاق", onClick = closePlayer, tint = Color(0xFFF6F1EA))
+                IconBtn(Ic.chevronDown, S.s058, onClick = closePlayer, tint = Color(0xFFF6F1EA))
                 Row(
                     Modifier
                         .height(26.dp)
@@ -257,9 +259,9 @@ fun NowPlayingScreen(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Ic(Ic.smartphone, 13.dp, Color(0xFFF2EDE6))
-                    Text("من جهازك", style = NaghamType.overline, color = Color(0xFFF2EDE6))
+                    Text(S.s243, style = NaghamType.overline, color = Color(0xFFF2EDE6))
                 }
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {}, tint = Color(0xFFF6F1EA))
+                IconBtn(Ic.ellipsis, S.s123, onClick = {}, tint = Color(0xFFF6F1EA))
             }
 
             Spacer(Modifier.weight(1f))
@@ -285,7 +287,7 @@ fun NowPlayingScreen(
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            shownTitle.ifEmpty { "لا شيء يُشغَّل" },
+                            shownTitle.ifEmpty { S.s213 },
                             style = NaghamType.playerTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
@@ -309,7 +311,7 @@ fun NowPlayingScreen(
                     )
                 }
                 }
-                IconBtn(Ic.heart, "إضافة للمفضلة", onClick = {}, size = 40.dp, glyph = 20.dp)
+                IconBtn(Ic.heart, S.s055, onClick = {}, size = 40.dp, glyph = 20.dp)
             }
 
             Spacer(Modifier.height(2.dp))
@@ -350,7 +352,7 @@ fun NowPlayingScreen(
             ) {
                 IconBtn(
                     Ic.shuffle,
-                    "عشوائي",
+                    S.s188,
                     onClick = { tap(); onShuffle() },
                     size = 42.dp,
                     glyph = 20.dp,
@@ -359,7 +361,7 @@ fun NowPlayingScreen(
                 )
                 IconBtn(
                     Ic.skipForward,
-                    "السابق",
+                    S.s108,
                     onClick = { tap(); onPrevious() },
                     size = 50.dp,
                     glyph = 29.dp,
@@ -377,13 +379,13 @@ fun NowPlayingScreen(
                         if (player.isPlaying) Ic.pause else Ic.play,
                         27.dp,
                         MaterialTheme.colorScheme.onPrimary,
-                        contentDescription = if (player.isPlaying) "إيقاف مؤقت" else "تشغيل",
+                        contentDescription = if (player.isPlaying) S.s065 else S.s152,
                         modifier = Modifier.glyphPop(player.isPlaying),
                     )
                 }
                 IconBtn(
                     Ic.skipBack,
-                    "التالي",
+                    S.s090,
                     onClick = { tap(); onNext() },
                     size = 50.dp,
                     glyph = 29.dp,
@@ -391,7 +393,7 @@ fun NowPlayingScreen(
                 )
                 IconBtn(
                     Ic.repeat,
-                    "تكرار",
+                    S.s160,
                     onClick = { tap(); onRepeat() },
                     size = 42.dp,
                     glyph = 20.dp,
@@ -403,9 +405,9 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(13.dp))
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) {
-                FootAction("الكلمات", Ic.lyrics, active = false, modifier = Modifier.weight(1f), onClick = onLyrics)
-                FootAction("التالي", Ic.queue, active = true, modifier = Modifier.weight(1f), onClick = onQueue)
-                FootAction("مؤقت", Ic.clock, active = false, modifier = Modifier.weight(1f), onClick = onTimer)
+                FootAction(S.s117, Ic.lyrics, active = false, modifier = Modifier.weight(1f), onClick = onLyrics)
+                FootAction(S.s090, Ic.queue, active = true, modifier = Modifier.weight(1f), onClick = onQueue)
+                FootAction(S.s223, Ic.clock, active = false, modifier = Modifier.weight(1f), onClick = onTimer)
             }
 
             Spacer(Modifier.height(bottomInset + 10.dp))
@@ -499,23 +501,25 @@ internal fun SeekBar(
  * right: fraction = 1 - x / width. A tap seeks too.
  */
 internal fun Modifier.seekable(onScrub: (Float) -> Unit, onCommit: () -> Unit): Modifier = composed {
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    fun frac(x: Float, w: Int) = (if (rtl) 1f - x / w else x / w).coerceIn(0f, 1f)
     val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
     val commit = androidx.compose.runtime.rememberUpdatedState(onCommit)
     this
         .pointerInput(Unit) {
             detectTapGestures { offset ->
-                scrub.value((1f - offset.x / size.width).coerceIn(0f, 1f))
+                scrub.value(frac(offset.x, size.width))
                 commit.value()
             }
         }
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
-                onDragStart = { offset -> scrub.value((1f - offset.x / size.width).coerceIn(0f, 1f)) },
+                onDragStart = { offset -> scrub.value(frac(offset.x, size.width)) },
                 onDragEnd = { commit.value() },
                 onDragCancel = { commit.value() },
             ) { change, _ ->
                 change.consume()
-                scrub.value((1f - change.position.x / size.width).coerceIn(0f, 1f))
+                scrub.value(frac(change.position.x, size.width))
             }
         }
 }

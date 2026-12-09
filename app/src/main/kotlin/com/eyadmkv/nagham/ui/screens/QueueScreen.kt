@@ -1,5 +1,25 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
+import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.IconBtn
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,32 +70,84 @@ fun QueueScreen(
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onClear: () -> Unit,
+    onClose: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
 ) {
     val upcomingMs = upcoming.sumOf { it.durationMs }
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
+    val scope = rememberCoroutineScope()
+    val reduceMotion = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
+    val pull = remember { Animatable(0f) }
+    val dismissAt = with(LocalDensity.current) { 110.dp.toPx() }
+    Box(modifier.fillMaxSize()) {
+        // The scrim: the queue is a modal sheet, so a tap on it dismisses.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x6B100E0C))
+                .pointerInput(Unit) { detectTapGestures { onClose() } }
+                .testTag("sheet-scrim"),
+        )
+        androidx.activity.compose.BackHandler(onBack = onClose)
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.92f)
+                .offset { IntOffset(0, pull.value.roundToInt()) }
+                .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .verticalScroll(rememberScrollState()),
+        ) {
             Box(
-                Modifier.padding(top = 8.dp).size(width = 32.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-                    .align(Alignment.CenterHorizontally),
-            )
+                Modifier
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, delta ->
+                                change.consume()
+                                scope.launch {
+                                    val next = pull.value + if (delta > 0) delta * 0.92f else delta * 0.3f
+                                    pull.snapTo(next.coerceIn(-16f, 4000f))
+                                }
+                            },
+                            onDragEnd = {
+                                scope.launch {
+                                    if (pull.value > dismissAt) {
+                                        onClose()
+                                        pull.snapTo(0f)
+                                    } else if (reduceMotion) pull.snapTo(0f)
+                                    else pull.animateTo(0f, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow))
+                                }
+                            },
+                        )
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier.size(width = 32.dp, height = 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+                )
+            }
 
             Row(
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("قائمة الانتظار", style = NaghamType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
-                Text(
-                    "مسح",
-                    style = NaghamType.sectionAction,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onClear),
-                )
+                Text(S.s198, style = NaghamType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        S.s232,
+                        style = NaghamType.sectionAction,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(onClick = onClear),
+                    )
+                    IconBtn(Ic.close, S.s058, onClose, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
 
             if (current != null) {
@@ -92,7 +164,7 @@ fun QueueScreen(
                     Artwork(uri = current.artUri, size = 52.dp, corner = 6.dp, placeholderGlyph = 18.dp)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            "يُشغَّل الآن",
+                            S.s265,
                             style = NaghamType.cardLabel,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -119,7 +191,7 @@ fun QueueScreen(
 
             if (upcoming.isNotEmpty()) {
                 SectionHead(
-                    title = "التالي",
+                    title = S.s090,
                     count = buildString {
                         append(songs(upcoming.size, arabicDigits))
                         if (upcomingMs > 0) {
@@ -158,7 +230,7 @@ fun QueueScreen(
             }
 
             if (history.isNotEmpty()) {
-                SectionHead(title = "آخر ما شُغِّل", count = formatCount(history.size, arabicDigits))
+                SectionHead(title = S.s038, count = formatCount(history.size, arabicDigits))
                 GroupedList {
                     history.forEachIndexed { index, track ->
                         GroupRow(

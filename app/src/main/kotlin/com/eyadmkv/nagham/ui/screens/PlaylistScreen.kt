@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +71,7 @@ fun PlaylistScreen(
             append(" · ")
             append(formatSpan(totalMs, arabicDigits))
         }
-        if (isLocal) append(" · قائمة محلية")
+        if (isLocal) append(" · " + S.t_local_playlist())
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -79,21 +81,21 @@ fun PlaylistScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
                 Box {
                     var menuOpen by remember { mutableStateOf(false) }
-                    IconBtn(Ic.ellipsis, "المزيد", onClick = { menuOpen = true })
+                    IconBtn(Ic.ellipsis, S.s123, onClick = { menuOpen = true })
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("تصدير m3u", style = NaghamType.settingsRow) },
+                            text = { Text(S.s155, style = NaghamType.settingsRow) },
                             onClick = { menuOpen = false; onExport() },
                         )
                         DropdownMenuItem(
-                            text = { Text("استيراد m3u", style = NaghamType.settingsRow) },
+                            text = { Text(S.s073, style = NaghamType.settingsRow) },
                             onClick = { menuOpen = false; onImport() },
                         )
                         DropdownMenuItem(
-                            text = { Text("حذف القائمة", style = NaghamType.settingsRow) },
+                            text = { Text(S.s168, style = NaghamType.settingsRow) },
                             onClick = { menuOpen = false; onDelete() },
                         )
                     }
@@ -127,15 +129,15 @@ fun PlaylistScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
             ) {
                 FilledButton(
-                    label = "تشغيل",
+                    label = S.s152,
                     glyph = Ic.play,
                     onClick = { if (tracks.isNotEmpty()) onPlay(tracks, 0) },
                 )
-                IconBtn(Ic.shuffle, "عشوائي", onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                IconBtn(Ic.plus, "أضف أغاني", onClick = {})
+                IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
+                IconBtn(Ic.plus, S.s045, onClick = {})
             }
 
-            SectionHead(title = "الأغاني", action = "اسحب لإعادة الترتيب")
+            SectionHead(title = S.s078, action = S.s074)
 
             GroupedList {
                 tracks.forEachIndexed { index, track ->

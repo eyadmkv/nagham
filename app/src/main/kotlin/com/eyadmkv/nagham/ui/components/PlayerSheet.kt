@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.components
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -66,9 +68,9 @@ fun PlayerSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronDown, "إغلاق", onClose, tint = MaterialTheme.colorScheme.onSurface)
-                Text("يُشغَّل الآن", style = NaghamType.overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                IconBtn(Ic.queue, "قائمة الانتظار", {}, tint = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.chevronDown, S.s058, onClose, tint = MaterialTheme.colorScheme.onSurface)
+                Text(S.s265, style = NaghamType.overline, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconBtn(Ic.queue, S.s198, {}, tint = MaterialTheme.colorScheme.onSurface)
             }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Artwork(uri = player.artUri, size = 240.dp, corner = 6.dp, placeholderGlyph = 52.dp)
@@ -138,7 +140,7 @@ fun PlayerSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(title, style = NaghamType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.close, "إغلاق", onClose, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                IconBtn(Ic.close, S.s058, onClose, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             content()
         }

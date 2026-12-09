@@ -8,10 +8,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -327,6 +330,85 @@ class ScreenshotTest {
             swipe(androidx.compose.ui.geometry.Offset(width * 0.9f, centerY), androidx.compose.ui.geometry.Offset(width * 0.4f, centerY))
         }
         assert(kotlin.math.abs(committed - 0.6f) < 0.05f) { "drag seek gave $committed" }
+    }
+
+    /** Every Settings row that looks tappable does something. */
+    @Test
+    fun settingsRowsAreWired() {
+        val hits = mutableListOf<String>()
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                SettingsScreen(
+                    prefs = Prefs(), state = state, onBack = {}, onRescan = { hits += "rescan" },
+                    onOpenPalette = { hits += "palette" }, onOpenFolders = { hits += "folders" },
+                    onToggleDigits = { hits += "digits" }, topInset = 26.dp, bottomPadding = 174.dp,
+                )
+            }
+        }
+        for (label in listOf("لوحة الألوان", "الأرقام", "مجلدات المكتبة", "إعادة مسح المكتبة")) {
+            rule.onNodeWithText(label).performScrollTo().performClick()
+        }
+        assert(hits == listOf("palette", "digits", "folders", "rescan")) { "got $hits" }
+    }
+
+    /** A sheet closes on a scrim tap, on back, and on its X (DESIGN.md §9.6). */
+    @Test
+    fun sheetClosesOnScrimAndBack() {
+        var closed = 0
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                SleepTimerSheet(
+                    player = player,
+                    choices = listOf(TimerChoice("15", "إيقاف بعد ١٥ دقيقة")),
+                    onSelect = {},
+                    onClose = { closed++ },
+                    topInset = 26.dp,
+                )
+            }
+        }
+        rule.onNodeWithTag("sheet-scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height * 0.15f)) }
+        rule.waitForIdle()
+        assert(closed == 1) { "scrim tap gave $closed" }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assert(closed == 2) { "back press gave $closed" }
+        rule.onAllNodesWithContentDescription("إغلاق").onFirst().performClick()
+        rule.waitForIdle()
+        assert(closed == 3) { "close button gave $closed" }
+    }
+
+    /** The queue is a modal sheet too: scrim tap and back both dismiss it. */
+    @Test
+    fun queueClosesOnScrimAndBack() {
+        var closed = 0
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                QueueScreen(
+                    current = tracks[0], upcoming = tracks.drop(1), history = listOf(tracks[2]),
+                    player = player, arabicDigits = true, onPlay = { _, _ -> }, onClear = {},
+                    onClose = { closed++ }, topInset = 0.dp, bottomPadding = 40.dp,
+                )
+            }
+        }
+        rule.onNodeWithTag("sheet-scrim").performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height * 0.02f)) }
+        rule.waitForIdle()
+        assert(closed == 1) { "scrim tap gave $closed" }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assert(closed == 2) { "back press gave $closed" }
+    }
+
+    /** The language setting really swaps the resource set the UI reads. */
+    @Test
+    fun localeSwitchesStrings() {
+        assert(com.eyadmkv.nagham.ui.S.s119 == "اللغة")
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.EN
+        try {
+            assert(com.eyadmkv.nagham.ui.S.s119 == "Language") { "en gave " + com.eyadmkv.nagham.ui.S.s119 }
+        } finally {
+            com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        }
+        assert(com.eyadmkv.nagham.ui.S.s119 == "اللغة")
     }
 
     @Test
@@ -724,11 +806,11 @@ class ScreenshotTest {
         SleepTimerSheet(
             player = player,
             choices = listOf(
-                TimerChoice("إيقاف بعد ١٥ دقيقة"),
-                TimerChoice("إيقاف بعد ٣٠ دقيقة", "يتبقى ١٢ دقيقة", selected = true),
-                TimerChoice("إيقاف بعد ٤٥ دقيقة"),
-                TimerChoice("نهاية الألبوم"),
-                TimerChoice("إيقاف المؤقت"),
+                TimerChoice("15", "إيقاف بعد ١٥ دقيقة"),
+                TimerChoice("30", "إيقاف بعد ٣٠ دقيقة", "يتبقى ١٢ دقيقة", selected = true),
+                TimerChoice("45", "إيقاف بعد ٤٥ دقيقة"),
+                TimerChoice("album", "نهاية الألبوم"),
+                TimerChoice("off", "إيقاف المؤقت"),
             ),
             onSelect = {},
             onClose = {},

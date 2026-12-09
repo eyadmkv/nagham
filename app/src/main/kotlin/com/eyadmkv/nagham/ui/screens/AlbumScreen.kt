@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -112,8 +114,8 @@ fun AlbumScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.ellipsis, S.s123, onClick = {})
             }
 
             // Tapping the sleeve opens the player, and its bounds start the container transform.
@@ -165,14 +167,14 @@ fun AlbumScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilledButton(
-                    label = "تشغيل",
+                    label = S.s152,
                     glyph = Ic.play,
                     onClick = { if (tracks.isNotEmpty()) onPlay(tracks, 0) },
                     modifier = Modifier.weight(1f),
                 )
-                IconBtn(Ic.shuffle, "عشوائي", onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                IconBtn(Ic.listPlus, "أضف إلى قائمة", onClick = {})
-                IconBtn(Ic.download, "تنزيل", onClick = {})
+                IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
+                IconBtn(Ic.listPlus, S.s047, onClick = {})
+                IconBtn(Ic.download, S.s163, onClick = {})
             }
 
             Spacer(Modifier.height(12.dp))

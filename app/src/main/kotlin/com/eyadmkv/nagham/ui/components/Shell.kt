@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.components
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,10 +47,10 @@ import com.eyadmkv.nagham.ui.theme.NaghamType
 
 /** The four destinations of the floating pill bar (DESIGN.md §18). */
 enum class Destination(val route: String, val icon: Int, val label: String) {
-    Listen("home", Ic.headphones, "استمع"),
-    Library("library", Ic.library, "المكتبة"),
-    Search("search", Ic.search, "البحث"),
-    Settings("settings", Ic.settings, "الإعدادات"),
+    Listen("home", Ic.headphones, S.s072),
+    Library("library", Ic.library, S.s128),
+    Search("search", Ic.search, S.s088),
+    Settings("settings", Ic.settings, S.s086),
 }
 
 /**
@@ -203,7 +205,7 @@ fun PlayerCapsule(
                     if (player.isPlaying) Ic.pause else Ic.play,
                     16.dp,
                     MaterialTheme.colorScheme.primary,
-                    contentDescription = if (player.isPlaying) "إيقاف مؤقت" else "تشغيل",
+                    contentDescription = if (player.isPlaying) S.s065 else S.s152,
                     modifier = Modifier.glyphPop(player.isPlaying),
                 )
             }
@@ -211,7 +213,7 @@ fun PlayerCapsule(
                 Modifier.size(36.dp).clip(CircleShape).clickable(onClick = onNext),
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(Ic.skipForward, 20.dp, MaterialTheme.colorScheme.onSurface, "التالي")
+                Ic(Ic.skipForward, 20.dp, MaterialTheme.colorScheme.onSurface, S.s090)
             }
         }
         // Progress line: 2dp along the top edge, filling from the start edge.

@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -60,8 +62,7 @@ private fun measured(ratio: Double): String =
 private fun refusalOf(scheme: ColorScheme): Refusal {
     val worst = Palettes.checks(scheme).firstOrNull { !it.pass } ?: Palettes.checks(scheme).first()
     return Refusal(
-        detail = "تباين " + worst.label + " " + measured(worst.ratio) +
-            ". الحد الأدنى " + measured(worst.needs) + " للنص الصغير، لذا لن يُطبَّق.",
+        detail = S.t_contrast_refusal(worst.label, measured(worst.ratio), measured(worst.needs)),
         numbers = worst.pair + " · " + Contrast.format(worst.ratio) + " / " + Contrast.format(worst.needs),
     )
 }
@@ -90,9 +91,9 @@ fun PaletteScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = bottomPadding),
     ) {
-        PaletteAppBar("لوحة الألوان", onBack)
+        PaletteAppBar(S.s220, onBack)
         Text(
-            "الألوان تتبع المحتوى افتراضيًا، أو اختر لوحة كاملة.",
+            S.s083,
             style = NaghamType.breadcrumb,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp),
@@ -119,8 +120,8 @@ fun PaletteScreen(
         PaletteRow(
             preset = PalettePreset(
                 id = Palettes.CUSTOM,
-                label = "لون مخصص",
-                provenance = "اختر لونًا ونشتق الباقي",
+                label = S.s221,
+                provenance = S.s068,
                 surface = Palettes.rail.first(),
                 accent = Palettes.rail[3],
                 text = Palettes.rail[7],
@@ -131,10 +132,10 @@ fun PaletteScreen(
             onClick = onOpenCustom,
         )
 
-        shown?.let { GuardCard("هذا اللون مرفوض", it.detail, it.numbers) }
+        shown?.let { GuardCard(S.s257, it.detail, it.numbers) }
 
         Text(
-            "كل لوحة تُقاس قبل تطبيقها: ٤٫٥:١ للنص الصغير، ٣:١ للعنوان الكبير ولحدود العناصر.",
+            S.s203,
             style = NaghamType.breadcrumb,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
@@ -174,7 +175,7 @@ fun PaletteCustomScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            PaletteAppBar("لون مخصص", onBack)
+            PaletteAppBar(S.s221, onBack)
 
             Box(
                 Modifier
@@ -219,9 +220,9 @@ fun PaletteCustomScreen(
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                RoleTile("اللون", Palettes.hex(scheme.primary), scheme.primary, scheme.onPrimary, Modifier.weight(1f))
-                RoleTile("الحاوية", Palettes.hex(scheme.primaryContainer), scheme.primaryContainer, scheme.onPrimaryContainer, Modifier.weight(1f))
-                RoleTile("السطح", Palettes.hex(scheme.surface), scheme.surfaceContainerHigh, scheme.onSurface, Modifier.weight(1f))
+                RoleTile(S.s120, Palettes.hex(scheme.primary), scheme.primary, scheme.onPrimary, Modifier.weight(1f))
+                RoleTile(S.s101, Palettes.hex(scheme.primaryContainer), scheme.primaryContainer, scheme.onPrimaryContainer, Modifier.weight(1f))
+                RoleTile(S.s109, Palettes.hex(scheme.surface), scheme.surfaceContainerHigh, scheme.onSurface, Modifier.weight(1f))
             }
 
             Row(
@@ -248,7 +249,7 @@ fun PaletteCustomScreen(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        player.title.ifBlank { "لا شيء يعمل" },
+                        player.title.ifBlank { S.s212 },
                         style = NaghamType.capsuleTitle,
                         color = scheme.onSurface,
                         maxLines = 1,
@@ -277,7 +278,7 @@ fun PaletteCustomScreen(
 
             if (!passes) {
                 val refusal = refusalOf(scheme)
-                GuardCard("هذا اللون مرفوض", refusal.detail, refusal.numbers)
+                GuardCard(S.s257, refusal.detail, refusal.numbers)
             }
             Spacer(Modifier.height(18.dp))
         }
@@ -293,7 +294,7 @@ fun PaletteCustomScreen(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                "حفظ اللوحة",
+                S.s171,
                 style = NaghamType.buttonLabel,
                 color = if (passes) scheme.onPrimary else scheme.onSurfaceVariant,
             )

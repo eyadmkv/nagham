@@ -63,8 +63,8 @@ fun NaghamTheme(
         palette == Palettes.AUTO -> WarmScheme
         else -> Palettes.scheme(palette, androidx.compose.ui.graphics.Color(customAccent))
     }
-    // Arabic-first: the app is RTL on every device, not only where the locale says so.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    // Arabic-first: the app is RTL on every device for the Arabic locales; English is LTR.
+    CompositionLocalProvider(LocalLayoutDirection provides if (com.eyadmkv.nagham.ui.Localized.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = scheme, typography = NaghamTypography, content = content)
     }
 }

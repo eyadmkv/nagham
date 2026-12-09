@@ -33,8 +33,16 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         Prefs(),
     )
 
-    fun setArabicDigits(value: Boolean) {
-        viewModelScope.launch { app.settings.setArabicIndicDigits(value) }
+    fun setDigits(value: String) {
+        viewModelScope.launch { app.settings.setDigits(value) }
+    }
+
+    fun setLocale(value: String) {
+        viewModelScope.launch { app.settings.setLocale(value) }
+    }
+
+    fun setSortOrder(value: String) {
+        viewModelScope.launch { app.settings.setSortOrder(value) }
     }
 
     fun setReduceMotion(value: Boolean) {
@@ -134,7 +142,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                 ) { percent -> _updateProgress.value = percent }
                 _updateProgress.value = 100
                 com.eyadmkv.nagham.data.update.UpdateInstaller.install(context.applicationContext, apk)
-            }.onFailure { _updateError.value = it.message ?: "تعذّر تنزيل التحديث" }
+            }.onFailure { _updateError.value = it.message ?: S.s156 }
             _updateProgress.value = null
         }
     }
@@ -165,7 +173,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         firstTrackId: Long? = null,
         onCreated: (Long) -> Unit = {},
     ) = viewModelScope.launch {
-        val clean = name.trim().ifBlank { "قائمة جديدة" }
+        val clean = name.trim().ifBlank { S.s199 }
         val id = app.database.dao().upsertPlaylist(com.eyadmkv.nagham.data.db.PlaylistEntity(name = clean))
         if (firstTrackId != null) {
             app.database.dao().upsertPlaylistTrack(
@@ -189,7 +197,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
             titles.mapNotNull { byName[it] }
         }.distinctBy { it.id }
         val id = app.database.dao().upsertPlaylist(
-            com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { "قائمة مستوردة" }),
+            com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { S.s200 }),
         )
         picked.forEachIndexed { index, track ->
             app.database.dao().upsertPlaylistTrack(

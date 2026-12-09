@@ -65,11 +65,11 @@ private fun CrashReport(report: String, onClose: () -> Unit, onClear: () -> Unit
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconBtn(Ic.chevronRight, "رجوع", onClick = onClose, tint = MaterialTheme.colorScheme.onSurface)
-                Text("تقرير العطل", style = NaghamType.headline, color = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.chevronRight, S.s178, onClick = onClose, tint = MaterialTheme.colorScheme.onSurface)
+                Text(S.s158, style = NaghamType.headline, color = MaterialTheme.colorScheme.onSurface)
             }
             Text(
-                "هذا آخر عطل حدث في نغم. التقرير على جهازك فقط، ولا يُرسَل إلى أي مكان.",
+                S.s256,
                 style = NaghamType.summary,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
@@ -84,7 +84,7 @@ private fun CrashReport(report: String, onClose: () -> Unit, onClear: () -> Unit
                     .padding(14.dp),
             ) {
                 Text(
-                    report.ifBlank { "لا يوجد تقرير محفوظ." },
+                    report.ifBlank { S.s216 },
                     style = NaghamType.listSub,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -107,7 +107,7 @@ private fun CrashReport(report: String, onClose: () -> Unit, onClear: () -> Unit
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (copied) "تم النسخ" else "انسخ التقرير",
+                        if (copied) S.s162 else S.s138,
                         style = NaghamType.buttonLabel,
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
@@ -121,7 +121,7 @@ private fun CrashReport(report: String, onClose: () -> Unit, onClear: () -> Unit
                         .clickable(onClick = onClear),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("احذف التقرير", style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.onSurface)
+                    Text(S.s067, style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

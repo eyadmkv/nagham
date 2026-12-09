@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.data.media
 
+import com.eyadmkv.nagham.ui.S
+
 import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
@@ -70,8 +72,8 @@ class MediaStoreRepository(private val context: Context) {
                 out += Track(
                     id = c.getLong(idCol),
                     title = c.getString(titleCol) ?: "",
-                    artist = (c.getString(artistCol) ?: "").ifBlank { "فنان غير معروف" },
-                    album = (c.getString(albumCol) ?: "").ifBlank { "ألبوم غير معروف" },
+                    artist = (c.getString(artistCol) ?: "").ifBlank { S.s195 },
+                    album = (c.getString(albumCol) ?: "").ifBlank { S.s051 },
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     trackNumber = c.getInt(trackCol) % 1000,

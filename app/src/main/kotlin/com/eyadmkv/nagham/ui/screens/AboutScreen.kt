@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -66,7 +68,7 @@ fun AboutScreen(
                 Ic(Ic.chevronRight, 22.dp, MaterialTheme.colorScheme.onSurface)
             }
             Text(
-                "عن التطبيق",
+                S.s190,
                 style = NaghamType.aboutTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -77,35 +79,35 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "نغم",
+                S.s249,
                 style = NaghamType.screenTitle,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                "مشغّل موسيقى لملفاتك",
+                S.s233,
                 style = NaghamType.summary,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 7.dp),
             )
             Text(
-                "صنع في ملوي المنيا",
+                S.s184,
                 style = NaghamType.cardArtist.copy(fontSize = 11.5.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
 
-        AboutGroupLabel("المطوّر")
+        AboutGroupLabel(S.s125)
         AboutGroup {
-            AboutRow("اياد محمد", onClick = {}) { Ic(Ic.arrowUpRight, 17.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
+            AboutRow(S.s139, onClick = {}) { Ic(Ic.arrowUpRight, 17.dp, MaterialTheme.colorScheme.onSurfaceVariant) }
         }
 
-        AboutGroupLabel("التطبيق")
+        AboutGroupLabel(S.s096)
         AboutGroup {
-            AboutRow("الإصدار", value = "${arabicDigits(versionName)} · بنية ${arabicDigits(versionCode.toString())}")
+            AboutRow(S.s084, value = S.t_version_build(arabicDigits(versionName), arabicDigits(versionCode.toString())))
             AboutRow(
-                "سجل الانهيار",
-                value = if (crashLogPresent) null else "لا يوجد",
+                S.s180,
+                value = if (crashLogPresent) null else S.s215,
                 onClick = onOpenCrashLog,
                 trailing = if (crashLogPresent) null else {
                     { Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline) }
@@ -113,22 +115,22 @@ fun AboutScreen(
             )
         }
 
-        AboutGroupLabel("الترخيص")
+        AboutGroupLabel(S.s094)
         AboutGroup {
             AboutRow(
-                "رخصة GPL-3.0",
+                S.s179,
                 onClick = onOpenLicence,
                 trailing = { Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline) },
             )
-            AboutRow("الشيفرة المصدرية", onClick = onOpenSource) {
+            AboutRow(S.s110, onClick = onOpenSource) {
                 Ic(Ic.arrowUpRight, 17.dp, MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
 
-        AboutGroupLabel("التراخيص")
+        AboutGroupLabel(S.s093)
         AboutGroup {
             AboutRow(
-                "شكر وتقدير",
+                S.s181,
                 value = arabicDigits(creditCount.toString()),
                 onClick = onOpenCredits,
                 trailing = { Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline) },

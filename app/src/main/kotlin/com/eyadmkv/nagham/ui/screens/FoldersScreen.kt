@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -56,7 +58,7 @@ fun FoldersScreen(
     val library = state.library
     val scanLine = remember(library.scannedAt, library.totalBytes) {
         val calendar = Calendar.getInstance().apply { timeInMillis = library.scannedAt }
-        "آخر مسح ${formatClock(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), arabicDigits)} · " +
+        S.t_last_scan(formatClock(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), arabicDigits)) + " · " +
             formatBytes(library.totalBytes, arabicDigits)
     }
 
@@ -68,13 +70,13 @@ fun FoldersScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "المجلدات",
+                S.s121,
                 style = NaghamType.headline,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                IconBtn(Ic.sliders, "ترتيب المجلدات", onClick = {})
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                IconBtn(Ic.sliders, S.s149, onClick = {})
+                IconBtn(Ic.ellipsis, S.s123, onClick = {})
             }
         }
 
@@ -84,7 +86,7 @@ fun FoldersScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                "التخزين الداخلي",
+                S.s092,
                 style = NaghamType.breadcrumb,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -94,7 +96,7 @@ fun FoldersScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             )
             Text(
-                "الموسيقى",
+                S.s131,
                 style = NaghamType.breadcrumb,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -137,7 +139,7 @@ fun FoldersScreen(
             }
             Column {
                 Text(
-                    "إعادة مسح المكتبة",
+                    S.s057,
                     style = NaghamType.scanTitle,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

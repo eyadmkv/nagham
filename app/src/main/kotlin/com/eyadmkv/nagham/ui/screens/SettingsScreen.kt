@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -55,12 +57,17 @@ fun SettingsScreen(
     onOpenFolders: () -> Unit = {},
     arabicDigits: Boolean = true,
     onToggleDigits: () -> Unit = {},
-    versionLabel: String = "نغم",
-    updateLabel: String = "تحقق الآن",
+    digitsLabel: String = S.t_digits_auto,
+    languageLabel: String = S.s111,
+    onOpenLanguage: () -> Unit = {},
+    sortLabel: String = S.s087,
+    onCycleSort: () -> Unit = {},
+    versionLabel: String = S.s249,
+    updateLabel: String = S.s147,
     updateAvailable: Boolean = false,
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {},
-    paletteLabel: String = "تلقائي",
+    paletteLabel: String = S.s161,
     onlineLyrics: Boolean = false,
     onOnlineLyricsChange: (Boolean) -> Unit = {},
     onOpenPalette: () -> Unit = {},
@@ -81,19 +88,17 @@ fun SettingsScreen(
             .padding(top = topInset),
     ) {
         Text(
-            "الإعدادات",
+            S.s086,
             style = NaghamType.screenTitle,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
         )
 
-        GroupLabel("المظهر")
+        GroupLabel(S.s126)
         GroupedRows {
-            NavRow(Ic.globe, "اللغة", "العربية (فصحى)") {}
-            NavRow(Ic.type, "الخط", "Cairo") {}
-            NavRow(Ic.sliders, "لوحة الألوان", paletteLabel) { onOpenPalette() }
-            NavRow(Ic.fileText, "الأرقام", if (arabicDigits) "عربية ٠١٢٣" else "غربية 0123") { onToggleDigits() }
-            NavRow(Ic.moon, "المظهر", "داكن") {}
+            NavRow(Ic.globe, S.s119, languageLabel) { onOpenLanguage() }
+            NavRow(Ic.sliders, S.s220, paletteLabel) { onOpenPalette() }
+            NavRow(Ic.fileText, S.s077, digitsLabel) { onToggleDigits() }
             Row(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -101,7 +106,7 @@ fun SettingsScreen(
                 IconTile(Ic.smartphone)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "تقليل الحركة",
+                    S.s159,
                     style = NaghamType.settingsRow,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -115,7 +120,7 @@ fun SettingsScreen(
                 IconTile(Ic.cloud)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "كلمات من الشبكة",
+                    S.s205,
                     style = NaghamType.settingsRow,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -124,11 +129,11 @@ fun SettingsScreen(
             }
         }
 
-        GroupLabel("المكتبة")
+        GroupLabel(S.s128)
         GroupedRows {
-            NavRow(Ic.folder, "مجلدات المكتبة", folders(state.library.folders.size)) { onOpenFolders() }
-            NavRow(Ic.arrowUpDown, "ترتيب المكتبة", "الاسم") {}
-            NavRow(Ic.rotateCcw, "إعادة مسح المكتبة", scannedAt) { onRescan() }
+            NavRow(Ic.folder, S.s227, folders(state.library.folders.size, arabicDigits)) { onOpenFolders() }
+            NavRow(Ic.arrowUpDown, S.s150, sortLabel) { onCycleSort() }
+            NavRow(Ic.rotateCcw, S.s057, scannedAt) { onRescan() }
             Row(
                 Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +141,7 @@ fun SettingsScreen(
                 IconTile(Ic.clock)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "استئناف من حيث توقفت",
+                    S.s070,
                     style = NaghamType.settingsRow,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -150,9 +155,9 @@ fun SettingsScreen(
             }
         }
 
-        GroupLabel("التحديثات")
+        GroupLabel(S.s091)
         GroupedRows {
-            NavRow(Ic.download, "آخر إصدار", updateLabel) {
+            NavRow(Ic.download, S.s037, updateLabel) {
                 if (updateAvailable) onInstallUpdate() else onCheckUpdate()
             }
         }

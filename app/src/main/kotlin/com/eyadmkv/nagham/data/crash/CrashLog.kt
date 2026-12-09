@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.data.crash
 
+import com.eyadmkv.nagham.ui.S
+
 import android.content.Context
 import android.os.Build
 import android.util.Log
@@ -38,16 +40,15 @@ object CrashLog {
                 }.getOrNull().orEmpty()
                 target.writeText(
                     buildString {
-                        appendLine("نغم — تقرير عطل")
+                        appendLine(S.s254)
                         appendLine(
-                            "الوقت: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()),
+                            S.t_crash_time(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())),
                         )
-                        appendLine("الخيط: " + thread.name)
+                        appendLine(S.t_crash_thread(thread.name))
                         appendLine(
-                            "الجهاز: " + Build.MANUFACTURER + " " + Build.MODEL +
-                                " · أندرويد " + Build.VERSION.RELEASE,
+                            S.t_crash_device(Build.MANUFACTURER + " " + Build.MODEL, Build.VERSION.RELEASE),
                         )
-                        appendLine("الإصدار: " + version)
+                        appendLine(S.t_crash_version(version))
                         appendLine()
                         appendLine(Log.getStackTraceString(error))
                     },

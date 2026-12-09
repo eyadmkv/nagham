@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,20 +43,20 @@ fun FirstRunScreen(
         Column(
             Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = topInset + 40.dp, bottom = bottomInset + 24.dp),
         ) {
-            Text("نغم", style = NaghamType.display, color = MaterialTheme.colorScheme.onSurface)
+            Text(S.s249, style = NaghamType.display, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "موسيقاك، من غير نت.",
+                S.s247,
                 style = NaghamType.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
 
             Spacer(Modifier.height(34.dp))
-            Point("نغم يقرأ الملفات الصوتية الموجودة على جهازك.", "الأغاني والألبومات والقوائم كما هي.")
+            Point(S.s253, S.s080)
             Spacer(Modifier.height(20.dp))
-            Point("بلا حساب وبلا إنترنت.", "لا تسجيل دخول، ولا يُرسَل شيء إلى أي مكان.")
+            Point(S.s143, S.s208)
             Spacer(Modifier.height(20.dp))
-            Point("يحتاج صلاحية قراءة الصوتيات فقط.", "ليجد موسيقاك ويشغّلها.")
+            Point(S.s262, S.s222)
 
             Spacer(Modifier.weight(1f))
 
@@ -70,7 +72,7 @@ fun FirstRunScreen(
             ) {
                 Ic(Ic.check, 18.dp, MaterialTheme.colorScheme.onPrimary)
                 Text(
-                    "اسمح بالوصول للموسيقى",
+                    S.s076,
                     style = NaghamType.buttonLabel,
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(start = 8.dp),
@@ -84,10 +86,10 @@ fun FirstRunScreen(
                     .clickable(onClick = onPickFolders),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("اختيار مجلدات محددة", style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.primary)
+                Text(S.s069, style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.primary)
             }
             Text(
-                "يمكنك سحب الصلاحية في أي وقت من إعدادات النظام.",
+                S.s264,
                 style = NaghamType.listSub,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),

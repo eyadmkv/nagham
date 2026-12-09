@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,8 +64,8 @@ fun FolderContentsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                    IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                    IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
+                    IconBtn(Ic.ellipsis, S.s123, onClick = {})
                 }
             }
             item {
@@ -122,7 +124,7 @@ fun FolderContentsScreen(
                     ) {
                         Ic(Ic.play, 15.dp, MaterialTheme.colorScheme.onPrimary)
                     }
-                    Text("تشغيل الكل", style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+                    Text(S.s154, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->

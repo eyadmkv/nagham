@@ -105,6 +105,7 @@ private fun NaghamRoot() {
         vm.checkForUpdate()
     }
 
+    if (Localized.locale != prefs.locale) Localized.locale = prefs.locale
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route ?: "home"
@@ -163,6 +164,7 @@ private fun NaghamRoot() {
                     state = state,
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
+                    sortOrder = prefs.sortOrder,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onRequestPermission = { launcher.launch(audioPermission()) },
                     onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
@@ -194,13 +196,13 @@ private fun NaghamRoot() {
             }
             composable("settings") {
                 SettingsScreen(
-                    versionLabel = "نغم " + com.eyadmkv.nagham.ui.arabicDigits(com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
+                    versionLabel = S.t_version_label(if (prefs.arabicIndicDigits) com.eyadmkv.nagham.ui.arabicDigits(com.eyadmkv.nagham.BuildConfig.VERSION_NAME) else com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
                     updateLabel = when {
-                        updateProgress != null -> "جارٍ التنزيل " + com.eyadmkv.nagham.ui.arabicDigits(updateProgress!!.toString()) + "٪"
+                        updateProgress != null -> S.t_downloading_pct(com.eyadmkv.nagham.ui.formatCount(updateProgress!!, prefs.arabicIndicDigits))
                         updateError != null -> updateError!!
-                        update != null -> "تنزيل وتثبيت " + update!!.versionName
-                        updateChecked -> "أنت على آخر إصدار"
-                        else -> "تحقق الآن"
+                        update != null -> S.t_install(update!!.versionName)
+                        updateChecked -> S.s053
+                        else -> S.s147
                     },
                     updateAvailable = update != null,
                     onCheckUpdate = { vm.checkForUpdate() },
@@ -212,7 +214,12 @@ private fun NaghamRoot() {
                     onOpenAbout = { nav.navigate("about") },
                     onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
                     arabicDigits = prefs.arabicIndicDigits,
-                    onToggleDigits = { vm.setArabicDigits(!prefs.arabicIndicDigits) },
+                    digitsLabel = when (prefs.digits) { "arab" -> S.t_digits_arab; "latn" -> S.t_digits_latn; else -> S.t_digits_auto },
+                    onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
+                    languageLabel = Locales.native(prefs.locale),
+                    onOpenLanguage = { nav.navigate("sheet/language") },
+                    sortLabel = when (prefs.sortOrder) { "artist" -> S.t_sort_artist; "recent" -> S.t_sort_recent; else -> S.s087 },
+                    onCycleSort = { vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" }) },
                     paletteLabel = Palettes.label(prefs.palette),
                     onOpenPalette = { nav.navigate("palette") },
                     reduceMotion = prefs.reduceMotion,
@@ -374,10 +381,10 @@ private fun NaghamRoot() {
                 AccountScreen(
                     connected = false,
                     accountName = "",
-                    foldersSummary = com.eyadmkv.nagham.ui.formatCount(state.library.folders.size, prefs.arabicIndicDigits) +
-                        " مجلدات · " + com.eyadmkv.nagham.ui.songs(state.library.trackCount, prefs.arabicIndicDigits),
-                    thumbnailBytes = "٠ جيجابايت",
-                    lastBackup = "لا توجد",
+                    foldersSummary = com.eyadmkv.nagham.ui.folders(state.library.folders.size, prefs.arabicIndicDigits) +
+                        " · " + com.eyadmkv.nagham.ui.songs(state.library.trackCount, prefs.arabicIndicDigits),
+                    thumbnailBytes = S.s266,
+                    lastBackup = S.s209,
                     arabicDigits = prefs.arabicIndicDigits,
                     onConnect = {},
                     onSignOut = {},
@@ -393,12 +400,12 @@ private fun NaghamRoot() {
                 RadioScreen(
                     seedTitle = seed?.title.orEmpty(),
                     seedArtUri = seed?.artUri,
-                    seedLine = "أغانٍ من مكتبتك تشبه " + seed?.title.orEmpty(),
+                    seedLine = S.t_radio_seed(seed?.title.orEmpty()),
                     stations = state.library.artists.take(3).map {
                         RadioStation(
-                            name = it.name + " والمحيط",
+                            name = S.t_station_around(it.name),
                             subtitle = com.eyadmkv.nagham.ui.songs(it.trackCount, prefs.arabicIndicDigits) +
-                                " · " + com.eyadmkv.nagham.ui.formatCount(it.albumCount, prefs.arabicIndicDigits) + " ألبومات",
+                                " · " + com.eyadmkv.nagham.ui.albums(it.albumCount, prefs.arabicIndicDigits),
                             artUri = state.library.albums.firstOrNull { a -> a.artist == it.name }?.artUri.orEmpty(),
                         )
                     },
@@ -439,7 +446,7 @@ private fun NaghamRoot() {
                 val name = entry.arguments?.getString("name").orEmpty()
                 val folderTracks = state.library.tracks.filter { it.folder == name }
                 FolderContentsScreen(
-                    crumbs = listOf("التخزين الداخلي", name),
+                    crumbs = listOf(S.s092, name),
                     folderName = name,
                     tracks = folderTracks,
                     player = player,
@@ -462,7 +469,8 @@ private fun NaghamRoot() {
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { list, index -> vm.play(list, index) },
-                    onClear = {},
+                    onClear = { vm.playbackConnection().clearQueue() },
+                    onClose = { nav.popBackStack() },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -534,17 +542,30 @@ private fun NaghamRoot() {
             composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
             }
+            composable("sheet/language", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+                com.eyadmkv.nagham.ui.screens.sheets.LanguageSheet(
+                    player = player,
+                    selected = prefs.locale,
+                    onSelect = { vm.setLocale(it) },
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
+                )
+            }
             composable("sheet/timer", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+                val sleepChoice by vm.playbackConnection().sleep.collectAsState()
                 SleepTimerSheet(
                     player = player,
                     choices = listOf(
-                        TimerChoice("إيقاف بعد ١٥ دقيقة"),
-                        TimerChoice("إيقاف بعد ٣٠ دقيقة"),
-                        TimerChoice("إيقاف بعد ٤٥ دقيقة"),
-                        TimerChoice("نهاية الألبوم"),
-                        TimerChoice("إيقاف المؤقت"),
-                    ),
-                    onSelect = {},
+                        TimerChoice("15", S.s062),
+                        TimerChoice("30", S.s063),
+                        TimerChoice("45", S.s064),
+                        TimerChoice("album", S.s255),
+                        TimerChoice("off", S.s061),
+                    ).map { it.copy(selected = sleepChoice == it.id) },
+                    onSelect = { choice ->
+                        vm.playbackConnection().setSleep(if (choice.id == "off" || sleepChoice == choice.id) null else choice.id)
+                        nav.popBackStack()
+                    },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )

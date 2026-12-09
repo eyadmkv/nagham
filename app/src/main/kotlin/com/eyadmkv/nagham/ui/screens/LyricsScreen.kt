@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,11 +136,11 @@ fun LyricsScreen(
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
-                    ) { IconBtn(Ic.heart, "أضف إلى المفضلة", onFavourite, size = 33.dp, glyph = 17.dp, tint = Color.White) }
+                    ) { IconBtn(Ic.heart, S.s046, onFavourite, size = 33.dp, glyph = 17.dp, tint = Color.White) }
                     Box(
                         Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center,
-                    ) { IconBtn(Ic.ellipsis, "خيارات أخرى", onMore, size = 33.dp, glyph = 17.dp, tint = Color.White) }
+                    ) { IconBtn(Ic.ellipsis, S.s173, onMore, size = 33.dp, glyph = 17.dp, tint = Color.White) }
                 }
             }
 
@@ -151,7 +153,7 @@ fun LyricsScreen(
                 val shown = lyrics?.lines.orEmpty()
                 if (shown.isEmpty()) {
                     Text(
-                        "لا كلمات لهذا المقطع",
+                        S.s214,
                         style = NaghamType.sectionHead,
                         color = Color.White.copy(alpha = 0.62f),
                     )
@@ -203,7 +205,7 @@ fun LyricsScreen(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("الكلمات من", style = NaghamType.listSub, color = Color.White.copy(alpha = 0.62f))
+                    Text(S.s118, style = NaghamType.listSub, color = Color.White.copy(alpha = 0.62f))
                     Text(
                         lyrics?.source?.label.orEmpty(),
                         style = NaghamType.listSub,

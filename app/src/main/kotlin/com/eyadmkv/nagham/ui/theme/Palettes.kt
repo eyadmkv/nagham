@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.theme
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
@@ -33,43 +35,43 @@ object Palettes {
     val neutralSurface = Color(0xFF111111)
     val neutralText = Color(0xFFEEEEEE)
 
-    val auto = PalettePreset(
+    val auto: PalettePreset get() = PalettePreset(
         id = AUTO,
-        label = "تلقائي",
-        provenance = "من خلفية الجهاز",
+        label = S.s161,
+        provenance = S.s244,
         surface = Color(0xFF111112),
         accent = Color(0xFFBC917C),
         text = Color(0xFFEAEAEA),
     )
 
     /** Presets, in the order DESIGN.md §15.2 judges them. Solarized is left out: 5.6:1 body. */
-    val radix = PalettePreset(
+    val radix: PalettePreset get() = PalettePreset(
         id = "radix",
-        label = "Radix — رمادي + يشم",
+        label = S.s035,
         provenance = "radix-ui.com/colors",
         surface = Color(0xFF111111),
         accent = Color(0xFF29A383),
         text = Color(0xFFEEEEEE),
     )
-    val carbon = PalettePreset(
+    val carbon: PalettePreset get() = PalettePreset(
         id = "carbon",
-        label = "Carbon — رمادي + أزرق",
+        label = S.s032,
         provenance = "carbondesignsystem.com",
         surface = Color(0xFF161616),
         accent = Color(0xFF4589FF),
         text = Color(0xFFF4F4F4),
     )
-    val nord = PalettePreset(
+    val nord: PalettePreset get() = PalettePreset(
         id = "nord",
-        label = "Nord — قطبي",
+        label = S.s034,
         provenance = "nordtheme.com",
         surface = Color(0xFF2E3440),
         accent = Color(0xFF88C0D0),
         text = Color(0xFFECEFF4),
     )
-    val catppuccin = PalettePreset(
+    val catppuccin: PalettePreset get() = PalettePreset(
         id = "catppuccin",
-        label = "Catppuccin — موكا",
+        label = S.s033,
         provenance = "catppuccin.com",
         surface = Color(0xFF1E1E2E),
         accent = Color(0xFFCBA6F7),
@@ -80,21 +82,21 @@ object Palettes {
      * Solarized is listed but refused: its body text clears 4.5:1, its secondary text does not,
      * and 11sp Arabic needs the full floor (DESIGN.md §15.2).
      */
-    val solarized = PalettePreset(
+    val solarized: PalettePreset get() = PalettePreset(
         id = "solarized",
-        label = "Solarized — داكن",
+        label = S.s036,
         provenance = "ethanschoonover.com",
         surface = Color(0xFF002B36),
         accent = Color(0xFF2AA198),
         text = Color(0xFF93A1A1),
     )
 
-    val presets: List<PalettePreset> = listOf(auto, radix, carbon, nord, catppuccin, solarized)
+    val presets: List<PalettePreset> get() = listOf(auto, radix, carbon, nord, catppuccin, solarized)
 
     fun preset(id: String): PalettePreset = presets.firstOrNull { it.id == id } ?: auto
 
     /** The value the Settings row shows for a stored palette id. */
-    fun label(id: String): String = if (id == CUSTOM) "مخصص" else preset(id).label
+    fun label(id: String): String = if (id == CUSTOM) S.s229 else preset(id).label
 
     fun scheme(id: String, customAccent: Color): ColorScheme =
         if (id == CUSTOM) custom(customAccent)
@@ -165,19 +167,19 @@ object Palettes {
     /** The four measurements the palette screens print, in the mockups' order. */
     fun readouts(scheme: ColorScheme): List<Readout> = listOf(
         Readout(
-            "النص على السطح",
+            S.s133,
             Contrast.ratio(scheme.onSurface, scheme.surface),
             4.5,
             pair = hex(scheme.onSurface) + " / " + hex(scheme.surface),
         ),
         Readout(
-            "النص على اللون",
+            S.s134,
             Contrast.ratio(scheme.onPrimary, scheme.primary),
             4.5,
             pair = hex(scheme.onPrimary) + " / " + hex(scheme.primary),
         ),
-        Readout("العنوان الكبير", Contrast.ratio(scheme.onSurfaceVariant, scheme.surface), 3.0),
-        Readout("حدود العناصر", Contrast.ratio(scheme.outline, scheme.surface), 3.0),
+        Readout(S.s113, Contrast.ratio(scheme.onSurfaceVariant, scheme.surface), 3.0),
+        Readout(S.s167, Contrast.ratio(scheme.outline, scheme.surface), 3.0),
     )
 
     /**
@@ -185,7 +187,7 @@ object Palettes {
      * 11sp and so needs 4.5:1 rather than the large-type floor.
      */
     fun checks(scheme: ColorScheme): List<Readout> = readouts(scheme) + Readout(
-        label = "النص الثانوي",
+        label = S.s132,
         ratio = Contrast.ratio(scheme.onSurfaceVariant, scheme.surface),
         needs = 4.5,
         pair = hex(scheme.onSurfaceVariant) + " / " + hex(scheme.surface),
@@ -207,19 +209,19 @@ object Palettes {
         val hsl = rgbToHsl(color)
         val hue = hsl[0]
         val base = when {
-            hue < 15f || hue >= 345f -> "أحمر"
-            hue < 45f -> "برتقالي"
-            hue < 70f -> "أصفر"
-            hue < 140f -> "أخضر"
-            hue < 175f -> "يشم"
-            hue < 200f -> "فيروزي"
-            hue < 260f -> "أزرق"
-            hue < 300f -> "بنفسجي"
-            else -> "وردي"
+            hue < 15f || hue >= 345f -> S.s041
+            hue < 45f -> S.s141
+            hue < 70f -> S.s044
+            hue < 140f -> S.s042
+            hue < 175f -> S.s263
+            hue < 200f -> S.s197
+            hue < 260f -> S.s043
+            hue < 300f -> S.s144
+            else -> S.s259
         }
         val tone = when {
-            hsl[2] < 0.45f -> "غامق"
-            hsl[2] > 0.68f -> "فاتح"
+            hsl[2] < 0.45f -> S.s191
+            hsl[2] > 0.68f -> S.s194
             else -> ""
         }
         return if (tone.isEmpty()) base else "$base $tone"

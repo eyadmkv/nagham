@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,8 +65,8 @@ fun ArtistScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.ellipsis, S.s123, onClick = {})
             }
         }
         item {
@@ -96,19 +98,19 @@ fun ArtistScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     FilledButton(
-                        label = "تشغيل",
+                        label = S.s152,
                         glyph = Ic.play,
                         onClick = { if (tracks.isNotEmpty()) onPlay(tracks, 0) },
                     )
-                    IconBtn(Ic.shuffle, "عشوائي", onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
-                    IconBtn(Ic.listPlus, "أضف إلى قائمة", onClick = {})
+                    IconBtn(Ic.shuffle, S.s188, onClick = { if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0) })
+                    IconBtn(Ic.listPlus, S.s047, onClick = {})
                 }
             }
         }
         if (albums.isNotEmpty()) {
             item {
                 SectionHead(
-                    title = "ألبومات",
+                    title = S.s052,
                     modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
                 )
             }
@@ -149,8 +151,8 @@ fun ArtistScreen(
         }
         item {
             SectionHead(
-                title = "الأكثر استماعًا",
-                action = "من مكتبتك",
+                title = S.s081,
+                action = S.s245,
                 modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
             )
         }

@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -105,7 +107,7 @@ fun SearchScreen(
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            "البحث",
+                            S.s088,
                             style = NaghamType.searchQuery,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -129,7 +131,7 @@ fun SearchScreen(
             }
             if (query.isNotEmpty()) {
                 Text(
-                    "إلغاء",
+                    S.s059,
                     style = NaghamType.searchCancel,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { query = "" },
@@ -164,7 +166,7 @@ fun SearchScreen(
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
             if (albumHits.isNotEmpty()) {
                 item {
-                    SearchHead(title = "ألبومات", trailing = formatCount(albumHits.size, arabicDigits))
+                    SearchHead(title = S.s052, trailing = formatCount(albumHits.size, arabicDigits))
                 }
                 item {
                     LazyRow(
@@ -200,7 +202,7 @@ fun SearchScreen(
             if (trackHits.isNotEmpty()) {
                 item {
                     SearchHead(
-                        title = "أغانٍ",
+                        title = S.s048,
                         trailing = results(trackHits.size, arabicDigits),
                         modifier = Modifier.padding(top = 18.dp),
                     )
@@ -239,13 +241,13 @@ fun SearchScreen(
                     ) {
                         Ic(Ic.search, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            "لا توجد نتائج",
+                            S.s211,
                             style = NaghamType.rowTitle,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(top = 10.dp),
                         )
                         Text(
-                            "جرّب اسم أغنية أو فنان أو ألبوم",
+                            S.s166,
                             style = NaghamType.body,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),

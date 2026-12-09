@@ -14,19 +14,29 @@ private val Context.dataStore by preferencesDataStore(name = "nagham")
 data class Prefs(
     val sortOrder: String = "title",
     val resume: Boolean = true,
-    val arabicIndicDigits: Boolean = true,
+    val locale: String = "ar",
+    /** auto follows the language: Arabic-Indic for both Arabic locales, Western for English (COPY.md). */
+    val digits: String = "auto",
     val font: String = "cairo",
     val dynamicColour: Boolean = true,
     val reduceMotion: Boolean = false,
     val palette: String = "auto",
     val customAccent: Int = 0xFF29A383.toInt(),
     val onlineLyrics: Boolean = false,
-)
+) {
+    val arabicIndicDigits: Boolean get() = when (digits) {
+        "arab" -> true
+        "latn" -> false
+        else -> locale != "en"
+    }
+}
 
 class Settings(private val context: Context) {
     private val sortKey = stringPreferencesKey("sort_order")
     private val resumeKey = booleanPreferencesKey("resume")
-    private val digitsKey = booleanPreferencesKey("arabic_indic_digits")
+    private val legacyDigitsKey = booleanPreferencesKey("arabic_indic_digits")
+    private val digitsKey = stringPreferencesKey("digits")
+    private val localeKey = stringPreferencesKey("locale")
     private val fontKey = stringPreferencesKey("font")
     private val dynamicKey = booleanPreferencesKey("dynamic_colour")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
@@ -38,7 +48,8 @@ class Settings(private val context: Context) {
         Prefs(
             sortOrder = p[sortKey] ?: "title",
             resume = p[resumeKey] ?: true,
-            arabicIndicDigits = p[digitsKey] ?: true,
+            locale = p[localeKey] ?: "ar",
+            digits = p[digitsKey] ?: p[legacyDigitsKey]?.let { if (it) "arab" else "latn" } ?: "auto",
             font = p[fontKey] ?: "cairo",
             dynamicColour = p[dynamicKey] ?: true,
             reduceMotion = p[reduceMotionKey] ?: false,
@@ -50,7 +61,8 @@ class Settings(private val context: Context) {
 
     suspend fun setSortOrder(value: String) = context.dataStore.edit { it[sortKey] = value }
     suspend fun setResume(value: Boolean) = context.dataStore.edit { it[resumeKey] = value }
-    suspend fun setArabicIndicDigits(value: Boolean) = context.dataStore.edit { it[digitsKey] = value }
+    suspend fun setDigits(value: String) = context.dataStore.edit { it[digitsKey] = value }
+    suspend fun setLocale(value: String) = context.dataStore.edit { it[localeKey] = value }
     suspend fun setFont(value: String) = context.dataStore.edit { it[fontKey] = value }
     suspend fun setDynamicColour(value: Boolean) = context.dataStore.edit { it[dynamicKey] = value }
     suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[reduceMotionKey] = value }

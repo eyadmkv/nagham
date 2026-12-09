@@ -48,7 +48,16 @@ class PlaybackConnection(private val context: Context) {
 
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publish()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // "End of album": pause as soon as the queue moves to a different album.
+            val album = sleepAlbum
+            if (album != null && mediaItem != null && mediaItem.mediaMetadata.albumTitle?.toString() != album) {
+                sleepAlbum = null
+                _sleep.value = null
+                controller?.pause()
+            }
+            publish()
+        }
         override fun onPlaybackStateChanged(playbackState: Int) = publish()
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publish()
         override fun onRepeatModeChanged(repeatMode: Int) = publish()
@@ -125,6 +134,13 @@ class PlaybackConnection(private val context: Context) {
         if (c.isPlaying) c.pause() else c.play()
     }
 
+    /** Clear the queue: playback stops and nothing is left to resume. */
+    fun clearQueue() {
+        val c = controller ?: return
+        c.pause()
+        c.clearMediaItems()
+    }
+
     fun next() = controller?.seekToNextMediaItem()
     fun previous() = controller?.seekToPreviousMediaItem()
     fun seekTo(ms: Long) = controller?.seekTo(ms)
@@ -145,7 +161,29 @@ class PlaybackConnection(private val context: Context) {
         }
     }
 
+    /** Sleep timer: a number of minutes from now, or "album" for the end of the current album. */
+    private val _sleep = MutableStateFlow<String?>(null)
+    val sleep: StateFlow<String?> = _sleep.asStateFlow()
+    private var sleepJob: Job? = null
+    private var sleepAlbum: String? = null
+
+    fun setSleep(choice: String?) {
+        sleepJob?.cancel()
+        sleepJob = null
+        sleepAlbum = null
+        _sleep.value = choice
+        when (choice) {
+            "15", "30", "45" -> sleepJob = scope.launch {
+                kotlinx.coroutines.delay(choice.toLong() * 60_000L)
+                controller?.pause()
+                _sleep.value = null
+            }
+            "album" -> sleepAlbum = controller?.currentMediaItem?.mediaMetadata?.albumTitle?.toString()
+        }
+    }
+
     fun release() {
+        sleepJob?.cancel()
         ticker?.cancel()
         controller?.removeListener(listener)
         controller?.release()

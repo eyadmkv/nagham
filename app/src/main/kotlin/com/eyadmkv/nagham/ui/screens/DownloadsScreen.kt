@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +61,7 @@ fun DownloadsScreen(
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
-            ScreenTitle(title = "التنزيلات", modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+            ScreenTitle(title = S.s097, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
 
             Column(
                 Modifier
@@ -75,14 +77,14 @@ fun DownloadsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "المستخدم من مساحة التنزيل",
+                        S.s124,
                         style = NaghamType.listSub,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                         maxLines = 1,
                     )
                     Text(
-                        "${gigabytes(usedBytes, arabicDigits)} من ${gigabytes(totalBytes, arabicDigits)} جيجابايت",
+                        S.t_used_of(gigabytes(usedBytes, arabicDigits), gigabytes(totalBytes, arabicDigits)),
                         maxLines = 1,
                         style = NaghamType.settingsValue,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -92,8 +94,8 @@ fun DownloadsScreen(
                 StorageBar(songsFraction = usedFraction - thumbFraction, thumbsFraction = thumbFraction)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Legend("أغانٍ ${gigabytes(songsBytes, arabicDigits)}", MaterialTheme.colorScheme.primary)
-                    Legend("صور مصغّرة ${gigabytes(thumbBytes, arabicDigits)}", MaterialTheme.colorScheme.surfaceContainerHighest)
+                    Legend(S.t_legend_songs(gigabytes(songsBytes, arabicDigits)), MaterialTheme.colorScheme.primary)
+                    Legend(S.t_thumbs(gigabytes(thumbBytes, arabicDigits)), MaterialTheme.colorScheme.surfaceContainerHighest)
                 }
             }
 
@@ -101,24 +103,24 @@ fun DownloadsScreen(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                listOf("مكتملة", "قيد التنزيل", "الكل").forEachIndexed { index, label ->
+                listOf(S.s237, S.s201, S.s116).forEachIndexed { index, label ->
                     NaghamChip(label = label, selected = filter == index, onClick = { onFilter(index) })
                 }
             }
 
             if (downloaded.isNotEmpty()) {
-                SectionHead(title = "على الجهاز", count = songs(downloaded.size, arabicDigits))
+                SectionHead(title = S.s189, count = songs(downloaded.size, arabicDigits))
                 GroupedList {
                     downloaded.forEachIndexed { index, track ->
                         GroupRow(
                             title = track.title,
-                            subtitle = "${track.album} · ${megabytes(track.size, arabicDigits)} · AAC ٢٥٦",
+                            subtitle = S.t_track_meta(track.album, megabytes(track.size, arabicDigits)),
                             artUri = track.artUri,
                             height = 58.dp,
                             artSize = 44.dp,
                             showDivider = index != downloaded.lastIndex,
                             trailing = {
-                                Text("مكتمل", style = NaghamType.listSub, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(S.s236, style = NaghamType.listSub, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
                         )
                     }
@@ -126,19 +128,19 @@ fun DownloadsScreen(
             }
 
             if (downloading.isNotEmpty()) {
-                SectionHead(title = "قيد التنزيل", count = formatCount(downloading.size, arabicDigits))
+                SectionHead(title = S.s201, count = formatCount(downloading.size, arabicDigits))
                 GroupedList {
                     downloading.forEachIndexed { index, (track, progress) ->
                         GroupRow(
                             title = track.title,
-                            subtitle = "${track.artist} · جارٍ التنزيل",
+                            subtitle = S.t_track_downloading(track.artist),
                             artUri = track.artUri,
                             height = 58.dp,
                             artSize = 44.dp,
                             showDivider = index != downloading.lastIndex,
                             trailing = {
                                 Text(
-                                    "${formatCount((progress * 100).toInt(), arabicDigits)}٪",
+                                    "${formatCount((progress * 100).toInt(), arabicDigits)}${S.s268}",
                                     style = NaghamType.settingsValue,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -149,8 +151,8 @@ fun DownloadsScreen(
             }
 
             NoteLine(
-                "التنزيلات تُمسح تلقائيًا عندما تقل المساحة الحرة عن ٥٠٠ ميجابايت، الأقدم أولًا. " +
-                    "الأغاني على الجهاز لا تُمسح أبدًا.",
+                S.t_cleanup_note() + " " +
+                    S.s079,
             )
             Spacer(Modifier.height(bottomPadding))
         }
@@ -167,9 +169,9 @@ private fun Legend(label: String, dot: androidx.compose.ui.graphics.Color) {
 
 private fun gigabytes(bytes: Long, arabic: Boolean): String {
     val value = bytes / 1_073_741_824.0
-    val text = String.format("%.1f", value).replace('.', '٫')
+    val text = String.format(java.util.Locale.ROOT, "%.1f", value).let { if (arabic) it.replace('.', '٫') else it }
     return if (arabic) com.eyadmkv.nagham.ui.arabicDigits(text) else text
 }
 
 private fun megabytes(bytes: Long, arabic: Boolean): String =
-    "${com.eyadmkv.nagham.ui.formatCount((bytes / 1_048_576).toInt(), arabic)} ميجابايت"
+    S.t_mb(com.eyadmkv.nagham.ui.formatCount((bytes / 1_048_576).toInt(), arabic))

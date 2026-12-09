@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,12 +63,12 @@ fun CreditsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                Text("شكر وتقدير", style = NaghamType.aboutTitle, color = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.chevronRight, S.s178, onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
+                Text(S.s181, style = NaghamType.aboutTitle, color = MaterialTheme.colorScheme.onSurface)
             }
 
             Text(
-                "نغم مبني على عمل أشخاص آخرين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة بجانبه.",
+                S.s251,
                 style = NaghamType.summary,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 2.dp),

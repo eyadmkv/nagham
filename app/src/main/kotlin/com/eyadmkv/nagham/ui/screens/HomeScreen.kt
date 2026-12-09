@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,11 +90,11 @@ fun HomeScreen(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 2.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+            IconBtn(Ic.ellipsis, S.s123, onClick = {})
         }
 
         CollapsingTitle(
-            title = "استمع",
+            title = S.s072,
             progress = collapse,
             topRest = 0.dp,
             subtitle = {
@@ -110,7 +112,7 @@ fun HomeScreen(
         if (editorial != null) {
             EditorialCard(
                 artUri = editorial.artUri,
-                label = "أُضيف حديثًا",
+                label = S.s054,
                 title = editorial.title,
                 subtitle = "${editorial.artist} · ${formatCount(editorial.year, arabicDigits)} · " +
                     songs(editorial.trackCount, arabicDigits),
@@ -121,8 +123,8 @@ fun HomeScreen(
         }
 
         SectionHead(
-            title = "شُغِّل مؤخرًا",
-            action = "الكل",
+            title = S.s182,
+            action = S.s116,
             onAction = onOpenLibrary,
             modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
         )
@@ -197,12 +199,12 @@ private fun EmptyLibrary(onRequestPermission: () -> Unit, permission: Boolean) {
     ) {
         Artwork(uri = null, size = 24.dp, corner = 0.dp, placeholderGlyph = 24.dp)
         Text(
-            if (permission) "المكتبة فارغة" else "بدون صلاحية الوصول للملفات، لا يمكن لنغم قراءة موسيقاك.",
+            if (permission) S.s130 else S.s140,
             style = NaghamType.rowTitle,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
-            if (permission) "لم يعثر نغم على أي ملفات صوتية على هذا الجهاز." else "امنح الصلاحية ليقرأ نغم موسيقاك.",
+            if (permission) S.s217 else S.s137,
             style = NaghamType.body,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -214,7 +216,7 @@ private fun EmptyLibrary(onRequestPermission: () -> Unit, permission: Boolean) {
                 .let { it },
         ) {
             Text(
-                if (permission) "إعادة المسح" else "منح الصلاحية",
+                if (permission) S.s056 else S.s246,
                 style = NaghamType.buttonLabel,
                 color = MaterialTheme.colorScheme.onPrimary,
             )

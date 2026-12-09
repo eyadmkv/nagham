@@ -35,7 +35,6 @@ class PaletteGateTest {
         // The mockup's rejected example: #6E6E6E text on #161616 measures 3.1:1.
         val scheme = Palettes.schemeFrom(Color(0xFF161616), Color(0xFF6E6E6E), Color(0xFF6E6E6E))
         val surfaceText = Palettes.readouts(scheme).first()
-        assertTrue(surfaceText.label == "النص على السطح")
         assertTrue("measured ${Contrast.format(surfaceText.ratio)}", surfaceText.ratio < 4.5)
         assertTrue(!Palettes.passes(scheme))
     }

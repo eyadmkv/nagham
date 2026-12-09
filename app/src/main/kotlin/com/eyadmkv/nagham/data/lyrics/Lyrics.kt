@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.data.lyrics
 
+import com.eyadmkv.nagham.ui.S
+
 /** One word inside a line, when the source carries word timings. */
 data class LyricWord(val text: String, val startMs: Long, val endMs: Long)
 
@@ -21,8 +23,8 @@ data class LyricLine(
  * provider's attribution duty is met (ROADMAP, lyrics §3).
  */
 enum class LyricsSource(val id: String, val label: String, val creditUrl: String? = null) {
-    Embedded("embedded", "من الملف"),
-    Sidecar("sidecar", "ملف بجانب الأغنية"),
+    Embedded("embedded", S.s242),
+    Sidecar("sidecar", S.s239),
     Lrclib("lrclib", "LRCLIB", "lrclib.net"),
     LrcRed("lrc.red", "lrc.red", "lrc.red"),
     Unison("unison", "Unison", "unison.boidu.dev"),

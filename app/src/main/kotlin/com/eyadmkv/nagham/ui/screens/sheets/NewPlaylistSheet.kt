@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.ui.screens.sheets
 
+import com.eyadmkv.nagham.ui.S
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,12 +68,12 @@ fun NewPlaylistSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("قائمة جديدة", style = NaghamType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.close, "إغلاق", onCancel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(S.s199, style = NaghamType.sheetTitle, color = MaterialTheme.colorScheme.onSurface)
+                IconBtn(Ic.close, S.s058, onCancel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp)) {
                 Text(
-                    "الاسم",
+                    S.s087,
                     style = NaghamType.footLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 2.dp, bottom = 6.dp),
@@ -90,7 +92,7 @@ fun NewPlaylistSheet(
                         Box(Modifier.weight(1f)) {
                             if (name.isEmpty()) {
                                 Text(
-                                    "اسم القائمة",
+                                    S.s075,
                                     style = NaghamType.rowTitle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -111,7 +113,7 @@ fun NewPlaylistSheet(
                     }
                 }
                 Text(
-                    "تقدر تغيّر الاسم في أي وقت.",
+                    S.s157,
                     style = NaghamType.footLabel,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 2.dp, top = 8.dp),
@@ -128,7 +130,7 @@ fun NewPlaylistSheet(
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("إلغاء", style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.primary)
+                    Text(S.s059, style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.primary)
                 }
                 Box(
                     Modifier.height(40.dp).clip(RoundedCornerShape(20.dp))
@@ -136,7 +138,7 @@ fun NewPlaylistSheet(
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("إنشاء", style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.onPrimary)
+                    Text(S.s060, style = NaghamType.buttonLabel, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
         }
