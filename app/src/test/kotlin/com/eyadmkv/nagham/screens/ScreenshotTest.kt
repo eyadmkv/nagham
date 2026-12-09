@@ -19,6 +19,7 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -188,8 +189,9 @@ class ScreenshotTest {
         hasPrevious = true,
     )
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, interact: (() -> Unit)? = null, content: @Composable () -> Unit) {
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
+        interact?.invoke()
         // Coil resolves artwork off the composition, so one frame is not enough: idle the looper
         // between frames until the images have landed, then draw the frame that has them.
         repeat(4) {
@@ -337,7 +339,17 @@ class ScreenshotTest {
     }
 
     @Test
-    fun homeCollapsed() = shot("23-home-collapsed") {
+    fun homeCollapsed() = shot(
+        "23-home-collapsed",
+        // The bar collapses on scroll deltas, not on an initial offset, so a ScrollState alone
+        // renders the expanded bar against a collapsed mockup. A real drag collapses it; the
+        // initial offset is 100px short so the list still ends where the mockup has it.
+        interact = {
+            rule.onRoot().performTouchInput {
+                swipeUp(startY = centerY + 50f, endY = centerY - 50f, durationMillis = 400)
+            }
+        },
+    ) {
         NaghamScaffold(
             active = Destination.Listen,
             player = player,
@@ -357,7 +369,7 @@ class ScreenshotTest {
                 onRequestPermission = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
-                scrollState = androidx.compose.foundation.ScrollState(initial = 190),
+                scrollState = androidx.compose.foundation.ScrollState(initial = 90),
             )
         }
     }
