@@ -20,6 +20,10 @@ import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.ui.screens.AboutScreen
+import com.eyadmkv.nagham.ui.screens.AccountScreen
+import com.eyadmkv.nagham.ui.screens.DownloadsScreen
+import com.eyadmkv.nagham.ui.screens.RadioScreen
+import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
@@ -352,6 +356,94 @@ class ScreenshotTest {
                 onClear = {},
                 topInset = 26.dp,
                 bottomPadding = 40.dp,
+            )
+        }
+    }
+
+    @Test
+    fun downloads() = shot("12-downloads") {
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            DownloadsScreen(
+                downloaded = tracks,
+                downloading = listOf(tracks[4] to 0.64f),
+                usedBytes = 1_932_735_283L,
+                totalBytes = 4_294_967_296L,
+                thumbBytes = 214_748_364L,
+                filter = 0,
+                arabicDigits = true,
+                onFilter = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun account() = shot("13-account") {
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AccountScreen(
+                connected = false,
+                accountName = "مريم",
+                foldersSummary = "٣ مجلدات · ٢٤٧ أغنية",
+                thumbnailBytes = "٠٫٢ جيجابايت",
+                lastBackup = "أمس ١١:٠٤ م",
+                arabicDigits = true,
+                onConnect = {},
+                onSignOut = {},
+                onFolders = {},
+                onStorage = {},
+                onDeleteAll = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun radio() = shot("14-radio") {
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            RadioScreen(
+                seedTitle = "مريكا وخوف",
+                seedArtUri = art("lekhfa"),
+                seedLine = "بعدها أغانٍ من لِخفة وسِر وما يشبهها",
+                stations = listOf(
+                    RadioStation("مريم صالح والمحيط", "٢٤ أغنية من ٦ فنانين", art("syrr")),
+                    RadioStation("كايروكي والمحيط", "٣١ أغنية من ٨ فنانين", art("roma")),
+                    RadioStation("عمرو دياب والمحيط", "٤٢ أغنية من ١١ فنانًا", art("sahran")),
+                ),
+                autoplayQueue = true,
+                mixYoutube = false,
+                arabicDigits = true,
+                onStart = {},
+                onStation = {},
+                onAutoplayQueue = {},
+                onMixYoutube = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
             )
         }
     }

@@ -1,0 +1,122 @@
+package com.eyadmkv.nagham.ui.components
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.eyadmkv.nagham.ui.theme.NaghamType
+
+/** Filter chip: selected takes the primary tint, the rest sit on the grouped surface. */
+@Composable
+fun NaghamChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    else MaterialTheme.colorScheme.surfaceContainerHigh
+    val fg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    ) {
+        Text(label, style = NaghamType.chipLabel, color = fg)
+    }
+}
+
+/** 44x26 pill switch; the thumb travels toward the reading-end when on. */
+@Composable
+fun NaghamSwitch(checked: Boolean, onToggle: () -> Unit) {
+    val track = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
+    val thumb = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.outline
+    val offset by animateDpAsState(if (checked) 21.dp else 3.dp, label = "thumb")
+    Box(
+        Modifier
+            .size(width = 44.dp, height = 26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(track)
+            .clickable(onClick = onToggle),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.padding(start = offset).size(20.dp).clip(CircleShape).background(thumb))
+    }
+}
+
+/** The two-tone storage bar from Downloads: songs, then thumbnails. */
+@Composable
+fun StorageBar(songsFraction: Float, thumbsFraction: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    ) {
+        Row(Modifier.fillMaxWidth().height(8.dp)) {
+            Box(Modifier.weight(songsFraction.coerceAtLeast(0.01f)).height(8.dp).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.weight(thumbsFraction.coerceAtLeast(0.01f)).height(8.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh))
+            Box(Modifier.weight((1f - songsFraction - thumbsFraction).coerceAtLeast(0.01f)).height(8.dp))
+        }
+    }
+}
+
+/** The grey explanatory paragraph that closes a settings-style screen. */
+@Composable
+fun NoteLine(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = NaghamType.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+    )
+}
+
+/** A settings row: title, optional value line, optional trailing content. */
+@Composable
+fun SettingRow(
+    title: String,
+    value: String? = null,
+    height: Dp = 56.dp,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(height)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = NaghamType.settingsRow, color = MaterialTheme.colorScheme.onSurface)
+            if (value != null) {
+                Text(
+                    value,
+                    style = NaghamType.listSub,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 1.dp),
+                )
+            }
+        }
+        trailing?.invoke()
+    }
+}

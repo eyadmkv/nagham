@@ -31,7 +31,11 @@ import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.screens.AboutScreen
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
+import com.eyadmkv.nagham.ui.screens.AccountScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
+import com.eyadmkv.nagham.ui.screens.DownloadsScreen
+import com.eyadmkv.nagham.ui.screens.RadioScreen
+import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -203,6 +207,63 @@ private fun NaghamRoot() {
                     onOpenLicence = {},
                     onOpenCredits = {},
                     onOpenCrashLog = {},
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("downloads") {
+                DownloadsScreen(
+                    downloaded = state.library.tracks,
+                    downloading = emptyList(),
+                    usedBytes = state.library.totalBytes,
+                    totalBytes = 4_294_967_296L,
+                    thumbBytes = 0L,
+                    filter = 0,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onFilter = {},
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("account") {
+                AccountScreen(
+                    connected = false,
+                    accountName = "",
+                    foldersSummary = com.eyadmkv.nagham.ui.formatCount(state.library.folders.size, prefs.arabicIndicDigits) +
+                        " مجلدات · " + com.eyadmkv.nagham.ui.songs(state.library.trackCount, prefs.arabicIndicDigits),
+                    thumbnailBytes = "٠ جيجابايت",
+                    lastBackup = "لا توجد",
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onConnect = {},
+                    onSignOut = {},
+                    onFolders = { nav.navigate("folders") },
+                    onStorage = {},
+                    onDeleteAll = {},
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("radio") {
+                val seed = state.library.tracks.firstOrNull()
+                RadioScreen(
+                    seedTitle = seed?.title.orEmpty(),
+                    seedArtUri = seed?.artUri,
+                    seedLine = "أغانٍ من مكتبتك تشبه " + seed?.title.orEmpty(),
+                    stations = state.library.artists.take(3).map {
+                        RadioStation(
+                            name = it.name + " والمحيط",
+                            subtitle = com.eyadmkv.nagham.ui.songs(it.trackCount, prefs.arabicIndicDigits) +
+                                " · " + com.eyadmkv.nagham.ui.formatCount(it.albumCount, prefs.arabicIndicDigits) + " ألبومات",
+                            artUri = state.library.albums.firstOrNull { a -> a.artist == it.name }?.artUri.orEmpty(),
+                        )
+                    },
+                    autoplayQueue = true,
+                    mixYoutube = false,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    onStart = {},
+                    onStation = {},
+                    onAutoplayQueue = {},
+                    onMixYoutube = {},
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
