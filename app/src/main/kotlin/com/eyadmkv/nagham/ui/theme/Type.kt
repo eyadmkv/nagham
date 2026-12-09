@@ -9,8 +9,9 @@ import androidx.compose.ui.unit.sp
 import com.eyadmkv.nagham.R
 
 /**
- * Cairo is the app's face (DESIGN.md §3). One variable file covers every weight, so the
- * scale is expressed in weights rather than families.
+ * Cairo is the app's face (DESIGN.md §4). One variable file covers every weight, so the
+ * scale is expressed in weights rather than families. Times and counts carry tabular
+ * figures so a running clock does not jitter.
  */
 val CairoFamily = FontFamily(
     Font(R.font.cairo, FontWeight.Normal),
@@ -19,20 +20,76 @@ val CairoFamily = FontFamily(
     Font(R.font.cairo, FontWeight.Bold),
 )
 
+private fun cairo(
+    size: Float,
+    weight: FontWeight,
+    lineHeight: Float,
+    tracking: Float = 0f,
+    tabular: Boolean = false,
+) = TextStyle(
+    fontFamily = CairoFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    letterSpacing = tracking.sp,
+    fontFeatureSettings = if (tabular) "tnum" else null,
+)
+
+/** The screen-specific sizes in DESIGN.md §4 and §17, named by where they are used. */
+object NaghamType {
+    /** One title per screen, leading-aligned, 34dp at rest (DESIGN §17). */
+    val screenTitle = cairo(34f, FontWeight.Bold, 36.7f, 0.34f)
+    val screenTitleCollapsed = cairo(20f, FontWeight.Bold, 24f)
+    val display = cairo(36f, FontWeight.Bold, 44f, 0.36f)
+    val headline = cairo(24f, FontWeight.Bold, 32f)
+    val sheetTitle = cairo(18f, FontWeight.Bold, 24f)
+
+    val sectionHead = cairo(17f, FontWeight.Bold, 22f)
+    val sectionAction = cairo(12f, FontWeight.Normal, 16f)
+    val groupLabel = cairo(12f, FontWeight.SemiBold, 16f, 0.2f)
+
+    val summary = cairo(12.5f, FontWeight.Normal, 17f)
+    val cardLabel = cairo(10.5f, FontWeight.Bold, 14f, 0.7f)
+    val editorialTitle = cairo(23f, FontWeight.Bold, 26.5f)
+    val editorialSub = cairo(12.5f, FontWeight.Normal, 17f)
+
+    val rowTitle = cairo(16f, FontWeight.SemiBold, 21f)
+    val rowSub = cairo(12.5f, FontWeight.Normal, 17f)
+    val listTitle = cairo(15f, FontWeight.SemiBold, 20f)
+    val listSub = cairo(12f, FontWeight.Normal, 16f)
+    val duration = cairo(11.5f, FontWeight.Normal, 15f, tabular = true)
+    val counter = cairo(12f, FontWeight.Medium, 16f, tabular = true)
+
+    val capsuleTitle = cairo(13f, FontWeight.SemiBold, 17f)
+    val capsuleArtist = cairo(11f, FontWeight.Normal, 15f)
+    val capsuleTitleCompact = cairo(12.5f, FontWeight.SemiBold, 16f)
+    val capsuleArtistCompact = cairo(10.5f, FontWeight.Normal, 14f)
+
+    val body = cairo(14f, FontWeight.Normal, 20f)
+    val bodyLarge = cairo(16f, FontWeight.Normal, 24f)
+    val bodySmall = cairo(12f, FontWeight.Normal, 16f)
+    val label = cairo(14f, FontWeight.Medium, 20f)
+    val buttonLabel = cairo(14f, FontWeight.SemiBold, 20f)
+    val chipLabel = cairo(13f, FontWeight.Medium, 18f)
+    val navLabel = cairo(11f, FontWeight.Medium, 15f)
+    val overline = cairo(11f, FontWeight.Medium, 16f, 1.4f)
+    val settingsValue = cairo(12f, FontWeight.Normal, 16f)
+}
+
 val NaghamTypography = Typography(
-    displayLarge = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.5).sp),
-    displayMedium = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, letterSpacing = (-0.4).sp),
-    displaySmall = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
-    headlineLarge = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp),
-    headlineMedium = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-    headlineSmall = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 26.sp),
-    titleLarge = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp),
-    titleMedium = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-    titleSmall = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
-    bodyLarge = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
-    labelMedium = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontFamily = CairoFamily, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
+    displayLarge = NaghamType.display,
+    displayMedium = NaghamType.screenTitle,
+    displaySmall = NaghamType.headline,
+    headlineLarge = NaghamType.headline,
+    headlineMedium = NaghamType.sheetTitle,
+    headlineSmall = NaghamType.sectionHead,
+    titleLarge = NaghamType.sectionHead,
+    titleMedium = NaghamType.rowTitle,
+    titleSmall = NaghamType.listTitle,
+    bodyLarge = NaghamType.bodyLarge,
+    bodyMedium = NaghamType.body,
+    bodySmall = NaghamType.bodySmall,
+    labelLarge = NaghamType.label,
+    labelMedium = NaghamType.counter,
+    labelSmall = NaghamType.overline,
 )

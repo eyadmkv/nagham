@@ -1,8 +1,10 @@
 package com.eyadmkv.nagham.ui
 
+import com.eyadmkv.nagham.data.model.Library
+
 private const val AR = "٠١٢٣٤٥٦٧٨٩"
 
-/** Arabic-Indic digits everywhere in the Arabic UI (DESIGN.md §4). */
+/** Arabic-Indic digits everywhere in the Arabic UI (COPY.md rule 1). */
 fun arabicDigits(input: String): String = buildString {
     for (ch in input) {
         val i = ch - '0'
@@ -10,6 +12,14 @@ fun arabicDigits(input: String): String = buildString {
     }
 }
 
+/** `٫` for the decimal and `٬` for thousands (COPY.md rule 8). */
+fun arabicSeparators(input: String): String =
+    input.replace('.', '٫').replace(',', '٬')
+
+/**
+ * Times are `م:ثث` with the seconds zero-padded, and hours appear only past 60 minutes
+ * (COPY.md rule 2).
+ */
 fun formatDuration(ms: Long, arabic: Boolean = true): String {
     val total = (ms / 1000).coerceAtLeast(0)
     val h = total / 3600
@@ -19,12 +29,76 @@ fun formatDuration(ms: Long, arabic: Boolean = true): String {
     return if (arabic) arabicDigits(text) else text
 }
 
+/** The remaining time, with the leading minus the mockups use (COPY.md rule 3). */
+fun formatRemaining(ms: Long, arabic: Boolean = true): String =
+    "-" + formatDuration(ms, arabic)
+
 fun formatCount(n: Int, arabic: Boolean = true): String =
     if (arabic) arabicDigits(n.toString()) else n.toString()
+
+fun formatCount(n: Long, arabic: Boolean = true): String =
+    if (arabic) arabicDigits(n.toString()) else n.toString()
+
+/** Counted phrases rather than a glued noun (COPY.md rule 7). */
+fun songs(count: Int, arabic: Boolean = true): String {
+    val n = formatCount(count, arabic)
+    return when {
+        count in 3..10 -> "$n أغانٍ"
+        else -> "$n أغنية"
+    }
+}
+
+fun albums(count: Int, arabic: Boolean = true): String {
+    val n = formatCount(count, arabic)
+    return when (count) {
+        1 -> "$n ألبوم"
+        2 -> "$n ألبومان"
+        in 3..10 -> "$n ألبومات"
+        else -> "$n ألبومًا"
+    }
+}
+
+fun folders(count: Int, arabic: Boolean = true): String {
+    val n = formatCount(count, arabic)
+    return when (count) {
+        1 -> "$n مجلد"
+        2 -> "$n مجلدان"
+        in 3..10 -> "$n مجلدات"
+        else -> "$n مجلدًا"
+    }
+}
+
+fun results(count: Int, arabic: Boolean = true): String {
+    val n = formatCount(count, arabic)
+    return when {
+        count in 3..10 -> "$n نتائج"
+        else -> "$n نتيجة"
+    }
+}
 
 fun formatBytes(bytes: Long, arabic: Boolean = true): String {
     val gb = bytes / 1_073_741_824.0
     val mb = bytes / 1_048_576.0
-    val text = if (gb >= 1.0) "%.1f GB".format(gb) else "%.0f MB".format(mb)
+    val text = if (gb >= 1.0) "%.1f جيجابايت".format(gb) else "%.0f ميجابايت".format(mb)
+    return if (arabic) arabicDigits(arabicSeparators(text)) else text
+}
+
+/** `٢٤٧ أغنية · ١٨ ألبومًا · ٢٫٤ جيجابايت` under the Home title. */
+fun formatSummary(library: Library, arabic: Boolean = true): String {
+    val parts = mutableListOf<String>()
+    if (library.trackCount > 0) parts += songs(library.trackCount, arabic)
+    if (library.albums.isNotEmpty()) parts += albums(library.albums.size, arabic)
+    if (library.totalBytes > 0) parts += formatBytes(library.totalBytes, arabic)
+    return parts.joinToString(" · ")
+}
+
+/** `١١:٠٤ مساءً` for the last scan line in Folders (COPY.md). */
+fun formatClock(hourOfDay: Int, minute: Int, arabic: Boolean = true): String {
+    val h12 = when {
+        hourOfDay % 12 == 0 -> 12
+        else -> hourOfDay % 12
+    }
+    val suffix = if (hourOfDay < 12) "صباحًا" else "مساءً"
+    val text = "%d:%02d %s".format(h12, minute, suffix)
     return if (arabic) arabicDigits(text) else text
 }

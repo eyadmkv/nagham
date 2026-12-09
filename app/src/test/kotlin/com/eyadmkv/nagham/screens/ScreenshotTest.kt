@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.model.Album
 import com.eyadmkv.nagham.data.model.Artist
 import com.eyadmkv.nagham.data.model.Folder
@@ -13,6 +14,8 @@ import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
+import com.eyadmkv.nagham.ui.components.Destination
+import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -34,11 +37,14 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
+@Config(sdk = [34], qualifiers = "w360dp-h780dp-480dpi")
 class ScreenshotTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val artDir = File("../mockups/art")
+    private fun art(name: String): String = File(artDir, "$name.jpg").absoluteFile.toURI().toString()
 
     private fun t(id: Long, title: String, artist: String, album: String, dur: Long, added: Long, folder: String) =
         Track(
@@ -69,9 +75,9 @@ class ScreenshotTest {
     private val library = Library(
         tracks = tracks,
         albums = listOf(
-            Album(10, "لخفة", "مريم صالح", 2021, 1, 226_000, ""),
-            Album(11, "روحا", "كاربوك", 2020, 1, 198_000, ""),
-            Album(12, "سهران", "عمرو دياب", 2022, 1, 244_000, ""),
+            Album(10, "لخفة", "مريم صالح", 2021, 1, 226_000, art("lekhfa")),
+            Album(11, "روحا", "كاربوك", 2020, 1, 198_000, art("roma")),
+            Album(12, "سهران", "عمرو دياب", 2022, 1, 244_000, art("sahran")),
         ),
         artists = listOf(
             Artist("مريم صالح", 2, 2),
@@ -94,7 +100,7 @@ class ScreenshotTest {
         isPlaying = true,
         title = "مريكا وخوف",
         artist = "مريم صالح",
-        artUri = null,
+        artUri = art("lekhfa"),
         positionMs = 74_000,
         durationMs = 226_000,
         hasNext = true,
@@ -114,7 +120,27 @@ class ScreenshotTest {
 
     @Test
     fun home() = shot("01-home") {
-        HomeScreen(state, true, { _, _ -> }, {}, {}, {}, {})
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            HomeScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onPlayAlbum = {},
+                onOpenLibrary = {},
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
     }
 
     @Test

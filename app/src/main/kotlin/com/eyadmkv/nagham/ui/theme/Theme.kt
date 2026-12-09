@@ -6,7 +6,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 
 private val WarmScheme = darkColorScheme(
     primary = Warm.primary,
@@ -50,5 +53,8 @@ fun NaghamTheme(
         dark -> WarmScheme
         else -> WarmScheme
     }
-    MaterialTheme(colorScheme = scheme, typography = NaghamTypography, content = content)
+    // Arabic-first: the app is RTL on every device, not only where the locale says so.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        MaterialTheme(colorScheme = scheme, typography = NaghamTypography, content = content)
+    }
 }

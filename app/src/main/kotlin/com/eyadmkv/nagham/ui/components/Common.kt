@@ -28,31 +28,6 @@ import coil.compose.AsyncImage
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.ui.formatDuration
 
-/** Artwork everywhere: album art at the 6dp radius the design system uses for images. */
-@Composable
-fun Artwork(
-    uri: String?,
-    size: Dp,
-    modifier: Modifier = Modifier,
-    corner: Dp = 6.dp,
-) {
-    Box(
-        modifier
-            .size(size)
-            .clip(RoundedCornerShape(corner))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        if (uri != null) {
-            AsyncImage(
-                model = uri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(size),
-            )
-        }
-    }
-}
-
 @Composable
 fun SectionTitle(
     text: String,
