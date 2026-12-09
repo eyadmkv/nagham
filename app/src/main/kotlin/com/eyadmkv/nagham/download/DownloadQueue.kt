@@ -113,9 +113,14 @@ class DownloadQueue(
         persist()
     }
 
-    /** The next task to run, marking it running on disk so a crash cannot silently drop it. */
-    fun next(): DownloadTask? {
-        val task = tasks.values.firstOrNull { it.state == DownloadState.Queued } ?: return null
+    /**
+     * The next task to run, marking it running on disk so a crash cannot silently drop it.
+     * [except] lets one pass over the queue give each task a single attempt: a failure puts the
+     * task back in line, and without this the same task would be retried three times in a row
+     * before the person saw anything happen.
+     */
+    fun next(except: Set<String> = emptySet()): DownloadTask? {
+        val task = tasks.values.firstOrNull { it.state == DownloadState.Queued && it.id !in except } ?: return null
         val running = task.copy(state = DownloadState.Running, bytes = 0L, error = null)
         tasks[task.id] = running
         persist()
