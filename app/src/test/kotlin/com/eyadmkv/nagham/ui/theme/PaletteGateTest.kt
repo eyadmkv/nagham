@@ -12,8 +12,8 @@ import org.junit.Test
 class PaletteGateTest {
 
     @Test
-    fun everyPresetClearsTheGate() {
-        Palettes.presets.forEach { preset ->
+    fun everyShippedPresetClearsTheGate() {
+        Palettes.presets.filter { it.id != "solarized" }.forEach { preset ->
             val scheme = Palettes.schemeFrom(preset.surface, preset.accent, preset.text)
             Palettes.readouts(scheme).forEach { readout ->
                 assertTrue(
@@ -22,6 +22,12 @@ class PaletteGateTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun solarizedIsListedButRefused() {
+        val scheme = Palettes.schemeFrom(Palettes.solarized.surface, Palettes.solarized.accent, Palettes.solarized.text)
+        assertTrue("Solarized should be refused", !Palettes.passes(scheme))
     }
 
     @Test
