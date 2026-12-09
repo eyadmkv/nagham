@@ -360,7 +360,8 @@ fun AlbumScreen(
                         // The sleeve's own number, wherever a sort or a filter has put the row.
                         val number = if (track.trackNumber > 0) track.trackNumber
                         else albumOrder.indexOfFirst { it.id == track.id } + 1
-                        val playing = player.title == track.title && player.title.isNotEmpty()
+                        // The meter means playing, not merely selected: paused shows the number.
+                        val playing = player.isPlaying && player.title == track.title && player.title.isNotEmpty()
                         GroupRow(
                             title = track.title,
                             subtitle = if (track.artist != album.artist) track.artist else "",

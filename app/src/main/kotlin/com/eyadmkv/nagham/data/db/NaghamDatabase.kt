@@ -99,6 +99,9 @@ interface NaghamDao {
     @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_tracks WHERE playlistId = :id")
     suspend fun lastPosition(id: Long): Int
 
+    @Query("SELECT COUNT(*) FROM playlists WHERE id = :id")
+    suspend fun playlistExists(id: Long): Int
+
     @Query("SELECT playlistId FROM playlist_tracks WHERE trackId = :trackId")
     suspend fun playlistsHolding(trackId: Long): List<Long>
 

@@ -570,8 +570,11 @@ private fun NaghamRoot() {
                         // Whatever the caller asked for is what gets seeded, and nothing else:
                         // an empty selection makes an empty playlist instead of quietly picking
                         // up whatever the player happens to hold.
+                        // Checked again here: a rescan between the tap and Create can retire an id,
+                        // and a playlist should not count a track it cannot hold.
                         val seeds = entry.arguments?.getString("ids").orEmpty()
                             .split(',').mapNotNull { it.trim().toLongOrNull() }
+                            .filter { id -> state.library.tracks.any { it.id == id } }
                         vm.createPlaylist(newName, seeds) { id ->
                             newName = ""
                             nav.popBackStack()
