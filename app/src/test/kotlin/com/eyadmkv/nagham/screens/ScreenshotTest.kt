@@ -28,7 +28,10 @@ import com.eyadmkv.nagham.ui.screens.CreditsScreen
 import com.eyadmkv.nagham.ui.screens.DownloadsScreen
 import com.eyadmkv.nagham.ui.screens.FirstRunScreen
 import com.eyadmkv.nagham.ui.screens.FolderContentsScreen
-import com.eyadmkv.nagham.ui.screens.LyricLine
+import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.LyricWord
+import com.eyadmkv.nagham.data.lyrics.Lyrics
+import com.eyadmkv.nagham.data.lyrics.LyricsSource
 import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
@@ -71,6 +74,14 @@ class ScreenshotTest {
 
     private val artDir = File("../mockups/art")
     private fun art(name: String): String = File(artDir, "$name.jpg").absoluteFile.toURI().toString()
+
+    /** A line-synced entry, and a word-synced one for the highlight shot. */
+    private fun line(start: Long, text: String): LyricLine {
+        val words = text.split(" ").mapIndexed { index, word ->
+            LyricWord(word, start + index * 400L, start + (index + 1) * 400L)
+        }
+        return LyricLine(startMs = start, endMs = start + words.size * 400L, text = text, words = words)
+    }
 
     private fun t(id: Long, title: String, artist: String, album: String, dur: Long, added: Long, folder: String) =
         Track(
@@ -575,20 +586,22 @@ class ScreenshotTest {
             artist = "مريم صالح",
             album = "لخفة",
             artUri = art("lekhfa"),
-            lines = listOf(
-                LyricLine("كان في صوت بيقول ارجع", 3),
-                LyricLine("وأنا اللي كنت فاكرني نسيت", 2),
-                LyricLine("والشارع فاضح خطوتي", 1),
-                LyricLine("بصّيت لقيتني", 1),
-                LyricLine("لسه هنا", 0),
-                LyricLine("بتنفّس الصبح اللي فات", 1),
-                LyricLine("والليل بيعدّي بيعدّي", 2),
-                LyricLine("وبيسألني رايح فين", 3),
-                LyricLine("وأنا بعدّي معاه", 3),
-                LyricLine("والحكاية مالهاش آخر", 3),
+            lyrics = Lyrics(
+                source = LyricsSource.Lrclib,
+                lines = listOf(
+                    line(30_000, "كان في صوت بيقول ارجع"),
+                    line(33_500, "وأنا اللي كنت فاكرني نسيت"),
+                    line(37_000, "والشارع فاضح خطوتي"),
+                    line(40_500, "بصّيت لقيتني"),
+                    line(44_000, "لسه هنا"),
+                    line(47_500, "بتنفّس الصبح اللي فات"),
+                    line(51_000, "والليل بيعدّي بيعدّي"),
+                    line(54_500, "وبيسألني رايح فين"),
+                    line(58_000, "وأنا بعدّي معاه"),
+                    line(61_500, "والحكاية مالهاش آخر"),
+                ),
             ),
-            provider = "LRCLIB",
-            positionMs = 132_000,
+            positionMs = 45_200,
             durationMs = 326_000,
             arabicDigits = true,
             onSeek = {},

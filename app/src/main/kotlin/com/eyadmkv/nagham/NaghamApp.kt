@@ -2,6 +2,7 @@ package com.eyadmkv.nagham
 
 import android.app.Application
 import com.eyadmkv.nagham.data.db.NaghamDatabase
+import com.eyadmkv.nagham.data.lyrics.LyricsRepository
 import com.eyadmkv.nagham.data.media.MediaStoreRepository
 import com.eyadmkv.nagham.data.prefs.Settings
 import com.eyadmkv.nagham.playback.PlaybackConnection
@@ -17,6 +18,7 @@ class NaghamApp : Application() {
     val media: MediaStoreRepository by lazy { MediaStoreRepository(this) }
     val settings: Settings by lazy { Settings(this) }
     val playback: PlaybackConnection by lazy { PlaybackConnection(this) }
+    val lyrics: LyricsRepository by lazy { LyricsRepository(this, database, settings) }
 
     override fun onCreate() {
         super.onCreate()

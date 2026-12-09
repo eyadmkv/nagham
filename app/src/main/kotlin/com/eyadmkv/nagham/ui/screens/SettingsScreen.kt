@@ -56,6 +56,8 @@ fun SettingsScreen(
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {},
     paletteLabel: String = "تلقائي",
+    onlineLyrics: Boolean = false,
+    onOnlineLyricsChange: (Boolean) -> Unit = {},
     onOpenPalette: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
@@ -97,6 +99,18 @@ fun SettingsScreen(
                     modifier = Modifier.weight(1f),
                 )
                 NaghamSwitch(checked = reduceMotion, onChange = onReduceMotionChange)
+            }
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "كلمات من الشبكة",
+                    style = NaghamType.settingsRow,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                NaghamSwitch(checked = onlineLyrics, onChange = onOnlineLyricsChange)
             }
         }
 

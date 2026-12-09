@@ -25,7 +25,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.Lyrics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,21 +48,18 @@ import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.theme.NaghamType
 
-/** One line of the words, and how far it sits from the one being sung. */
-data class LyricLine(val text: String, val distance: Int)
-
 /**
  * Lyrics. The sleeve becomes the room, the words run right-aligned with the sung line carrying
  * the weight, and the scrubber is the only control. Render: mockups/screens/46-lyrics.png.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LyricsScreen(
     title: String,
     artist: String,
     album: String,
     artUri: String?,
-    lines: List<LyricLine>,
-    provider: String,
+    lyrics: Lyrics?,
     positionMs: Long,
     durationMs: Long,
     arabicDigits: Boolean,
@@ -62,6 +70,14 @@ fun LyricsScreen(
     topInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
+    val active = lyrics?.lineAt(positionMs) ?: -1
+    val activeWord = if (active >= 0) lyrics?.wordAt(positionMs, active) ?: -1 else -1
+    val sung = if (active >= 0 && activeWord >= 0) lyrics?.wordProgress(positionMs, active, activeWord) ?: 0f else 0f
+    val scroller = rememberScrollState()
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(active) {
+        if (active >= 0) runCatching { requester.bringIntoView() }
+    }
     Box(modifier.fillMaxSize().background(Color(0xFF100E0C))) {
         if (artUri != null) {
             AsyncImage(
@@ -124,25 +140,45 @@ fun LyricsScreen(
             Column(
                 Modifier
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroller)
                     .padding(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 118.dp),
             ) {
-                lines.forEach { line ->
-                    val active = line.distance == 0
-                    val alpha = when (line.distance) {
+                val shown = lyrics?.lines.orEmpty()
+                if (shown.isEmpty()) {
+                    Text(
+                        "لا كلمات لهذا المقطع",
+                        style = NaghamType.sectionHead,
+                        color = Color.White.copy(alpha = 0.62f),
+                    )
+                }
+                shown.forEachIndexed { index, line ->
+                    val distance = if (active < 0) index + 3 else kotlin.math.abs(index - active)
+                    val current = index == active
+                    val alpha = when (distance) {
                         0 -> 1f
                         1 -> 0.55f
                         2 -> 0.37f
                         else -> 0.22f
                     }
-                    Text(
-                        line.text,
-                        fontSize = if (active) 34.sp else 26.sp,
-                        lineHeight = if (active) 45.sp else 37.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = alpha),
-                        modifier = Modifier.padding(bottom = if (active) 30.dp else 24.dp),
-                    )
+                    val mark = if (current) Modifier.bringIntoViewRequester(requester) else Modifier
+                    if (current && line.wordSynced) {
+                        Text(
+                            marked(line, activeWord, sung, MaterialTheme.colorScheme.primary),
+                            fontSize = 34.sp,
+                            lineHeight = 45.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = mark.padding(bottom = 30.dp),
+                        )
+                    } else {
+                        Text(
+                            line.text,
+                            fontSize = if (current) 34.sp else 26.sp,
+                            lineHeight = if (current) 45.sp else 37.sp,
+                            fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold,
+                            color = Color.White.copy(alpha = alpha),
+                            modifier = mark.padding(bottom = if (current) 30.dp else 24.dp),
+                        )
+                    }
                 }
             }
 
@@ -154,7 +190,7 @@ fun LyricsScreen(
                 ) {
                     Text("الكلمات من", style = NaghamType.listSub, color = Color.White.copy(alpha = 0.62f))
                     Text(
-                        provider,
+                        lyrics?.source?.label.orEmpty(),
                         style = NaghamType.listSub,
                         color = Color.White.copy(alpha = 0.78f),
                         modifier = Modifier.padding(start = 4.dp),
@@ -197,3 +233,20 @@ fun LyricsScreen(
         }
     }
 }
+
+/** The sung words in white, the word being sung in the accent, the rest still dim. */
+private fun marked(line: LyricLine, sung: Int, progress: Float, accent: Color): AnnotatedString =
+    buildAnnotatedString {
+        line.words.forEachIndexed { index, word ->
+            val style = when {
+                index < sung -> SpanStyle(color = Color.White)
+                index == sung -> SpanStyle(
+                    color = accent.copy(alpha = 0.6f + 0.4f * progress.coerceIn(0f, 1f)),
+                    fontWeight = FontWeight.Bold,
+                )
+                else -> SpanStyle(color = Color.White.copy(alpha = 0.42f))
+            }
+            withStyle(style) { append(word.text) }
+            if (index != line.words.lastIndex) append(" ")
+        }
+    }

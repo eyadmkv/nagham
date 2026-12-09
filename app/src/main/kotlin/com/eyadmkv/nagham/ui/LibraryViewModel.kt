@@ -37,6 +37,31 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setReduceMotion(value) }
     }
 
+    private val _lyrics = MutableStateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?>(null)
+    val lyrics: StateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?> = _lyrics
+
+    private var lyricsTrackId: Long? = null
+
+    /** The words for [track], from the file first and the chain after it. */
+    fun loadLyrics(track: Track?) {
+        if (track == null) {
+            lyricsTrackId = null
+            _lyrics.value = null
+            return
+        }
+        if (lyricsTrackId == track.id && _lyrics.value != null) return
+        lyricsTrackId = track.id
+        _lyrics.value = null
+        viewModelScope.launch {
+            val found = app.lyrics.forTrack(track)
+            if (lyricsTrackId == track.id) _lyrics.value = found
+        }
+    }
+
+    fun setOnlineLyrics(value: Boolean) {
+        viewModelScope.launch { app.settings.setOnlineLyrics(value) }
+    }
+
     fun setPalette(id: String) {
         viewModelScope.launch { app.settings.setPalette(id) }
     }

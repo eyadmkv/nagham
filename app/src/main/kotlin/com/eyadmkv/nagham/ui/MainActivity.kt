@@ -90,6 +90,7 @@ private fun NaghamRoot() {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val playlists by vm.playlists.collectAsState()
     val playlistCounts by vm.playlistCounts.collectAsState()
+    val words by vm.lyrics.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setPermission(granted)
@@ -212,6 +213,8 @@ private fun NaghamRoot() {
                     onOpenPalette = { nav.navigate("palette") },
                     reduceMotion = prefs.reduceMotion,
                     onReduceMotionChange = { vm.setReduceMotion(it) },
+                    onlineLyrics = prefs.onlineLyrics,
+                    onOnlineLyricsChange = { vm.setOnlineLyrics(it) },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -398,13 +401,15 @@ private fun NaghamRoot() {
             }
             composable("lyrics") {
                 val current = state.library.tracks.firstOrNull { it.title == player.title }
+                androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
+                    vm.loadLyrics(current)
+                }
                 LyricsScreen(
                     title = player.title,
                     artist = player.artist,
                     album = current?.album.orEmpty(),
                     artUri = player.artUri,
-                    lines = emptyList(),
-                    provider = "",
+                    lyrics = words,
                     positionMs = player.positionMs,
                     durationMs = player.durationMs,
                     arabicDigits = prefs.arabicIndicDigits,
