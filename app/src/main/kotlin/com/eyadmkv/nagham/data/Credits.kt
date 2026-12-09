@@ -24,6 +24,9 @@ object Credits {
                 Credit("DataStore", S.s170, "Apache-2.0", "developer.android.com/jetpack/androidx/releases/datastore"),
                 Credit("Navigation Compose", S.s099, "Apache-2.0", "developer.android.com/jetpack/androidx/releases/navigation"),
                 Credit("Kotlin Coroutines", S.s112, "Apache-2.0", "github.com/Kotlin/kotlinx.coroutines"),
+                // GPL-3.0: whoever receives a build must be able to get this library's source at
+                // the version we pinned, so the note names the version (docs/RELEASING.md).
+                Credit("InnerTubeX", S.t_stream_note, "GPL-3.0", "github.com/MetrolistGroup/innertubex"),
             ),
         ),
         CreditGroup(

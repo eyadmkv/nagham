@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // InnerTubeX is published on JitPack only.
+        maven("https://jitpack.io") {
+            content { includeGroupByRegex("com\\.github\\.MetrolistGroup.*") }
+        }
     }
 }
 

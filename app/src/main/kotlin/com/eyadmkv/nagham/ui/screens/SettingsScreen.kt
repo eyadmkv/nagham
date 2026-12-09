@@ -71,6 +71,10 @@ fun SettingsScreen(
     paletteLabel: String = S.s161,
     onlineLyrics: Boolean = false,
     onOnlineLyricsChange: (Boolean) -> Unit = {},
+    /** Streaming is off by default; the row below is the only way in. */
+    streaming: Boolean = false,
+    onStreamingChange: (Boolean) -> Unit = {},
+    onOpenStreamSearch: () -> Unit = {},
     onOpenPalette: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
@@ -127,6 +131,23 @@ fun SettingsScreen(
                     modifier = Modifier.weight(1f),
                 )
                 NaghamSwitch(checked = onlineLyrics, onChange = onOnlineLyricsChange)
+            }
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconTile(Ic.globe)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    S.t_stream_switch,
+                    style = NaghamType.settingsRow,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                NaghamSwitch(checked = streaming, onChange = onStreamingChange)
+            }
+            if (streaming) {
+                NavRow(Ic.search, S.t_stream_search, "") { onOpenStreamSearch() }
             }
         }
 

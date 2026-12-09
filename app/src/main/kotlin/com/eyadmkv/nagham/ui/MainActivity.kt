@@ -54,6 +54,7 @@ import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
+import com.eyadmkv.nagham.ui.screens.StreamingSearchScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
@@ -269,6 +270,9 @@ private fun NaghamRoot() {
                     arabicDigits = prefs.arabicIndicDigits,
                     digitsLabel = when (prefs.digits) { "arab" -> S.t_digits_arab; "latn" -> S.t_digits_latn; else -> S.t_digits_auto },
                     onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
+                    streaming = prefs.streaming,
+                    onStreamingChange = { vm.setStreaming(it) },
+                    onOpenStreamSearch = { nav.navigate("stream/search") },
                     languageLabel = Locales.native(prefs.locale),
                     onOpenLanguage = { nav.navigate("sheet/language") },
                     sortLabel = when (prefs.sortOrder) { "artist" -> S.t_sort_artist; "recent" -> S.t_sort_recent; else -> S.s087 },
@@ -454,6 +458,24 @@ private fun NaghamRoot() {
             // switches on it (autoplay queue, mix with YouTube) cannot work without it. The route
             // was unreachable and its Start button and station rows had no handlers, so it goes
             // until streaming lands rather than sitting there doing nothing.
+            composable("stream/search") {
+                StreamingSearchScreen(
+                    onPlay = { songs, index ->
+                        // A file on the phone always wins over a stream.
+                        val song = songs[index]
+                        val local = com.eyadmkv.nagham.data.streaming.LocalFirst.match(song, state.library.tracks)
+                        if (local != null) {
+                            app.playback.play(state.library.tracks, state.library.tracks.indexOf(local))
+                        } else {
+                            app.playback.playStream(songs, index)
+                        }
+                    },
+                    onBack = { nav.popBackStack() },
+                    arabicDigits = prefs.arabicIndicDigits,
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
             composable("lyrics") {
                 val current = state.library.tracks.firstOrNull { it.title == player.title }
                 androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {

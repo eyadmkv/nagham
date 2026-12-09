@@ -1,0 +1,119 @@
+package com.eyadmkv.nagham.data.streaming
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+
+/**
+ * Reads songs out of a YouTube Music search or browse response.
+ *
+ * The response is a tree of renderers that changes shape between endpoints, and the library hands
+ * it over as JSON rather than as typed models. So instead of pinning one path, this walks the whole
+ * tree and takes every song row it finds, in order: the same code reads a search page, a search
+ * continuation and an artist page.
+ *
+ * Kept apart from the network client so it can be tested against a recorded response.
+ */
+object MusicShelfParser {
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    fun parse(body: String): RemotePage {
+        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return RemotePage(emptyList())
+        val songs = LinkedHashMap<String, RemoteSong>()
+        var continuation: String? = null
+
+        fun walk(element: JsonElement?) {
+            when (element) {
+                is JsonArray -> element.forEach { walk(it) }
+                is JsonObject -> {
+                    val row = element["musicResponsiveListItemRenderer"]
+                    if (row is JsonObject) {
+                        songRow(row)?.let { songs[it.videoId] = it }
+                    }
+                    if (continuation == null) {
+                        // Search pages carry the token under continuationCommand, older browse
+                        // pages under nextContinuationData; both mean "there is another page".
+                        val command = element["continuationCommand"] as? JsonObject
+                        val legacy = element["nextContinuationData"] as? JsonObject
+                        continuation = (command?.get("token") as? JsonPrimitive)?.contentOrNull
+                            ?: (legacy?.get("continuation") as? JsonPrimitive)?.contentOrNull
+                    }
+                    element.forEach { (key, value) ->
+                        if (key != "musicResponsiveListItemRenderer") walk(value)
+                    }
+                }
+                else -> Unit
+            }
+        }
+
+        walk(root)
+        return RemotePage(songs.values.toList(), continuation)
+    }
+
+    private fun songRow(row: JsonObject): RemoteSong? {
+        val columns = row["flexColumns"] as? JsonArray ?: return null
+        val texts = columns.mapNotNull { column ->
+            val renderer = (column as? JsonObject)?.get("musicResponsiveListItemFlexColumnRenderer") as? JsonObject
+            val runs = ((renderer?.get("text") as? JsonObject)?.get("runs")) as? JsonArray
+            runs?.joinToString("") { run ->
+                ((run as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty()
+            }
+        }
+
+        val title = texts.firstOrNull()?.trim().orEmpty()
+        if (title.isEmpty()) return null
+
+        val parts = texts.getOrNull(1).orEmpty().split("•").map { it.trim() }.filter { it.isNotEmpty() }
+        val durationMs = parts.lastOrNull()?.let { duration(it) } ?: 0L
+        val artist = parts.firstOrNull().orEmpty()
+        val album = parts.getOrNull(1)?.takeIf { duration(it) == null }
+
+        val videoId = row.text("playlistItemData", "videoId")
+            ?: row.text(
+                "overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
+                "playNavigationEndpoint", "watchEndpoint", "videoId",
+            )
+            ?: row.text("navigationEndpoint", "watchEndpoint", "videoId")
+            ?: return null
+
+        val thumbnail = row.text("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails", "0", "url")
+
+        return RemoteSong(
+            videoId = videoId,
+            title = title,
+            artist = artist,
+            album = album,
+            durationMs = durationMs,
+            thumbnailUrl = thumbnail,
+        )
+    }
+
+    /** "3:41" or "1:02:03" to milliseconds; null when the field is not a duration at all. */
+    fun duration(value: String): Long? {
+        val pieces = value.trim().split(":")
+        if (pieces.isEmpty() || pieces.size > 3) return null
+        val numbers = pieces.map { it.toLongOrNull() ?: return null }
+        return when (numbers.size) {
+            1 -> numbers[0] * 1000L
+            2 -> (numbers[0] * 60 + numbers[1]) * 1000L
+            else -> (numbers[0] * 3600 + numbers[1] * 60 + numbers[2]) * 1000L
+        }
+    }
+
+    private fun JsonObject.text(vararg path: String): String? {
+        var current: JsonElement = this
+        for (step in path) {
+            current = when (val node = current) {
+                is JsonObject -> node[step] ?: return null
+                is JsonArray -> node.getOrNull(step.toIntOrNull() ?: return null) ?: return null
+                else -> return null
+            }
+        }
+        return (current as? JsonPrimitive)?.contentOrNull
+    }
+}

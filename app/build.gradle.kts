@@ -97,6 +97,11 @@ android {
 }
 
 dependencies {
+    // Streaming: the protocol lives in InnerTubeX, the app owns the token and the player.
+    implementation(libs.innertubex)
+    // The library brings ktor-client-core but no engine.
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

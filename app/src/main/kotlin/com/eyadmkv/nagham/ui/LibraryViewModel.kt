@@ -49,6 +49,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setSortOrder(value) }
     }
 
+    fun setStreaming(value: Boolean) {
+        viewModelScope.launch { app.settings.setStreaming(value) }
+    }
+
     fun setReduceMotion(value: Boolean) {
         viewModelScope.launch { app.settings.setReduceMotion(value) }
     }
