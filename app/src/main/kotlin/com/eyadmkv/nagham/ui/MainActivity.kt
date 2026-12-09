@@ -397,6 +397,9 @@ private fun NaghamRoot() {
                     onSeek = { vm.playbackConnection().seekToFraction(it) },
                     onShuffle = { vm.playbackConnection().toggleShuffle() },
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
+                    onLyrics = { nav.navigate("sheet/lyrics") },
+                    onQueue = { nav.navigate("queue") },
+                    onTimer = { nav.navigate("sheet/timer") },
                 )
             }
         }

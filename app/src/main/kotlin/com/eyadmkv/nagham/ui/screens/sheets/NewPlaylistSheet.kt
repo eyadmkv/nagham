@@ -108,10 +108,6 @@ fun NewPlaylistSheet(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        Box(
-                            Modifier.padding(start = 2.dp).size(width = 1.5.dp, height = 20.dp)
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
                     }
                 }
                 Text(

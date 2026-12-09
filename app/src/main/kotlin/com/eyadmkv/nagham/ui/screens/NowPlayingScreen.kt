@@ -58,6 +58,9 @@ fun NowPlayingScreen(
     onSeek: (Float) -> Unit,
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
+    onLyrics: () -> Unit = {},
+    onQueue: () -> Unit = {},
+    onTimer: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
@@ -256,9 +259,9 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(13.dp))
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) {
-                FootAction("الكلمات", Ic.lyrics, active = false, modifier = Modifier.weight(1f)) {}
-                FootAction("التالي", Ic.queue, active = true, modifier = Modifier.weight(1f)) {}
-                FootAction("مؤقت", Ic.clock, active = false, modifier = Modifier.weight(1f)) {}
+                FootAction("الكلمات", Ic.lyrics, active = false, modifier = Modifier.weight(1f), onClick = onLyrics)
+                FootAction("التالي", Ic.queue, active = true, modifier = Modifier.weight(1f), onClick = onQueue)
+                FootAction("مؤقت", Ic.clock, active = false, modifier = Modifier.weight(1f), onClick = onTimer)
             }
 
             Spacer(Modifier.height(bottomInset + 10.dp))
