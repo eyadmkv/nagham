@@ -96,7 +96,7 @@ fun FolderContentsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(folderName, style = NaghamType.screenTitle, color = MaterialTheme.colorScheme.onSurface)
+                    Text(folderName, style = NaghamType.headline, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         songs(tracks.size, arabicDigits),
                         style = NaghamType.listSub,
@@ -107,13 +107,12 @@ fun FolderContentsScreen(
             item {
                 Row(
                     Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
                         .fillMaxWidth()
                         .height(52.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .clickable(onClick = onPlayAll)
-                        .padding(horizontal = 14.dp),
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {

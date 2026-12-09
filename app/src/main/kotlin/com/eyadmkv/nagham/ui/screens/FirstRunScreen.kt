@@ -44,7 +44,7 @@ fun FirstRunScreen(
             Text("نغم", style = NaghamType.display, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 "موسيقاك، من غير نت.",
-                style = NaghamType.editorialTitle,
+                style = NaghamType.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -103,7 +103,7 @@ private fun Point(title: String, detail: String) {
             Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
         )
         Column(Modifier.weight(1f)) {
-            Text(title, style = NaghamType.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(title, style = NaghamType.body, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 detail,
                 style = NaghamType.listSub,

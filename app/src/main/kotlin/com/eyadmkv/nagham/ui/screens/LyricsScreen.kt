@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -69,14 +71,15 @@ fun LyricsScreen(
                 modifier = Modifier.fillMaxSize().blur(58.dp),
             )
         }
+        Box(Modifier.fillMaxSize().background(Color(0xA6100E0C)))
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to Color(0x9E100E0C),
-                    0.15f to Color(0x80100E0C),
-                    0.42f to Color(0x70100E0C),
-                    0.78f to Color(0x94100E0C),
-                    1f to Color(0xF0100E0C),
+                    0f to Color(0xB3100E0C),
+                    0.15f to Color(0x9E100E0C),
+                    0.42f to Color(0x8F100E0C),
+                    0.78f to Color(0xB3100E0C),
+                    1f to Color(0xF2100E0C),
                 ),
             ),
         )
@@ -105,17 +108,15 @@ fun LyricsScreen(
                         modifier = Modifier.padding(top = 3.dp),
                     )
                 }
-                Box(
-                    Modifier.height(33.dp).clip(RoundedCornerShape(17.dp)).background(Color.White.copy(alpha = 0.16f)),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Box(Modifier.padding(start = 8.dp)) {
-                            IconBtn(Ic.heart, "أضف إلى المفضلة", onFavourite, size = 33.dp, glyph = 17.dp, tint = Color.White)
-                        }
-                        Box(Modifier.padding(end = 8.dp)) {
-                            IconBtn(Ic.ellipsis, "خيارات أخرى", onMore, size = 33.dp, glyph = 17.dp, tint = Color.White)
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Box(
+                        Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) { IconBtn(Ic.heart, "أضف إلى المفضلة", onFavourite, size = 33.dp, glyph = 17.dp, tint = Color.White) }
+                    Box(
+                        Modifier.size(33.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center,
+                    ) { IconBtn(Ic.ellipsis, "خيارات أخرى", onMore, size = 33.dp, glyph = 17.dp, tint = Color.White) }
                 }
             }
 
