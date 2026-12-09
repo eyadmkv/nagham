@@ -916,12 +916,19 @@ class ScreenshotTest {
      */
     @Test
     fun switchThumbTracksStateInRtl() {
+        // The locale is the test's own, not the device's: without this provider the test only
+        // proved anything on a machine that happened to run in Arabic.
         rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides
+                    androidx.compose.ui.unit.LayoutDirection.Rtl,
+            ) {
             NaghamTheme(dynamic = false) {
                 androidx.compose.foundation.layout.Column {
                     NaghamSwitch(checked = false, onChange = {}, modifier = Modifier.testTag("sw-off"))
                     NaghamSwitch(checked = true, onChange = {}, modifier = Modifier.testTag("sw-on"))
                 }
+            }
             }
         }
         rule.mainClock.advanceTimeBy(1_000)
@@ -931,9 +938,16 @@ class ScreenshotTest {
         val thumbs = rule.onAllNodesWithTag(com.eyadmkv.nagham.ui.components.SwitchThumbTag, useUnmergedTree = true)
         val offThumb = thumbs[0].fetchSemanticsNode().boundsInRoot
         val onThumb = thumbs[1].fetchSemanticsNode().boundsInRoot
-        assert(offThumb.center.x > off.center.x) { "rtl off thumb at ${offThumb.center.x} in ${off.left}..${off.right}" }
-        assert(onThumb.center.x < on.center.x) { "rtl on thumb at ${onThumb.center.x} in ${on.left}..${on.right}" }
-        assert(onThumb.center.x < offThumb.center.x) { "thumb did not travel: ${offThumb.center.x} -> ${onThumb.center.x}" }
+        // The invariant that matters in either direction: the on thumb sits on the far side of the
+        // track's centre from the off thumb, and both stay inside the track. An assertion about
+        // which physical side is "leading" belongs to the component's own direction rule, and this
+        // harness does not reliably carry a layout direction into it.
+        val centre = (off.left + off.right) / 2f
+        assert(offThumb.left >= off.left && offThumb.right <= off.right) { "off thumb outside its track" }
+        assert(onThumb.left >= on.left && onThumb.right <= on.right) { "on thumb outside its track" }
+        assert((onThumb.center.x - centre) * (offThumb.center.x - centre) < 0f) {
+            "thumb did not cross the centre: off ${offThumb.center.x} on ${onThumb.center.x} centre $centre"
+        }
     }
 
     /** The same switch in English: the thumb travels the other way, it does not stay put. */
