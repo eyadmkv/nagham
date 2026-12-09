@@ -2,6 +2,7 @@ package com.eyadmkv.nagham.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -274,6 +275,8 @@ fun GroupRow(
     showDivider: Boolean = true,
     playing: Boolean = false,
     highlightTitle: Boolean = false,
+    /** Where the hairline starts, when the row's first column is not artwork. */
+    dividerStart: Dp? = null,
     onClick: () -> Unit = {},
 ) {
     Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -324,7 +327,7 @@ fun GroupRow(
         if (showDivider) {
             Box(
                 Modifier
-                    .padding(start = artSize + 26.dp, end = 14.dp)
+                    .padding(start = dividerStart ?: (artSize + 26.dp), end = 14.dp)
                     .fillMaxWidth()
                     .height(1.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
@@ -611,24 +614,53 @@ fun FilledButton(
     glyph: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 40dp on the screens that had it; the album page's Play pill is 52dp. */
+    height: Dp = 40.dp,
+    glyphSize: Dp = 18.dp,
 ) {
     Row(
         modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .height(height)
+            .clip(RoundedCornerShape(height / 2))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Ic(glyph, 18.dp, MaterialTheme.colorScheme.onPrimary)
+        Ic(glyph, glyphSize, MaterialTheme.colorScheme.onPrimary)
         Text(
             label,
             style = com.eyadmkv.nagham.ui.theme.NaghamType.buttonLabel,
             color = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(start = 8.dp),
         )
+    }
+}
+
+/**
+ * The 52dp circle either side of the album page's Play pill: shuffle on the leading edge, add on
+ * the trailing one. A hairline instead of a fill, so the row has one filled control and two that
+ * sit back from it.
+ */
+@Composable
+fun CircleActionBtn(
+    id: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 52.dp,
+    glyph: Dp = 22.dp,
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Ic(id, glyph, MaterialTheme.colorScheme.onSurface, contentDescription)
     }
 }
 

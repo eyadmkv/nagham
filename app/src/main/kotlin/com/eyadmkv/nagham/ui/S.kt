@@ -276,4 +276,14 @@ object S {
     val t_stream_unavailable: String get() = Localized.str(R.string.t_stream_unavailable)
     val t_stream_gone: String get() = Localized.str(R.string.t_stream_gone)
     val t_stream_no_audio: String get() = Localized.str(R.string.t_stream_no_audio)
+
+    // The album page, rebuilt to the reference on 10 December 2026.
+    val album_search_hint: String get() = Localized.str(R.string.album_search_hint)
+    val album_sort: String get() = Localized.str(R.string.album_sort)
+    val album_sort_album: String get() = Localized.str(R.string.album_sort_album)
+    val album_sort_az: String get() = Localized.str(R.string.album_sort_az)
+    val album_add: String get() = Localized.str(R.string.album_add)
+    val album_artist: String get() = Localized.str(R.string.album_artist)
+    val album_local_source: String get() = Localized.str(R.string.album_local_source)
+    val album_no_match: String get() = Localized.str(R.string.album_no_match)
 }

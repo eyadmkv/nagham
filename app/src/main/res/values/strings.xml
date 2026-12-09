@@ -297,4 +297,12 @@
     <string name="track_untitled">مقطع من غير اسم</string>
     <string name="crash_no_details">مفيش تفاصيل محفوظة.</string>
     <string name="crash_share_subject">تقرير عطل نغم</string>
+    <string name="album_search_hint">دوّر في الألبوم</string>
+    <string name="album_sort">ترتيب</string>
+    <string name="album_sort_album">ترتيب الألبوم</string>
+    <string name="album_sort_az">أبجدي</string>
+    <string name="album_add">إضافة إلى قائمة تشغيل</string>
+    <string name="album_artist">الفنان</string>
+    <string name="album_local_source">جهازي</string>
+    <string name="album_no_match">مفيش حاجة في الألبوم بالاسم ده</string>
 </resources>

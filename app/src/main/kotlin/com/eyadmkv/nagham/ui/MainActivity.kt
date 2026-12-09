@@ -300,6 +300,12 @@ private fun NaghamRoot() {
                         arabicDigits = prefs.arabicIndicDigits,
                         onPlay = { tracks, index -> vm.play(tracks, index) },
                         onBack = { nav.popBackStack() },
+                        onAddToPlaylist = { trackId ->
+                            nav.navigate("sheet/albumplaylist/" + album.id + "/" + trackId)
+                        },
+                        onOpenArtist = { name ->
+                            if (name.isNotBlank()) nav.navigate("artist/" + name)
+                        },
                         topInset = topInset,
                         bottomPadding = 152.dp + bottomInset,
                     )
@@ -582,6 +588,43 @@ private fun NaghamRoot() {
                             )
                         }
                     },
+                )
+            }
+            // The album page's add button and each row's own menu land here: a track id, or 0
+            // for every track on the release.
+            composable("sheet/albumplaylist/{albumId}/{trackId}", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) { entry ->
+                val albumId = entry.arguments?.getString("albumId")?.toLongOrNull() ?: 0L
+                val trackId = entry.arguments?.getString("trackId")?.toLongOrNull() ?: 0L
+                val release = state.library.albums.firstOrNull { it.id == albumId }
+                val chosen = state.library.tracks.filter {
+                    it.albumId == albumId && (trackId == 0L || it.id == trackId)
+                }
+                val line = if (trackId == 0L) {
+                    if (release == null) "" else if (release.artist.isBlank()) release.title else release.title + " · " + release.artist
+                } else {
+                    chosen.firstOrNull()?.let { if (it.artist.isBlank()) it.title else it.title + " · " + it.artist }.orEmpty()
+                }
+                AddToPlaylistSheet(
+                    player = player,
+                    trackLine = line,
+                    playlists = playlists.map { playlist ->
+                        PlaylistChoice(
+                            id = playlist.id,
+                            name = playlist.name,
+                            songCount = com.eyadmkv.nagham.ui.songs(
+                                playlistCounts[playlist.id] ?: 0,
+                                prefs.arabicIndicDigits,
+                            ),
+                            holds = false,
+                        )
+                    },
+                    onToggle = { choice ->
+                        chosen.forEach { track -> vm.addToPlaylist(choice.id, track.id) }
+                        nav.popBackStack()
+                    },
+                    onNew = { nav.navigate("sheet/newplaylist") },
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
                 )
             }
             composable("sheet/playlist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
