@@ -46,6 +46,11 @@ running them.
   `scripts/`; read a script before running it.
 - `skills/android/SOURCE.md` records the origin, commit and Apache-2.0 licence of the Android
   skills.
+- `skills/android-development/` is a single skill on Android architecture and project setup
+  (MVVM, Hilt, Room, multi-module, version catalogues, feature scaffolding), MIT, from
+  `dpconde/claude-android-skill`. Read `SKILL.md` and its five references in full. It is the
+  target shape for structure, not a description of the current single-module tree; where it
+  overlaps the Google skills, `SOURCE.md` records which to read for what.
 - When a new skill is added under `/skills/`, read it in full the same way, and add its entry
   here.
 
