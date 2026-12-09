@@ -325,20 +325,20 @@ fun NowPlayingScreen(
                         dragFraction = null
                     },
                 )
+                // The bar fills from the start edge, so the elapsed time sits on that side: right in
+                // Arabic, left in English.
+                val timeColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f)
                 Row(
                     Modifier.fillMaxWidth().padding(top = 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(
-                        formatDuration(remainingMs, arabicDigits),
-                        style = NaghamType.seekTime,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-                    )
-                    Text(
-                        formatDuration(elapsedMs, arabicDigits),
-                        style = NaghamType.seekTime,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-                    )
+                    if (com.eyadmkv.nagham.ui.Localized.isRtl) {
+                        Text(formatDuration(remainingMs, arabicDigits), style = NaghamType.seekTime, color = timeColor)
+                        Text(formatDuration(elapsedMs, arabicDigits), style = NaghamType.seekTime, color = timeColor)
+                    } else {
+                        Text(formatDuration(elapsedMs, arabicDigits), style = NaghamType.seekTime, color = timeColor)
+                        Text(formatDuration(remainingMs, arabicDigits), style = NaghamType.seekTime, color = timeColor)
+                    }
                 }
             }
 
@@ -497,12 +497,16 @@ internal fun SeekBar(
 
 /**
  * Seeking by position, not by delta: a touch or drag at x maps straight to a fraction of the track,
- * so it cannot drift from a stale progress value. The layout is RTL, so the fill grows from the
- * right: fraction = 1 - x / width. A tap seeks too.
+ * so it cannot drift from a stale progress value. The direction follows the layout: in RTL the fill
+ * grows from the right (fraction = 1 - x / width), in LTR from the left (x / width). The direction is
+ * read through a state so a language switch mid-session re-aims the gesture instead of keeping the
+ * old side. A tap seeks too.
  */
 internal fun Modifier.seekable(onScrub: (Float) -> Unit, onCommit: () -> Unit): Modifier = composed {
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    fun frac(x: Float, w: Int) = (if (rtl) 1f - x / w else x / w).coerceIn(0f, 1f)
+    val rtl = androidx.compose.runtime.rememberUpdatedState(
+        androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl,
+    )
+    fun frac(x: Float, w: Int) = (if (rtl.value) 1f - x / w else x / w).coerceIn(0f, 1f)
     val scrub = androidx.compose.runtime.rememberUpdatedState(onScrub)
     val commit = androidx.compose.runtime.rememberUpdatedState(onCommit)
     this

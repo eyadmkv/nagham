@@ -332,6 +332,32 @@ class ScreenshotTest {
         assert(kotlin.math.abs(committed - 0.6f) < 0.05f) { "drag seek gave $committed" }
     }
 
+    /** English is LTR: the same touch maps the other way round, in the bar and in the gesture. */
+    @Test
+    fun seekFollowsLayoutDirection() {
+        var committed = -1f
+        // English is what puts the theme into LTR, so the locale is what the test switches.
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.EN
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                val scrub = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0f) }
+                com.eyadmkv.nagham.ui.screens.SeekBar(
+                    progress = scrub.value,
+                    onScrub = { scrub.value = it },
+                    onCommit = { committed = scrub.value },
+                    modifier = Modifier.testTag("seek-ltr"),
+                )
+            }
+        }
+        rule.onNodeWithTag("seek-ltr").performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.25f, centerY)) }
+        assert(kotlin.math.abs(committed - 0.25f) < 0.02f) { "ltr tap gave $committed" }
+        rule.onNodeWithTag("seek-ltr").performTouchInput {
+            swipe(androidx.compose.ui.geometry.Offset(width * 0.2f, centerY), androidx.compose.ui.geometry.Offset(width * 0.7f, centerY))
+        }
+        assert(kotlin.math.abs(committed - 0.7f) < 0.05f) { "ltr drag gave $committed" }
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+    }
+
     /** Every Settings row that looks tappable does something. */
     @Test
     fun settingsRowsAreWired() {
