@@ -50,4 +50,43 @@ class MusicShelfParserTest {
         assertThat(MusicShelfParser.duration("1:02:03")).isEqualTo(3_723_000L)
         assertThat(MusicShelfParser.duration("Album")).isNull()
     }
+
+    /**
+     * A browse row: an artist, with the id in the row's own navigation endpoint and the kind
+     * only implied by the id's prefix. The subtitle is deliberately localised, because that is
+     * what the phone receives and it is not a thing to branch on.
+     */
+    private val browseResponse = """{"contents": {"tabbedSearchResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [{"musicShelfRenderer": {"contents": [
+        {"musicResponsiveListItemRenderer": {"flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Amr Diab"}]}}}, {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "\u0641\u0646\u0627\u0646"}]}}}], "navigationEndpoint": {"browseEndpoint": {"browseId": "UC7L2N3jR2ABCDEF"}}, "thumbnail": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://img.example/artist.jpg"}]}}}}},
+        {"musicResponsiveListItemRenderer": {"flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Nour El Ain"}]}}}, {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Album"}]}}}], "overlay": {"musicItemThumbnailOverlayRenderer": {"content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"browseEndpoint": {"browseId": "MPREb_abcdefg"}}}}}}}},
+        {"musicResponsiveListItemRenderer": {"flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "A heading with nothing behind it"}]}}}]}}
+    ]}}]}}}}]}}}""".trimIndent()
+
+    @Test
+    fun `an artist row is kept as a browse row instead of being dropped`() {
+        val page = MusicShelfParser.parse(browseResponse)
+
+        assertThat(page.songs).isEmpty()
+        assertThat(page.browse).hasSize(2)
+        assertThat(page.browse[0].id).isEqualTo("UC7L2N3jR2ABCDEF")
+        assertThat(page.browse[0].title).isEqualTo("Amr Diab")
+        assertThat(page.browse[0].subtitle).isEqualTo("\u0641\u0646\u0627\u0646")
+        assertThat(page.browse[0].thumbnailUrl).isEqualTo("https://img.example/artist.jpg")
+    }
+
+    @Test
+    fun `the kind comes from the id prefix, not from the localised subtitle`() {
+        val page = MusicShelfParser.parse(browseResponse)
+
+        assertThat(page.browse[0].kind).isEqualTo(BrowseKind.ARTIST)
+        assertThat(page.browse[1].id).isEqualTo("MPREb_abcdefg")
+        assertThat(page.browse[1].kind).isEqualTo(BrowseKind.ALBUM)
+    }
+
+    @Test
+    fun `a row with no video id and no browse id is dropped, not guessed at`() {
+        val page = MusicShelfParser.parse(browseResponse)
+
+        assertThat(page.browse.map { it.title }).doesNotContain("A heading with nothing behind it")
+    }
 }

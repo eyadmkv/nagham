@@ -291,11 +291,18 @@ class ScreenshotTest {
             onOpenPlayer = {},
             bottomInset = 22.dp,
         ) {
+            // Streaming off and a query already in the field: the library answers per keystroke,
+            // so this draws the result rows without a network call, which a screenshot cannot make.
             SearchScreen(
                 state = state,
                 player = player,
                 arabicDigits = true,
-                onPlay = { _, _ -> },
+                streamingEnabled = false,
+                onPlayLocal = { _, _ -> },
+                onPlayStream = { _, _ -> },
+                onDownload = {},
+                onOpenAlbum = {},
+                onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
                 initialQuery = "مريم",

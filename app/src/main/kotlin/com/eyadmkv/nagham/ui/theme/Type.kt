@@ -101,6 +101,29 @@ object NaghamType {
     val cardArtist = cairo(10.5f, FontWeight.Normal, 14f)
     val settingsRow = cairo(14.5f, FontWeight.Normal, 20f)
     val settingsValue = cairo(13.5f, FontWeight.Normal, 18f, tabular = true)
+
+    // ---- search (DESIGN.md §8, the row and field metrics taken from the reference build) ----
+
+    /** The field's own text and its hint: 15, one step above body so a query reads as typed. */
+    val searchFieldText = cairo(15f, FontWeight.Medium, 22f)
+
+    /** "آخر ما بحثت عنه": the page's one big line, 28 as the reference sets it. */
+    val searchRecentHead = cairo(28f, FontWeight.Bold, 36f)
+
+    /** The Clear action beside it: 16/600, the size the reference gives it. */
+    val searchClear = cairo(16f, FontWeight.SemiBold, 24f)
+
+    /** A search row's title: 16/600, one step above the library's 15 because the row is taller. */
+    val searchRowTitle = cairo(16f, FontWeight.SemiBold, 24f)
+
+    /** Its second line: 14, the artist or the thing's own subtitle. */
+    val searchRowSub = cairo(14f, FontWeight.Normal, 20f)
+
+    /** A result group's head (أغانٍ، ألبومات…): 14/600. */
+    val searchSectionHead = cairo(14f, FontWeight.SemiBold, 20f)
+
+    /** The segmented control's labels: 12/500, which is what fits five Arabic words in a row. */
+    val segmentLabel = cairo(12f, FontWeight.Medium, 16f)
 }
 
 val NaghamTypography = Typography(

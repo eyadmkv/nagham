@@ -1,28 +1,13 @@
-# Search
+# Search (streaming) — merged into the search screen
 
-Renders: `../../mockups/screens/41-search.png`.
+This file used to document a second search screen: a pushed route with its own field that
+returned YouTube Music's songs and nothing else. It is gone.
 
-## Layout
+There is one search screen now, and it is the tab. The field, the source switch (`يوتيوب` /
+`المكتبة`), the five filters, the recent searches and the rows all live there, and both
+sources land in the same rows. What this file's screen had and the merged one keeps: resolving
+a stream before playing it, so a track that will not open says why on its own row instead of
+failing silently in the player.
 
-| Region | Content |
-| --- | --- |
-| Search field | 52dp tall, radius 26, `surface-container-high`, query at 14.5/600 |
-| Cancel | إلغاء, `primary`, 13/600, at the trailing edge |
-| Filter chips | the query's likely refinements, one selected |
-| ألبومات | horizontal row of 104dp covers |
-| أغانٍ | grouped list, 58dp rows, art, title, album · artist, length |
-
-## Decisions
-
-- **Search is a destination, not a mode.** It keeps the pill navigation and the mini player,
-  because a query is one tap from playing something and leaving the player behind would make
-  the screen a dead end.
-- **Results are grouped, never one flat list.** A query for a name returns albums before
-  tracks, each group with its count, so "do I have this" is answered first.
-- **Chips come from the library, not from history**, so they work on a device that has never
-  searched before.
-
-## RTL
-
-The glyph sits at the leading edge, the clear button at the trailing edge, إلغاء at the far
-trailing edge. Latin queries are bidi-isolated so a mixed query cannot reorder the list.
+Read [`07-search.md`](07-search.md) instead. Renders: `../../mockups/screens/55-search-recents.png`,
+`56-search-results.png`, `57-search-row-sheet.png`.

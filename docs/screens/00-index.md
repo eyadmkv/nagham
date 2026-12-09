@@ -11,7 +11,7 @@ mockup. Where a file and a render disagree, the render is right and the file get
 | Now Playing | [04-now-playing.md](04-now-playing.md) | `../../mockups/screens/04-now-playing.png` |
 | Queue — قائمة الانتظار | [05-queue.md](05-queue.md) | `../../mockups/screens/05-queue.png` |
 | Folders — المجلدات | [06-folders.md](06-folders.md) | `../../mockups/screens/06-folders.png` |
-| Search — البحث | [07-search.md](07-search.md) | `../../mockups/screens/07-search.png` |
+| Search — البحث | [07-search.md](07-search.md) | `../../mockups/screens/55-search-recents.png`, `56-search-results.png`, `57-search-row-sheet.png` |
 | Settings — الإعدادات | [08-settings.md](08-settings.md) | `../../mockups/screens/08-settings.png`, `08-settings-en.png` |
 | Artist | [09-artist.md](09-artist.md) | `../../mockups/screens/09-artist.png` |
 | Playlist detail | [10-playlist.md](10-playlist.md) | `../../mockups/screens/10-playlist.png` |
