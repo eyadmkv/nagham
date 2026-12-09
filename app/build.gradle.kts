@@ -91,6 +91,8 @@ android {
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
+                // MockK instruments the class under test through a self-attaching agent.
+                it.jvmArgs("-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
             }
         }
     }
@@ -135,6 +137,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.robolectric)
+    // The search screen reads the streaming repository where it uses it, and that client cannot
+    // be built in this JVM (it targets a newer one), so the harness fakes it. Test scope only.
+    testImplementation(libs.mockk)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.coroutines.test)
