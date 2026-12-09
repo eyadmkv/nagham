@@ -71,6 +71,33 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private val _updateChecked = MutableStateFlow(false)
     val updateChecked: StateFlow<Boolean> = _updateChecked
 
+    /** 0..100 while the APK downloads, null when nothing is downloading. */
+    private val _updateProgress = MutableStateFlow<Int?>(null)
+    val updateProgress: StateFlow<Int?> = _updateProgress
+
+    /** The last download or install failure, in the app's language. */
+    private val _updateError = MutableStateFlow<String?>(null)
+    val updateError: StateFlow<String?> = _updateError
+
+    /** Fetches the offered APK, checks it against the manifest hash, and hands it to the installer. */
+    fun installUpdate(context: android.content.Context) {
+        val info = _update.value ?: return
+        if (_updateProgress.value != null) return
+        viewModelScope.launch {
+            _updateError.value = null
+            _updateProgress.value = 0
+            runCatching {
+                val apk = com.eyadmkv.nagham.data.update.UpdateInstaller.download(
+                    context.applicationContext,
+                    info,
+                ) { percent -> _updateProgress.value = percent }
+                _updateProgress.value = 100
+                com.eyadmkv.nagham.data.update.UpdateInstaller.install(context.applicationContext, apk)
+            }.onFailure { _updateError.value = it.message ?: "تعذّر تنزيل التحديث" }
+            _updateProgress.value = null
+        }
+    }
+
     fun checkForUpdate() {
         viewModelScope.launch {
             val found = com.eyadmkv.nagham.data.update.UpdateGate.check(

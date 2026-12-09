@@ -83,6 +83,9 @@ private fun NaghamRoot() {
     val player by vm.playback.collectAsState()
     val update by vm.update.collectAsState()
     val updateChecked by vm.updateChecked.collectAsState()
+    val updateProgress by vm.updateProgress.collectAsState()
+    val updateError by vm.updateError.collectAsState()
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val playlists by vm.playlists.collectAsState()
     val playlistCounts by vm.playlistCounts.collectAsState()
 
@@ -176,11 +179,15 @@ private fun NaghamRoot() {
                 SettingsScreen(
                     versionLabel = "نغم " + com.eyadmkv.nagham.ui.arabicDigits(com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
                     updateLabel = when {
-                        update != null -> "يتوفر " + update!!.versionName
+                        updateProgress != null -> "جارٍ التنزيل " + com.eyadmkv.nagham.ui.arabicDigits(updateProgress!!.toString()) + "٪"
+                        updateError != null -> updateError!!
+                        update != null -> "تنزيل وتثبيت " + update!!.versionName
                         updateChecked -> "أنت على آخر إصدار"
                         else -> "تحقق الآن"
                     },
+                    updateAvailable = update != null,
                     onCheckUpdate = { vm.checkForUpdate() },
+                    onInstallUpdate = { vm.installUpdate(appContext) },
                     prefs = prefs,
                     state = state,
                     onBack = { nav.popBackStack() },

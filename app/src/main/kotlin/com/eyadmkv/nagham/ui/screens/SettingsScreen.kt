@@ -52,7 +52,9 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     versionLabel: String = "نغم",
     updateLabel: String = "تحقق الآن",
+    updateAvailable: Boolean = false,
     onCheckUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var resume by remember(prefs.resume) { mutableStateOf(prefs.resume) }
@@ -108,7 +110,9 @@ fun SettingsScreen(
 
         GroupLabel("التحديثات")
         GroupedRows {
-            NavRow("آخر إصدار", updateLabel) { onCheckUpdate() }
+            NavRow("آخر إصدار", updateLabel) {
+                if (updateAvailable) onInstallUpdate() else onCheckUpdate()
+            }
         }
 
         Text(
