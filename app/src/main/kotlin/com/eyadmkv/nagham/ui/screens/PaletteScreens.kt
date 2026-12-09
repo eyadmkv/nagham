@@ -87,6 +87,10 @@ fun PaletteScreen(
     Column(
         modifier
             .fillMaxSize()
+            // The screen paints its own surface. Without this it showed the window behind it,
+            // which is why it was the only screen in the mockup comparison that came out white
+            // with dark-theme text on top: the text was right and the background was missing.
+            .background(MaterialTheme.colorScheme.surface)
             .padding(top = topInset)
             .verticalScroll(rememberScrollState())
             .padding(bottom = bottomPadding),
@@ -168,6 +172,7 @@ fun PaletteCustomScreen(
     Column(
         modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
             .padding(top = topInset),
     ) {
         Column(
