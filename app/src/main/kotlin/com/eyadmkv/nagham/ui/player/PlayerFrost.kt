@@ -3,6 +3,8 @@ package com.eyadmkv.nagham.ui.player
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
@@ -31,7 +33,14 @@ object PlayerFrost {
     /** Marks the content that sits behind the frosted chrome. */
     fun Modifier.source(state: HazeState): Modifier = hazeSource(state)
 
-    /** Draws [state]'s captured backdrop, blurred, behind this element. */
+    /**
+     * Draws [state]'s captured backdrop, blurred, behind this element.
+     *
+     * The style is not optional: Haze refuses to draw without a background colour to fall back on
+     * where it cannot blur, and the player's chrome sits on a black screen, so the ultra-thin
+     * material is the one that matches what the lifted chrome expects.
+     */
     @Composable
-    fun Modifier.overlay(state: HazeState): Modifier = hazeEffect(state)
+    fun Modifier.overlay(state: HazeState, style: HazeStyle = HazeMaterials.ultraThin()): Modifier =
+        hazeEffect(state, style)
 }
