@@ -233,6 +233,32 @@ private fun NaghamRoot() {
                 val id = entry.arguments?.getString("id")?.toLongOrNull() ?: -1L
                 val stored by vm.playlistTracks(id).collectAsState(initial = emptyList())
                 val playlist = playlists.firstOrNull { it.id == id }
+                val exportLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.CreateDocument("audio/x-mpegurl"),
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            context.contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(com.eyadmkv.nagham.data.m3u.M3u.write(stored).toByteArray())
+                            }
+                        }
+                    }
+                }
+                val importLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri != null) {
+                        val text = runCatching {
+                            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        }.getOrNull().orEmpty()
+                        val name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
+                        vm.importPlaylist(
+                            name = name,
+                            entries = com.eyadmkv.nagham.data.m3u.M3u.read(text),
+                            titles = com.eyadmkv.nagham.data.m3u.M3u.titles(text),
+                        )
+                    }
+                }
                 PlaylistScreen(
                     title = playlist?.name.orEmpty(),
                     artUri = stored.firstOrNull()?.artUri,
@@ -242,6 +268,12 @@ private fun NaghamRoot() {
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { list, index -> vm.play(list, index) },
                     onBack = { nav.popBackStack() },
+                    onExport = { exportLauncher.launch((playlist?.name ?: "nagham") + ".m3u8") },
+                    onImport = { importLauncher.launch(arrayOf("*/*")) },
+                    onDelete = {
+                        vm.deletePlaylist(id)
+                        nav.popBackStack()
+                    },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )

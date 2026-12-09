@@ -89,6 +89,33 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         onCreated(id)
     }
 
+    /**
+     * Builds a playlist from an imported `.m3u8`: entries match by absolute path first, then by
+     * the "artist - title" the file carried, so a file moved to another device still lands.
+     */
+    fun importPlaylist(name: String, entries: List<String>, titles: List<String>) = viewModelScope.launch {
+        val library = _state.value.library.tracks
+        val byPath = library.associateBy { it.path }
+        val byName = library.associateBy { it.artist + " - " + it.title }
+        val picked = entries.mapNotNull { entry ->
+            byPath[entry] ?: byName[entry] ?: library.firstOrNull { it.path.endsWith("/" + entry) }
+        }.ifEmpty {
+            titles.mapNotNull { byName[it] }
+        }.distinctBy { it.id }
+        val id = app.database.dao().upsertPlaylist(
+            com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { "قائمة مستوردة" }),
+        )
+        picked.forEachIndexed { index, track ->
+            app.database.dao().upsertPlaylistTrack(
+                com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
+                    playlistId = id,
+                    position = index,
+                    trackId = track.id,
+                ),
+            )
+        }
+    }
+
     fun addToPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {
         val next = app.database.dao().lastPosition(playlistId) + 1
         app.database.dao().upsertPlaylistTrack(

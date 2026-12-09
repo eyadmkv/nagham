@@ -12,9 +12,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +55,9 @@ fun PlaylistScreen(
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
     onBack: () -> Unit,
+    onExport: () -> Unit = {},
+    onImport: () -> Unit = {},
+    onDelete: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
@@ -71,7 +80,24 @@ fun PlaylistScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 IconBtn(Ic.chevronRight, "رجوع", onClick = onBack, tint = MaterialTheme.colorScheme.onSurface)
-                IconBtn(Ic.ellipsis, "المزيد", onClick = {})
+                Box {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    IconBtn(Ic.ellipsis, "المزيد", onClick = { menuOpen = true })
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("تصدير m3u", style = NaghamType.settingsRow) },
+                            onClick = { menuOpen = false; onExport() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("استيراد m3u", style = NaghamType.settingsRow) },
+                            onClick = { menuOpen = false; onImport() },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("حذف القائمة", style = NaghamType.settingsRow) },
+                            onClick = { menuOpen = false; onDelete() },
+                        )
+                    }
+                }
             }
 
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
