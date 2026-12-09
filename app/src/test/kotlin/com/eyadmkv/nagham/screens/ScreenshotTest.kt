@@ -21,6 +21,9 @@ import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.ui.screens.AboutScreen
 import com.eyadmkv.nagham.ui.screens.AccountScreen
+import com.eyadmkv.nagham.ui.screens.Credit
+import com.eyadmkv.nagham.ui.screens.CreditGroup
+import com.eyadmkv.nagham.ui.screens.CreditsScreen
 import com.eyadmkv.nagham.ui.screens.DownloadsScreen
 import com.eyadmkv.nagham.ui.screens.RadioScreen
 import com.eyadmkv.nagham.ui.screens.RadioStation
@@ -444,6 +447,54 @@ class ScreenshotTest {
                 onMixYoutube = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    @Test
+    fun credits() = shot("15-credits") {
+        NaghamTheme(dynamic = false) {
+            CreditsScreen(
+                groups = listOf(
+                    CreditGroup(
+                        "الكلمات",
+                        listOf(
+                            Credit("LRCLIB", "كلمات متزامنة وبسيطة، بلا مفتاح", "استخدام حر", "https://lrclib.net"),
+                            Credit("lrc.red · BiniLyrics", "مفتاح ISRC وغلاف ولون", "شروط الخدمة", "https://lrclib.net"),
+                            Credit("Unison", "مزامنة من المجتمع، عبر معرّف الفيديو", "رخصة Unison", "https://example.invalid"),
+                            Credit("Better Lyrics", "توقيت لكل مقطع (TTML)", "GPL-3.0", "https://example.invalid"),
+                            Credit("SimpMusic", "كلمات عبر معرّف الفيديو", "GPL-3.0", "https://example.invalid"),
+                            Credit("Megalobiz", "LRC متزامن", "غير تجاري", "https://example.invalid"),
+                            Credit("am-lyrics", "مرجع حركة الكلمات", "MPL-2.0", "https://example.invalid"),
+                            Credit("LyricsPlus", "مصدر تجريبي، مطفأ افتراضيًا", "Apache-2.0", "https://example.invalid", dimmed = true),
+                            Credit("Genius", "روابط الشرح فقط، لا كلمات", "بيانات وصفية", "https://example.invalid", dimmed = true),
+                            Credit("KuGou", "لا واجهة رسمية، لم يُستخدم", "—", dimmed = true),
+                        ),
+                    ),
+                    CreditGroup(
+                        "كود",
+                        listOf(
+                            Credit("Metrolist", "مرجع عميل يوتيوب ميوزيك", "GPL-3.0", "https://example.invalid"),
+                            Credit("BitChord", "مرجع في التصميم وكلمات الأغاني", "GPL-3.0", "https://example.invalid"),
+                            Credit("Lucide", "", "ISC", "https://lucide.dev"),
+                        ),
+                    ),
+                    CreditGroup(
+                        "الخطوط",
+                        listOf(
+                            Credit("Cairo", "", "OFL 1.1"),
+                            Credit("Readex Pro", "", "OFL 1.1"),
+                            Credit("IBM Plex Sans Arabic", "", "OFL 1.1"),
+                            Credit("Almarai", "", "OFL 1.1"),
+                            Credit("Alexandria", "", "OFL 1.1"),
+                            Credit("Noto Kufi Arabic", "", "OFL 1.1"),
+                        ),
+                    ),
+                ),
+                onOpen = {},
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 40.dp,
             )
         }
     }
