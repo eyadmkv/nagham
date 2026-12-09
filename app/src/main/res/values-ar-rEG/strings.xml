@@ -55,6 +55,7 @@
     <string name="t_stream_hint">ابحث عن أغنية أو فنان</string>
     <string name="t_stream_empty">لا نتائج</string>
     <string name="t_stream_offline">تحتاج اتصالاً بالإنترنت</string>
+    <string name="t_stream_request">يوتيوب ميوزيك مردّش، جرّب تاني</string>
     <string name="t_stream_token">تعذّر التحقق من التشغيل، جرّب مرة أخرى</string>
     <string name="t_stream_age">هذا المقطع لمن هم فوق ١٨</string>
     <string name="t_stream_explicit">النسخة الصريحة غير متاحة</string>

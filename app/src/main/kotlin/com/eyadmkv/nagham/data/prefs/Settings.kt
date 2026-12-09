@@ -24,7 +24,7 @@ data class Prefs(
     val customAccent: Int = 0xFF29A383.toInt(),
     val onlineLyrics: Boolean = false,
     /** Streaming is off until the owner turns it on: the app is a local player by default. */
-    val streaming: Boolean = false,
+    val streaming: Boolean = true,
     /** "high" asks for the best audio the extractor offers; "auto" lets it pick. */
     val audioQuality: String = "high",
     /** Track ids the owner marked, as strings because DataStore has no set of longs. */
@@ -65,7 +65,7 @@ class Settings(private val context: Context) {
             palette = p[paletteKey] ?: "auto",
             customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
             onlineLyrics = p[onlineLyricsKey] ?: false,
-            streaming = p[streamingKey] ?: false,
+            streaming = p[streamingKey] ?: true,
             audioQuality = p[qualityKey] ?: "high",
             favourites = p[favouritesKey]?.split(",")?.filter { it.isNotBlank() }?.toSet() ?: emptySet(),
         )

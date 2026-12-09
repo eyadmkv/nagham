@@ -65,7 +65,9 @@ class RubberBandState(
                 source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
             ): androidx.compose.ui.geometry.Offset {
                 if (available.y == 0f) return androidx.compose.ui.geometry.Offset.Zero
-                val next = (offset.value + available.y * RESISTANCE).coerceIn(-limit, limit)
+                // Downward only. Stretching upward moved the whole page, header included, up
+                // under the status bar; a list can only be pulled away from its top edge.
+                val next = (offset.value + available.y * RESISTANCE).coerceIn(0f, limit)
                 scope.launch { offset.snapTo(next) }
                 // Consume it so the platform does not also stretch the list.
                 return available

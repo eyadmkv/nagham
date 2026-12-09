@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -515,6 +516,7 @@ fun NaghamScaffold(
                     .fillMaxSize()
                     .nestedScroll(signal.connection)
                     .nestedScroll(rubber.connection)
+                    .clipToBounds()
                     .graphicsLayer { translationY = if (reduceMotion) 0f else rubber.offset.value },
             ) { content() }
         }

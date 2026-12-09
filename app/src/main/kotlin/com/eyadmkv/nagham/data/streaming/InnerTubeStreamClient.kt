@@ -58,6 +58,11 @@ class InnerTubeStreamClient(
      * the behaviour is what it was before the setting existed.
      */
     private val quality: () -> AudioQuality = { AudioQuality.HIGH },
+    /**
+     * Whether the device has a usable network right now. Only used to tell "no connection" apart
+     * from "the request failed": the first is the device's, the second is ours to retry.
+     */
+    private val hasNetwork: () -> Boolean = { true },
 ) : StreamSource, AutoCloseable {
 
     private val http: HttpClient = HttpClient(OkHttp)
@@ -194,7 +199,11 @@ class InnerTubeStreamClient(
     } catch (failure: StreamFailure) {
         throw failure
     } catch (io: IOException) {
-        throw StreamFailure.Offline(io)
+        throw if (hasNetwork()) {
+            StreamFailure.RequestFailed(io.javaClass.simpleName, io)
+        } else {
+            StreamFailure.Offline(io)
+        }
     } catch (error: Throwable) {
         throw classify(error)
     }
@@ -217,7 +226,7 @@ class InnerTubeStreamClient(
                 StreamResolveException.Reason.UNKNOWN -> StreamFailure.TokenRequired(error)
             }
         }
-        return StreamFailure.Offline(error)
+        return StreamFailure.RequestFailed(error.javaClass.simpleName, error)
     }
 
     /**
@@ -244,8 +253,9 @@ class InnerTubeStreamClient(
         400, 401, 403 -> StreamFailure.TokenRequired()
         404 -> StreamFailure.Gone(body)
         410 -> StreamFailure.Gone(body)
+        408 -> StreamFailure.RequestFailed("http 408")
         429 -> StreamFailure.Restricted("rate limited")
-        in 500..599 -> StreamFailure.Offline()
+        in 500..599 -> StreamFailure.RequestFailed("http $status")
         else -> StreamFailure.Restricted("http $status")
     }
 

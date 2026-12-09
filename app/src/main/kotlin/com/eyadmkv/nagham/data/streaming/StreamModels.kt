@@ -79,6 +79,14 @@ sealed class StreamFailure(message: String, cause: Throwable? = null) : Exceptio
     /** A token was minted and refused. The cached token is dropped before the retry. */
     class TokenRejected(cause: Throwable? = null) : StreamFailure("token rejected", cause)
 
+    /**
+     * The request reached YouTube and came back with something that is not a network problem: an
+     * unparseable body, an unexpected status, a refusal nobody typed. It is retryable, and it is
+     * never "you have no connection": that sentence is only for a device with no network.
+     */
+    class RequestFailed(val reason: String? = null, cause: Throwable? = null) :
+        StreamFailure("request failed: ${reason ?: "unknown"}", cause)
+
     /** Age gate, region, or a rights holder. Re-checked later, never cached as a song state. */
     class Restricted(val reason: String? = null) : StreamFailure("restricted: ${reason ?: "unknown"}")
 
@@ -98,7 +106,7 @@ sealed class StreamFailure(message: String, cause: Throwable? = null) : Exceptio
     /** Retrying the same request in a moment can change the answer. */
     val retryable: Boolean
         get() = when (this) {
-            is Offline, is TokenRequired, is TokenRejected, is ClientRejected -> true
+            is Offline, is RequestFailed, is TokenRequired, is TokenRejected, is ClientRejected -> true
             is Restricted, is Gone, is NoPlayableStream, is Exhausted -> false
         }
 
@@ -114,5 +122,14 @@ sealed class StreamFailure(message: String, cause: Throwable? = null) : Exceptio
         get() = this is Gone || this is NoPlayableStream || this is ClientRejected
 }
 
-/** Turns whatever the extraction adapter threw into one of the branches above. */
-fun Throwable.toStreamFailure(): StreamFailure = this as? StreamFailure ?: StreamFailure.Offline(this)
+/**
+ * Turns whatever the extraction adapter threw into one of the branches above.
+ *
+ * A generic throwable is NOT offline. Mapping everything to [StreamFailure.Offline] is what made a
+ * failed search on a phone with full signal say "this needs a connection", which is the one thing
+ * that message must never mean. Offline is only built where the code knows the network is gone.
+ */
+fun Throwable.toStreamFailure(): StreamFailure = when (this) {
+    is StreamFailure -> this
+    else -> StreamFailure.RequestFailed(this::class.java.simpleName, this)
+}

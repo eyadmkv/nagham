@@ -31,9 +31,26 @@ class StreamingRepository(context: Context) {
     @Volatile
     var audioQuality: AudioQuality = AudioQuality.HIGH
 
+    /**
+     * Whether the phone has a network that actually reaches the internet. This is the only thing
+     * that may produce [StreamFailure.Offline]: "this needs a connection" has to mean the device
+     * is offline, not that YouTube answered with something we did not like.
+     */
+    private val hasNetwork: () -> Boolean = {
+        runCatching {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+                as android.net.ConnectivityManager
+            val network = manager.activeNetwork ?: return@runCatching false
+            val caps = manager.getNetworkCapabilities(network) ?: return@runCatching false
+            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        }.getOrDefault(true)
+    }
+
     private val client = InnerTubeStreamClient(
         tokens = InnerTubeTokenProvider(tokens),
         quality = { audioQuality },
+        hasNetwork = hasNetwork,
     )
     private val resolver = StreamResolver(client, scope)
 
@@ -41,11 +58,18 @@ class StreamingRepository(context: Context) {
 
     suspend fun search(query: String, continuation: String? = null): Result<RemotePage> =
         runCatching { client.search(query, continuation) }
-            .recoverCatching { throw it.toStreamFailure() }
+            .recoverCatching { throw it.classified() }
 
     suspend fun browse(browseId: String, continuation: String? = null): Result<RemotePage> =
         runCatching { client.browse(browseId, continuation) }
-            .recoverCatching { throw it.toStreamFailure() }
+            .recoverCatching { throw it.classified() }
+
+    /** Offline only when the phone is: everything else says the request failed. */
+    private fun Throwable.classified(): StreamFailure = when {
+        this is StreamFailure -> this
+        !hasNetwork() -> StreamFailure.Offline(this)
+        else -> StreamFailure.RequestFailed(this::class.java.simpleName, this)
+    }
 
     // ------------------------------------------------------------- extraction
 
@@ -164,7 +188,11 @@ class StreamingRepository(context: Context) {
                 }
             }
         } catch (e: java.io.IOException) {
-            throw StreamFailure.Offline(e)
+            throw if (hasNetwork()) {
+                StreamFailure.RequestFailed(e.javaClass.simpleName, e)
+            } else {
+                StreamFailure.Offline(e)
+            }
         } finally {
             connection.disconnect()
         }
@@ -174,8 +202,9 @@ class StreamingRepository(context: Context) {
     private fun httpFailure(code: Int, stream: ResolvedAudio): StreamFailure = when (code) {
         401, 403 -> StreamFailure.TokenRejected()
         404, 410 -> StreamFailure.Gone("http $code")
-        408, 429 -> StreamFailure.Offline()
-        in 500..599 -> StreamFailure.Offline()
+        408 -> StreamFailure.RequestFailed("http 408")
+        429 -> StreamFailure.Restricted("rate limited")
+        in 500..599 -> StreamFailure.RequestFailed("http $code")
         else -> StreamFailure.ClientRejected(stream.client, "http $code")
     }
 

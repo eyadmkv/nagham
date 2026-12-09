@@ -125,7 +125,9 @@ fun HomeScreen(
                 // the album is recognised by the cover its tracks share.
                 playing = player.isPlaying && playerOnEditorial,
                 progress = if (playerOnEditorial) player.progress else 0f,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp),
+                // mockups/screens/39-home-editorial: .ed{margin:16px 16px 0}. At 0 the card sat
+                // on the library line and its top edge cut the text.
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
             )
         }
 

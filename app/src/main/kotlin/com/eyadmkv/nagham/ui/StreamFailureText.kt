@@ -16,6 +16,7 @@ import com.eyadmkv.nagham.data.streaming.StreamFailure
 @StringRes
 fun streamFailureRes(failure: StreamFailure): Int = when (failure) {
     is StreamFailure.Offline -> R.string.t_stream_offline
+    is StreamFailure.RequestFailed -> R.string.t_stream_request
     is StreamFailure.TokenRequired, is StreamFailure.TokenRejected -> R.string.t_stream_token
     is StreamFailure.Restricted -> when (failure.reason) {
         "age" -> R.string.t_stream_age

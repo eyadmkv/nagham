@@ -259,6 +259,7 @@
     <string name="t_stream_hint">Search for a song or an artist</string>
     <string name="t_stream_empty">No results</string>
     <string name="t_stream_offline">This needs a connection</string>
+    <string name="t_stream_request">YouTube Music did not answer, try again</string>
     <string name="t_stream_token">Could not verify playback, try again</string>
     <string name="t_stream_age">This track is for listeners over 18</string>
     <string name="t_stream_explicit">The explicit version is not available</string>
