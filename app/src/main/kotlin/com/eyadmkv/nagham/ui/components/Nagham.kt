@@ -50,6 +50,10 @@ object Ic {
     val pause = R.drawable.ic_pause_solid
     val skipBack = R.drawable.ic_skip_back
     val skipForward = R.drawable.ic_skip_forward
+    /** The same two glyphs drawn the other way round, for RTL. Not in [mirrorsInRtl]: the artwork
+     *  already carries the flip, so reflecting them again would undo it. */
+    val skipForwardRtl = R.drawable.ic_skip_forward_rtl
+    val skipBackRtl = R.drawable.ic_skip_back_rtl
     val shuffle = R.drawable.ic_shuffle
     val repeat = R.drawable.ic_repeat
     val heart = R.drawable.ic_heart

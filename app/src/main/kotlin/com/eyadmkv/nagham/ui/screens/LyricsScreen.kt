@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -402,23 +401,22 @@ fun LyricsScreen(
                         color = Color.White.copy(alpha = 0.66f),
                     )
                 }
-                // In RTL the row already puts next on the left, but the glyphs still point the LTR
-                // way, which reads as reversed in Arabic. Mirror the two skips so the icon and the
-                // button agree; the hit target moves with the button.
-                val mirror = Modifier.drawWithContent {
-                    scale(scaleX = -1f, scaleY = 1f, pivot = center) { this@drawWithContent.drawContent() }
-                }
+                // In Arabic the row lays next out on the left, and the glyph has to point that way
+                // too, so the RTL pair is chosen here rather than reflected at draw time.
+                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+                val nextIcon = if (rtl) Ic.skipForwardRtl else Ic.skipForward
+                val previousIcon = if (rtl) Ic.skipBackRtl else Ic.skipBack
                 Row(
                     Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Spacer(Modifier.weight(1f))
-                    IconBtn(Ic.skipForward, S.s090, onNext, modifier = mirror, size = 44.dp, glyph = 30.dp, tint = Color.White)
+                    IconBtn(previousIcon, S.s108, onPrevious, size = 44.dp, glyph = 30.dp, tint = Color.White)
                     Spacer(Modifier.weight(1f))
                     IconBtn(if (isPlaying) Ic.pause else Ic.play, if (isPlaying) S.s065 else S.s152, onToggle, size = 52.dp, glyph = 36.dp, tint = Color.White)
                     Spacer(Modifier.weight(1f))
-                    IconBtn(Ic.skipBack, S.s108, onPrevious, modifier = mirror, size = 44.dp, glyph = 30.dp, tint = Color.White)
+                    IconBtn(nextIcon, S.s090, onNext, size = 44.dp, glyph = 30.dp, tint = Color.White)
                     Spacer(Modifier.weight(1f))
                 }
             }
