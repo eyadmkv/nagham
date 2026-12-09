@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
  * Where the container transform starts: the bounds, in root coordinates, of the artwork the user
  * tapped. The capsule and the album header set it just before they open the player, and the
  * player consumes it once, so a screen opened any other way just fades in
- * (docs/DESIGN.md §motion, mini player → Now Playing).
+ * (docs/DESIGN.md §motion, mini player to Now Playing).
  */
 object ContainerOrigin {
     /** Which surface the player was opened from: the capsule morphs, an album sleeve slides (§9.2). */
