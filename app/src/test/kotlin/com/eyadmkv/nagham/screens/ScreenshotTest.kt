@@ -191,7 +191,25 @@ class ScreenshotTest {
 
     @Test
     fun folders() = shot("04-folders") {
-        FoldersScreen(state, true, { _, _ -> }, {}, {})
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            FoldersScreen(
+                state = state,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onRescan = {},
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
     }
 
     @Test

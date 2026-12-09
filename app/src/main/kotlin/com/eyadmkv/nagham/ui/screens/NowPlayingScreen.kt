@@ -1,7 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -30,25 +30,22 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.eyadmkv.nagham.playback.PlayerUiState
-import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.formatDuration
-import com.eyadmkv.nagham.ui.formatRemaining
 import com.eyadmkv.nagham.ui.theme.NaghamType
 
 /**
- * Now Playing. The one screen where the artwork owns the background: the cover blurred under
- * a vertical scrim, a 312dp sleeve with its hairline ring, the title block, the seek bar with
- * elapsed on the right and remaining on the left, the transport with its 64dp FAB, and the
- * footer. Render: mockups/screens/04-now-playing.png.
+ * Now Playing. The one screen where the artwork owns the background: the cover runs full
+ * bleed behind the top half and fades into the surface, then the title block, the seek bar,
+ * the transport with its 68dp FAB and the three footer actions. Render:
+ * mockups/screens/04-now-playing.png.
  */
 @Composable
 fun NowPlayingScreen(
@@ -65,131 +62,143 @@ fun NowPlayingScreen(
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
-    val artSize = (screenWidth - 48.dp).coerceAtMost(312.dp)
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     val progress = dragFraction ?: player.progress
-    val remainingMs = (player.durationMs - (player.durationMs * progress).toLong()).coerceAtLeast(0L)
+    val elapsedMs = (player.durationMs * progress).toLong()
+    val remainingMs = (player.durationMs - elapsedMs).coerceAtLeast(0L)
+    val artHeight = 380.dp
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        // The cover, blurred, as the backdrop. Nothing to blur without art.
+        // The cover, full bleed, fading into the surface so the controls sit on solid ground.
         if (!player.artUri.isNullOrBlank()) {
-            AsyncImage(
-                model = player.artUri,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alpha = 0.30f,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(Modifier.fillMaxWidth().height(artHeight)) {
+                AsyncImage(
+                    model = player.artUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.46f to Color.Transparent,
+                                0.72f to MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                                0.92f to MaterialTheme.colorScheme.surface,
+                            ),
+                        ),
+                )
+            }
         }
+        // Legibility gradient behind the top row, whatever the cover does.
         Box(
             Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .height(topInset + 96.dp)
                 .background(
                     Brush.verticalGradient(
-                        0f to MaterialTheme.colorScheme.surface.copy(alpha = 0.30f),
-                        0.34f to MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
-                        0.66f to MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        0.86f to MaterialTheme.colorScheme.surface,
+                        0f to Color(0xBD0A0908),
+                        0.46f to Color(0x570A0908),
+                        1f to Color.Transparent,
                     ),
                 ),
         )
 
         Column(Modifier.fillMaxSize().padding(top = topInset)) {
-            // Top row: collapse, source label, queue.
             Row(
                 Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconBtn(
-                    Ic.chevronDown,
-                    "إغلاق",
-                    onClick = onBack,
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                )
-                Text(
-                    "يُشغَّل الآن",
-                    style = NaghamType.overline,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-                IconBtn(
-                    Ic.queue,
-                    "قائمة الانتظار",
-                    onClick = {},
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                )
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Artwork(
-                    uri = player.artUri,
-                    size = artSize,
-                    corner = 6.dp,
-                    placeholderGlyph = 48.dp,
-                    modifier = Modifier.border(
-                        1.dp,
-                        Color.White.copy(alpha = 0.10f),
-                        RoundedCornerShape(6.dp),
-                    ),
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
-
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                Text(
-                    player.title.ifEmpty { "لا شيء يُشغَّل" },
-                    style = NaghamType.headline,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    player.artist,
-                    style = NaghamType.playerArtist,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            SeekBar(
-                progress = progress,
-                onScrub = { dragFraction = it },
-                onCommit = {
-                    dragFraction?.let(onSeek)
-                    dragFraction = null
-                },
-                modifier = Modifier.padding(horizontal = 24.dp),
-            )
-            Row(
-                Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    formatRemaining(remainingMs, arabicDigits),
-                    style = NaghamType.duration,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    formatDuration((player.durationMs * progress).toLong(), arabicDigits),
-                    style = NaghamType.duration,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                IconBtn(Ic.chevronDown, "إغلاق", onClick = onBack, tint = Color(0xFFF6F1EA))
+                Row(
+                    Modifier
+                        .height(26.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x6B0C0B09))
+                        .padding(horizontal = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Ic(Ic.smartphone, 13.dp, Color(0xFFF2EDE6))
+                    Text("من جهازك", style = NaghamType.overline, color = Color(0xFFF2EDE6))
+                }
+                IconBtn(Ic.ellipsis, "المزيد", onClick = {}, tint = Color(0xFFF6F1EA))
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.weight(1f))
 
-            // Transport: shuffle, previous, the 64dp FAB, next, repeat.
+            // Title block: the track, then the artist and album line, with the heart on the
+            // trailing edge.
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            player.title.ifEmpty { "لا شيء يُشغَّل" },
+                            style = NaghamType.playerTitle,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Ic(
+                            Ic.chevronLeft,
+                            17.dp,
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                    Text(
+                        player.artist,
+                        style = NaghamType.playerSub,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 7.dp),
+                    )
+                }
+                IconBtn(Ic.heart, "إضافة للمفضلة", onClick = {}, size = 40.dp, glyph = 20.dp)
+            }
+
+            Spacer(Modifier.height(2.dp))
+
+            Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
+                SeekBar(
+                    progress = progress,
+                    onScrub = { dragFraction = it },
+                    onCommit = {
+                        dragFraction?.let(onSeek)
+                        dragFraction = null
+                    },
+                )
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 5.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        formatDuration(remainingMs, arabicDigits),
+                        style = NaghamType.seekTime,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                    )
+                    Text(
+                        formatDuration(elapsedMs, arabicDigits),
+                        style = NaghamType.seekTime,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(13.dp))
+
+            // Transport: the mirrored order the mockup uses, with the FAB in `primary`.
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -197,31 +206,31 @@ fun NowPlayingScreen(
                     Ic.shuffle,
                     "عشوائي",
                     onClick = onShuffle,
-                    size = 44.dp,
+                    size = 42.dp,
                     glyph = 20.dp,
                     tint = if (player.shuffle) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                 )
                 IconBtn(
                     Ic.skipForward,
                     "السابق",
                     onClick = onPrevious,
-                    size = 44.dp,
-                    glyph = 28.dp,
+                    size = 50.dp,
+                    glyph = 29.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
                 Box(
                     Modifier
-                        .size(64.dp)
+                        .size(68.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(MaterialTheme.colorScheme.primary)
                         .clickable(onClick = onToggle),
                     contentAlignment = Alignment.Center,
                 ) {
                     Ic(
                         if (player.isPlaying) Ic.pause else Ic.play,
-                        26.dp,
-                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        27.dp,
+                        MaterialTheme.colorScheme.onPrimary,
                         contentDescription = if (player.isPlaying) "إيقاف مؤقت" else "تشغيل",
                     )
                 }
@@ -229,56 +238,61 @@ fun NowPlayingScreen(
                     Ic.skipBack,
                     "التالي",
                     onClick = onNext,
-                    size = 44.dp,
-                    glyph = 28.dp,
+                    size = 50.dp,
+                    glyph = 29.dp,
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
                 IconBtn(
                     Ic.repeat,
                     "تكرار",
                     onClick = onRepeat,
-                    size = 44.dp,
+                    size = 42.dp,
                     glyph = 20.dp,
                     tint = if (player.repeat != 0) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(13.dp))
 
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FooterAction("الكلمات", Ic.lyrics) {}
-                FooterAction("التالي", Ic.queue) {}
-                FooterAction("الجهاز", Ic.smartphone) {}
+            Row(Modifier.fillMaxWidth().padding(horizontal = 30.dp)) {
+                FootAction("الكلمات", Ic.lyrics, active = false, modifier = Modifier.weight(1f)) {}
+                FootAction("التالي", Ic.queue, active = true, modifier = Modifier.weight(1f)) {}
+                FootAction("مؤقت", Ic.clock, active = false, modifier = Modifier.weight(1f)) {}
             }
 
-            Spacer(Modifier.height(bottomInset + 12.dp))
+            Spacer(Modifier.height(bottomInset + 10.dp))
         }
     }
 }
 
 @Composable
-private fun FooterAction(label: String, glyph: Int, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+private fun FootAction(
+    label: String,
+    glyph: Int,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val tint = if (active) MaterialTheme.colorScheme.onSurface
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.56f)
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Ic(glyph, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        Ic(glyph, 21.dp, tint)
         Text(
             label,
-            style = NaghamType.overline,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = NaghamType.footLabel,
+            color = tint,
+            modifier = Modifier.padding(top = 5.dp),
         )
     }
 }
 
 /**
- * The seek bar: a 4dp track, a 4dp `primary` segment that grows from the start edge, and a
- * 4x20dp handle that widens while it is held. The touch height is 48dp.
+ * The seek bar: a 6dp track, the buffered part, the played part growing from the start edge,
+ * and a 15dp round handle. 48dp touch height.
  */
 @Composable
 private fun SeekBar(
@@ -288,47 +302,52 @@ private fun SeekBar(
     modifier: Modifier = Modifier,
 ) {
     var width by remember { mutableStateOf(1f) }
-    var dragging by remember { mutableStateOf(false) }
     Box(
         modifier
             .fillMaxWidth()
             .height(48.dp)
+            .onSizeChanged { width = it.width.toFloat() }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
-                    onDragEnd = { dragging = false; onCommit() },
-                    onDragCancel = { dragging = false; onCommit() },
+                    onDragEnd = { onCommit() },
+                    onDragCancel = { onCommit() },
                 ) { change, dragAmount ->
                     change.consume()
                     // RTL: the fill grows from the right, so a leftward drag advances.
-                    val next = (progress - dragAmount / width).coerceIn(0f, 1f)
-                    onScrub(next)
+                    onScrub((progress - dragAmount / width).coerceIn(0f, 1f))
                 }
-            }
-            .padding(vertical = 14.dp),
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.outlineVariant)
-                .also { width = 1f },
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
         )
         Box(
             Modifier
                 .fillMaxWidth(progress)
-                .height(4.dp)
+                .height(6.dp)
                 .align(Alignment.CenterStart)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(RoundedCornerShape(3.dp))
                 .background(MaterialTheme.colorScheme.primary),
         )
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .width(1.dp)
+                .height(1.dp)
+                .background(Color.Transparent),
+        )
+        // The handle, inset from the start edge by the played fraction.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+            Spacer(Modifier.fillMaxWidth(progress))
             Box(
                 Modifier
-                    .size(width = if (dragging) 6.dp else 4.dp, height = 20.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .size(15.dp)
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary),
             )
         }

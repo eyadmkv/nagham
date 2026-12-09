@@ -138,6 +138,8 @@ private fun NaghamRoot() {
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onRescan = { vm.refresh() },
                     onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("settings") {
