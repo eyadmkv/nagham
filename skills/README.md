@@ -3,10 +3,11 @@
 What is installed, where it came from, and what was deliberately left out. `AGENTS.md` at the
 repository root is the instruction: read every skill here in full before working.
 
-## Installed (22 skills)
+## Installed (23 skills)
 
 | Skill | Source | Licence | Why it is here |
 | --- | --- | --- | --- |
+| `apple-design/` | dickwu/apple-design-skill | MIT | Apple's HIG as a review lens: 123 guideline pages plus a right-to-left page that confirms our flip rules. Craft and accessibility checklist only - where it and our mockups or Compose/Material disagree, they win. Read the SOURCE.md before using it. |
 | `mobile-design/` | davila7/claude-code-templates | MIT | Platform-neutral mobile design thinking: touch targets, thumb zones, gestures, performance habits. The principles. |
 | `mobile-android-design/` | wshobson/agents | MIT | The Material 3 and Compose expression of those principles. |
 | `android-development/` | dpconde/claude-android-skill | MIT | Architecture and project shape: MVVM, Room, modularization, version catalogues. Target shape, not the current tree. |
