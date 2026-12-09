@@ -62,10 +62,11 @@ fun SearchScreen(
     onPlay: (List<Track>, Int) -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
+    initialQuery: String = "",
     modifier: Modifier = Modifier,
 ) {
     val library = state.library
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(initialQuery) }
     val q = query.trim()
     val artistChips = remember(library) {
         library.artists.sortedByDescending { it.trackCount }.take(4).map { it.name }

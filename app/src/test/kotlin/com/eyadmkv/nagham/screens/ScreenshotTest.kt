@@ -184,6 +184,7 @@ class ScreenshotTest {
                 onPlay = { _, _ -> },
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
+                initialQuery = "مريم",
             )
         }
     }
