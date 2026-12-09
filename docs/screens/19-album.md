@@ -11,7 +11,7 @@ WhatsApp that morning): the layout is the reference's, the surface and the type 
 | --- | --- |
 | Hero | the cover, blurred at 54dp and darkened, fading into `surface` by 340dp |
 | Top row (52dp) | back chevron on its own at the leading edge; a 40dp pill at the trailing edge holding search, sort and the album's menu |
-| Cover | 264dp, 8dp radius, shadowed, 16dp under the top row |
+| Cover | 224dp, 8dp radius, shadowed, 16dp under the top row |
 | Title block | title 26/700 centred, artist 15 under it, then year · tracks · duration · source |
 | Actions (52dp) | shuffle circle, the wide Play pill (weight 1), add circle — 12dp apart, 16dp page margins |
 | Tracks | 60dp rows in the inset grouped list: the sleeve's number (or the level meter), title, the track's own artist when it differs from the album's, duration, then the row's menu |
@@ -22,9 +22,11 @@ WhatsApp that morning): the layout is the reference's, the surface and the type 
   the same art the user is looking at rather than an invented gradient.
 - **The source sits in the meta line.** "جهازي" or the streaming source is stated with the
   year, because on a two-source app "where is this from" is a question the screen must answer.
-- **The cover is 264dp, the reference's 74% of the width.** That is the reference's own
-  proportion; the list simply starts under it and runs on under the floating mini player, as
-  it does in the app.
+- **The cover is 224dp, 40dp under the reference's proportion.** The reference's own 74% of
+  the width leaves the first track row cut by the floating chrome on a 780dp screen, which
+  reads as a broken list; pulling 40dp out of the cover is the only header block with slack,
+  and it buys one whole 60dp row above the mini player at rest. The list still runs on under
+  the frosted chrome, as every list in the app does.
 - **Every control does something the app already does.** Search filters this album's rows in
   place, sort switches between the album's own order and A→Z, add puts the album or one track
   into a playlist, share sends the credit as text, and the artist line opens the artist. No

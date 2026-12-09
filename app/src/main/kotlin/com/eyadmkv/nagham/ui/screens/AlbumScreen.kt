@@ -268,7 +268,7 @@ fun AlbumScreen(
             Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
                 Artwork(
                     uri = album.artUri,
-                    size = 264.dp,
+                    size = 224.dp,
                     corner = 8.dp,
                     placeholderGlyph = 48.dp,
                     modifier = Modifier
