@@ -178,7 +178,24 @@ class ScreenshotTest {
 
     @Test
     fun settings() = shot("05-settings") {
-        SettingsScreen(Prefs(), state, {}, {})
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            SettingsScreen(
+                prefs = Prefs(),
+                state = state,
+                onBack = {},
+                onRescan = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
     }
 
     @Test

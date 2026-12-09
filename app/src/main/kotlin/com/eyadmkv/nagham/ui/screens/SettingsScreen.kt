@@ -1,97 +1,199 @@
 package com.eyadmkv.nagham.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.eyadmkv.nagham.BuildConfig
 import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.ui.LibraryState
-import com.eyadmkv.nagham.ui.formatCount
+import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.formatClock
+import com.eyadmkv.nagham.ui.folders
+import com.eyadmkv.nagham.ui.theme.NaghamType
+import java.util.Calendar
 
+/**
+ * Settings — الإعدادات. One large title, then inset grouped lists: المظهر, المكتبة, and the
+ * version line at the foot. Render: mockups/screens/32-settings-after.png.
+ */
 @Composable
 fun SettingsScreen(
     prefs: Prefs,
     state: LibraryState,
     onBack: () -> Unit,
     onRescan: () -> Unit,
+    topInset: Dp = 0.dp,
+    bottomPadding: Dp = 152.dp,
+    onResumeChange: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
-            }
-            Text("الإعدادات", style = MaterialTheme.typography.headlineMedium)
+    var resume by remember(prefs.resume) { mutableStateOf(prefs.resume) }
+    val scannedAt = remember(state.library.scannedAt) {
+        val calendar = Calendar.getInstance().apply { timeInMillis = state.library.scannedAt }
+        formatClock(calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE))
+    }
+
+    Column(
+        modifier
+            .fillMaxSize()
+            .padding(top = topInset),
+    ) {
+        Text(
+            "الإعدادات",
+            style = NaghamType.screenTitle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        )
+
+        GroupLabel("المظهر")
+        GroupedRows {
+            NavRow("اللغة", "العربية (فصحى)") {}
+            NavRow("الخط", "Cairo") {}
+            NavRow("لوحة الألوان", "تلقائي") {}
+            NavRow("الأرقام", "عربية ٠١٢٣") {}
+            NavRow("المظهر", "داكن") {}
         }
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            SettingRow("استئناف من حيث توقفت", "نغم يفتح آخر أغنية على وضعها", prefs.resume) {}
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            SettingRow("أرقام عربية", "٠١٢٣ بدل 0123", prefs.arabicIndicDigits) {}
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            SettingRow("ألوان النظام", "Material You على أندرويد ١٢ وفوق", prefs.dynamicColour) {}
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+        GroupLabel("المكتبة")
+        GroupedRows {
+            NavRow("مجلدات المكتبة", folders(state.library.folders.size)) {}
+            NavRow("ترتيب المكتبة", "الاسم") {}
+            NavRow("إعادة مسح المكتبة", scannedAt) { onRescan() }
             Row(
-                Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                Modifier.fillMaxWidth().height(46.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("إعادة مسح المكتبة", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "${formatCount(state.library.trackCount, prefs.arabicIndicDigits)} أغنية في المكتبة",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Text(
+                    "استئناف من حيث توقفت",
+                    style = NaghamType.settingsRow,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                NaghamSwitch(checked = resume) {
+                    resume = it
+                    onResumeChange(it)
                 }
-                TextButton(onClick = onRescan) { Text("امسح") }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            Spacer(Modifier.height(18.dp))
-            Text("عن نغم", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "مشغّل موسيقى محلي لأندرويد. بلا حساب، بلا إعلانات، وبلا نسخة مدفوعة. الكود تحت GPL-3.0.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "الإصدار ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(24.dp))
         }
+
+        Text(
+            "نغم ١٫٠٫٠",
+            style = NaghamType.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Spacer(Modifier.height(bottomPadding))
     }
 }
 
 @Composable
-private fun SettingRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun GroupLabel(text: String) {
+    Text(
+        text,
+        style = NaghamType.groupLabel,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 14.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun GroupedRows(content: @Composable () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) { content() }
+}
+
+@Composable
+private fun NavRow(label: String, value: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().height(46.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(
+            label,
+            style = NaghamType.settingsRow,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            value,
+            style = NaghamType.settingsValue,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Ic(Ic.chevronLeft, 15.dp, MaterialTheme.colorScheme.outline)
+    }
+}
+
+/**
+ * The switch from the mockup: 44x26, knob at the start when on, a 1.5dp `outline` ring when
+ * off. It mirrors in RTL because the knob is positioned from the start edge.
+ */
+@Composable
+fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Box(
+        Modifier
+            .width(44.dp)
+            .height(26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(
+                if (checked) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainerHighest,
+            )
+            .clickable { onChange(!checked) },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (!checked) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.0f)),
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        Box(
+            Modifier
+                .padding(horizontal = 3.dp)
+                .size(20.dp)
+                .clip(CircleShape)
+                .background(
+                    if (checked) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.outline,
+                ),
+        )
     }
 }

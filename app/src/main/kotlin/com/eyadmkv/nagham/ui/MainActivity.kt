@@ -143,6 +143,8 @@ private fun NaghamRoot() {
                     state = state,
                     onBack = { nav.popBackStack() },
                     onRescan = { vm.refresh() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("player") {

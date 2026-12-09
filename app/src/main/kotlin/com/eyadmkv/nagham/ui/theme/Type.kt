@@ -73,7 +73,8 @@ object NaghamType {
     val chipLabel = cairo(13f, FontWeight.Medium, 18f)
     val navLabel = cairo(11f, FontWeight.Medium, 15f)
     val overline = cairo(11f, FontWeight.Medium, 16f, 1.4f)
-    val settingsValue = cairo(12f, FontWeight.Normal, 16f)
+    val settingsRow = cairo(14.5f, FontWeight.Normal, 20f)
+    val settingsValue = cairo(13.5f, FontWeight.Normal, 18f, tabular = true)
 }
 
 val NaghamTypography = Typography(
