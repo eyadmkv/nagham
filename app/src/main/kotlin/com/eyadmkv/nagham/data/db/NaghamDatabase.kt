@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "playlists")
@@ -70,6 +72,18 @@ interface NaghamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun savePosition(position: PositionEntity)
 
+    @Query("SELECT * FROM lyrics_cache WHERE key = :key")
+    suspend fun lyrics(key: String): LyricsCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveLyrics(row: LyricsCacheEntity)
+
+    @Query("DELETE FROM lyrics_cache WHERE fetchedAt < :before")
+    suspend fun pruneLyrics(before: Long)
+
+    @Query("SELECT COALESCE(SUM(LENGTH(payload)), 0) FROM lyrics_cache")
+    suspend fun lyricsBytes(): Long
+
     @Query("SELECT * FROM positions WHERE key = :key")
     suspend fun position(key: String = "last"): PositionEntity?
 
@@ -89,20 +103,51 @@ interface NaghamDao {
     suspend fun removeTrack(id: Long, trackId: Long)
 }
 
+@Entity(tableName = "lyrics_cache")
+data class LyricsCacheEntity(
+    @PrimaryKey val key: String,
+    val source: String,
+    val payload: String,
+    val fetchedAt: Long,
+    val hit: Boolean,
+)
+
 data class PlayCount(val trackId: Long, val plays: Int)
 
 data class PlaylistCount(val playlistId: Long, val count: Int)
 
 @Database(
-    entities = [PlaylistEntity::class, PlaylistTrackEntity::class, PlayEventEntity::class, PositionEntity::class],
-    version = 1,
+    entities = [
+        PlaylistEntity::class,
+        PlaylistTrackEntity::class,
+        PlayEventEntity::class,
+        PositionEntity::class,
+        LyricsCacheEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class NaghamDatabase : RoomDatabase() {
     abstract fun dao(): NaghamDao
 
     companion object {
+        /** Adds the lyrics cache. Nothing else in the schema changed at version 2. */
+        private val addLyricsCache = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS lyrics_cache (" +
+                        "key TEXT NOT NULL PRIMARY KEY, " +
+                        "source TEXT NOT NULL, " +
+                        "payload TEXT NOT NULL, " +
+                        "fetchedAt INTEGER NOT NULL, " +
+                        "hit INTEGER NOT NULL)",
+                )
+            }
+        }
+
         fun build(context: Context): NaghamDatabase =
-            Room.databaseBuilder(context, NaghamDatabase::class.java, "nagham.db").build()
+            Room.databaseBuilder(context, NaghamDatabase::class.java, "nagham.db")
+                .addMigrations(addLyricsCache)
+                .build()
     }
 }

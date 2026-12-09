@@ -20,6 +20,7 @@ data class Prefs(
     val reduceMotion: Boolean = false,
     val palette: String = "auto",
     val customAccent: Int = 0xFF29A383.toInt(),
+    val onlineLyrics: Boolean = false,
 )
 
 class Settings(private val context: Context) {
@@ -31,6 +32,7 @@ class Settings(private val context: Context) {
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
     private val paletteKey = stringPreferencesKey("palette")
     private val customAccentKey = intPreferencesKey("custom_accent")
+    private val onlineLyricsKey = booleanPreferencesKey("online_lyrics")
 
     val flow: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(
@@ -42,6 +44,7 @@ class Settings(private val context: Context) {
             reduceMotion = p[reduceMotionKey] ?: false,
             palette = p[paletteKey] ?: "auto",
             customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
+            onlineLyrics = p[onlineLyricsKey] ?: false,
         )
     }
 
@@ -53,4 +56,5 @@ class Settings(private val context: Context) {
     suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[reduceMotionKey] = value }
     suspend fun setPalette(value: String) = context.dataStore.edit { it[paletteKey] = value }
     suspend fun setCustomAccent(value: Int) = context.dataStore.edit { it[customAccentKey] = value }
+    suspend fun setOnlineLyrics(value: Boolean) = context.dataStore.edit { it[onlineLyricsKey] = value }
 }
