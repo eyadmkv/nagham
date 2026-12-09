@@ -46,6 +46,12 @@ running them.
   `scripts/`; read a script before running it.
 - `skills/android/SOURCE.md` records the origin, commit and Apache-2.0 licence of the Android
   skills.
+- `skills/mobile-android-design/` (MIT, `wshobson/agents`) is the Material 3 and Jetpack Compose
+  expression of mobile design: Compose components, M3 theming, Android navigation. Read it with
+  `skills/mobile-design/`: the principles there, the platform code here.
+- `skills/mobile-ios-design/` (MIT, same repository) is iOS and SwiftUI guidance. This app is
+  Android-only, so it is reference for the cross-platform interaction conventions DESIGN.md
+  already borrows, not a source of rules. Its `SOURCE.md` says the same.
 - `skills/android-development/` is a single skill on Android architecture and project setup
   (MVVM, Hilt, Room, multi-module, version catalogues, feature scaffolding), MIT, from
   `dpconde/claude-android-skill`. Read `SKILL.md` and its five references in full. It is the
