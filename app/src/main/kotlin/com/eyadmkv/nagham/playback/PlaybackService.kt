@@ -25,6 +25,30 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
+        // A failed stream either advances or stops, and which one is a decision with reasons
+        // rather than a reflex: AutoSkip holds them.
+        val autoSkip = AutoSkip()
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                val decision = autoSkip.onFailure(
+                    failure = com.eyadmkv.nagham.data.streaming.StreamFailure.Gone(error.message),
+                    repeatOne = player.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ONE,
+                    playIntent = player.playWhenReady,
+                    hasNext = player.hasNextMediaItem(),
+                )
+                if (decision == AutoSkip.Decision.Skip) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
+                } else {
+                    player.pause()
+                }
+            }
+
+            override fun onEvents(player: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
+                autoSkip.onPosition(player.currentPosition, player.isPlaying)
+            }
+        })
         session = MediaSession.Builder(this, player).build()
     }
 
