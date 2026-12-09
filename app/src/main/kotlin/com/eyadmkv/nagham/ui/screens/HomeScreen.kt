@@ -30,6 +30,7 @@ import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.components.Artwork
+import com.eyadmkv.nagham.ui.components.CollapsingTitle
 import com.eyadmkv.nagham.ui.components.EditorialCard
 import com.eyadmkv.nagham.ui.components.GroupRow
 import com.eyadmkv.nagham.ui.components.GroupedList
@@ -60,6 +61,7 @@ fun HomeScreen(
     onRequestPermission: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     modifier: Modifier = Modifier,
 ) {
     val library = state.library
@@ -75,10 +77,11 @@ fun HomeScreen(
         library.albums.maxByOrNull { it.id }?.takeIf { it.artUri.isNotBlank() }
     }
 
+    val collapse = (scrollState.value / 150f).coerceIn(0f, 1f)
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = topInset),
     ) {
         Row(
@@ -88,19 +91,20 @@ fun HomeScreen(
             IconBtn(Ic.ellipsis, "المزيد", onClick = {})
         }
 
-        Text(
-            "استمع",
-            style = NaghamType.screenTitle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 0.dp),
-        )
-        Text(
-            formatSummary(library, arabicDigits),
-            style = NaghamType.summary,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        CollapsingTitle(
+            title = "استمع",
+            progress = collapse,
+            topRest = 0.dp,
+            subtitle = {
+                Text(
+                    formatSummary(library, arabicDigits),
+                    style = NaghamType.summary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
         )
 
         if (editorial != null) {

@@ -36,6 +36,7 @@ import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.GroupRow
 import com.eyadmkv.nagham.ui.components.GroupedList
 import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.CollapsingTitle
 import com.eyadmkv.nagham.ui.components.IconBtn
 import com.eyadmkv.nagham.ui.components.SectionHead
 import com.eyadmkv.nagham.ui.formatCount
@@ -70,6 +71,9 @@ fun LibraryScreen(
     val library = state.library
     var tab by remember { mutableStateOf(LibTab.Songs) }
     val tracks = remember(library) { library.tracks.sortedBy { it.title } }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val collapse = if (listState.firstVisibleItemIndex > 0) 1f
+        else (listState.firstVisibleItemScrollOffset / 150f).coerceIn(0f, 1f)
 
     Column(modifier.fillMaxSize().padding(top = topInset)) {
         Row(
@@ -77,10 +81,10 @@ fun LibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                "المكتبة",
-                style = NaghamType.screenTitle,
-                color = MaterialTheme.colorScheme.onSurface,
+            CollapsingTitle(
+                title = "المكتبة",
+                progress = collapse,
+                modifier = Modifier.weight(1f),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconBtn(Ic.arrowUpDown, "ترتيب المكتبة", onClick = {})
@@ -96,7 +100,7 @@ fun LibraryScreen(
         )
 
         when (tab) {
-            LibTab.Songs -> LazyColumn(Modifier.fillMaxSize()) {
+            LibTab.Songs -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item {
                     SectionHead(
                         title = "أُضيف حديثًا",
@@ -149,7 +153,7 @@ fun LibraryScreen(
                 }
             }
 
-            LibTab.Albums -> LazyColumn(Modifier.fillMaxSize()) {
+            LibTab.Albums -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item { Spacer(Modifier.height(22.dp)) }
                 items(library.albums.chunked(3).size) { rowIndex ->
                     val row = library.albums.chunked(3)[rowIndex]
@@ -172,7 +176,7 @@ fun LibraryScreen(
                 item { Spacer(Modifier.height(bottomPadding)) }
             }
 
-            LibTab.Artists -> LazyColumn(Modifier.fillMaxSize()) {
+            LibTab.Artists -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item { Spacer(Modifier.height(22.dp)) }
                 item {
                     GroupedList {
@@ -195,7 +199,7 @@ fun LibraryScreen(
                 item { Spacer(Modifier.height(bottomPadding)) }
             }
 
-            LibTab.Folders -> LazyColumn(Modifier.fillMaxSize()) {
+            LibTab.Folders -> LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 item { Spacer(Modifier.height(22.dp)) }
                 item {
                     GroupedList {

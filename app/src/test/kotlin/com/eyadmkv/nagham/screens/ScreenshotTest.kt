@@ -166,6 +166,32 @@ class ScreenshotTest {
     }
 
     @Test
+    fun homeCollapsed() = shot("23-home-collapsed") {
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            HomeScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onPlayAlbum = {},
+                onOpenLibrary = {},
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+                scrollState = androidx.compose.foundation.ScrollState(initial = 190),
+            )
+        }
+    }
+
+    @Test
     fun library() = shot("02-library") {
         NaghamScaffold(
             active = Destination.Library,

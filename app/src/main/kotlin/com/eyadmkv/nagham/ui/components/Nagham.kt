@@ -30,6 +30,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.eyadmkv.nagham.R
@@ -471,5 +473,37 @@ fun FilledButton(
             color = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(start = 8.dp),
         )
+    }
+}
+
+/**
+ * The large title that shrinks as content scrolls under it: 34dp at rest, 20dp once the list
+ * has moved (DESIGN §17, mockups 39-home-editorial and 40-home-collapsed). The subtitle fades
+ * out over the first stretch of the scroll so the title never sits under two lines of grey.
+ */
+@Composable
+fun CollapsingTitle(
+    title: String,
+    progress: Float,
+    modifier: Modifier = Modifier,
+    topRest: androidx.compose.ui.unit.Dp = 10.dp,
+    subtitle: (@Composable () -> Unit)? = null,
+) {
+    val p = progress.coerceIn(0f, 1f)
+    val type = com.eyadmkv.nagham.ui.theme.NaghamType
+    val style = type.screenTitle.copy(
+        fontSize = lerp(type.screenTitle.fontSize, type.screenTitleCollapsed.fontSize, p),
+        lineHeight = lerp(type.screenTitle.lineHeight, type.screenTitleCollapsed.lineHeight, p),
+    )
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            title,
+            style = style,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = lerp(topRest, 0.dp, p)),
+        )
+        if (subtitle != null) {
+            Box(Modifier.alpha((1f - p * 1.7f).coerceIn(0f, 1f))) { subtitle() }
+        }
     }
 }
