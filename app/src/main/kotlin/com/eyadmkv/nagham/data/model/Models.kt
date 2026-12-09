@@ -1,0 +1,80 @@
+package com.eyadmkv.nagham.data.model
+
+data class Track(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val albumId: Long,
+    val durationMs: Long,
+    val trackNumber: Int,
+    val year: Int,
+    val path: String,
+    val relativePath: String,
+    val dateAdded: Long,
+    val size: Long,
+    val mimeType: String,
+) {
+    val artUri: String get() = "content://media/external/audio/albumart/$albumId"
+    val folder: String
+        get() {
+            val rel = relativePath.trimEnd('/')
+            if (rel.isEmpty()) return path.substringBeforeLast('/', "").substringAfterLast('/', "")
+            return rel.substringAfterLast('/')
+        }
+}
+
+data class Album(
+    val id: Long,
+    val title: String,
+    val artist: String,
+    val year: Int,
+    val trackCount: Int,
+    val durationMs: Long,
+    val artUri: String,
+)
+
+data class Artist(val name: String, val trackCount: Int, val albumCount: Int)
+
+data class Folder(val name: String, val path: String, val trackCount: Int, val size: Long)
+
+data class Library(
+    val tracks: List<Track> = emptyList(),
+    val albums: List<Album> = emptyList(),
+    val artists: List<Artist> = emptyList(),
+    val folders: List<Folder> = emptyList(),
+    val totalBytes: Long = 0L,
+    val scannedAt: Long = 0L,
+) {
+    val trackCount: Int get() = tracks.size
+
+    companion object {
+        val Empty = Library()
+    }
+}
+
+fun List<Track>.toAlbums(): List<Album> =
+    groupBy { it.albumId }
+        .map { (id, list) ->
+            val first = list.first()
+            Album(
+                id = id,
+                title = first.album,
+                artist = first.artist,
+                year = first.year,
+                trackCount = list.size,
+                durationMs = list.sumOf { it.durationMs },
+                artUri = first.artUri,
+            )
+        }
+        .sortedBy { it.title.lowercase() }
+
+fun List<Track>.toArtists(): List<Artist> =
+    groupBy { it.artist }
+        .map { (name, list) -> Artist(name, list.size, list.map { it.albumId }.distinct().size) }
+        .sortedBy { it.name.lowercase() }
+
+fun List<Track>.toFolders(): List<Folder> =
+    groupBy { it.folder }
+        .map { (name, list) -> Folder(name, list.first().relativePath, list.size, list.sumOf { it.size }) }
+        .sortedBy { it.name.lowercase() }

@@ -1,0 +1,30 @@
+package com.eyadmkv.nagham
+
+import android.app.Application
+import com.eyadmkv.nagham.data.db.NaghamDatabase
+import com.eyadmkv.nagham.data.media.MediaStoreRepository
+import com.eyadmkv.nagham.data.prefs.Settings
+import com.eyadmkv.nagham.playback.PlaybackConnection
+
+/**
+ * The object graph is small enough that it is built by hand rather than with Hilt
+ * (ARCHITECTURE.md allows either). Everything is lazy so a cold start only pays for what
+ * the first screen uses.
+ */
+class NaghamApp : Application() {
+
+    val database: NaghamDatabase by lazy { NaghamDatabase.build(this) }
+    val media: MediaStoreRepository by lazy { MediaStoreRepository(this) }
+    val settings: Settings by lazy { Settings(this) }
+    val playback: PlaybackConnection by lazy { PlaybackConnection(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
+    companion object {
+        lateinit var instance: NaghamApp
+            private set
+    }
+}

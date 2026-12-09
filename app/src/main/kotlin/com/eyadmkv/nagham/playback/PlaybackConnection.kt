@@ -1,0 +1,154 @@
+package com.eyadmkv.nagham.playback
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.eyadmkv.nagham.data.model.Track
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class PlayerUiState(
+    val connected: Boolean = false,
+    val isPlaying: Boolean = false,
+    val title: String = "",
+    val artist: String = "",
+    val artUri: String? = null,
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val hasNext: Boolean = false,
+    val hasPrevious: Boolean = false,
+    val shuffle: Boolean = false,
+    val repeat: Int = 0,
+) {
+    val progress: Float
+        get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+}
+
+class PlaybackConnection(private val context: Context) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var controller: MediaController? = null
+    private var ticker: Job? = null
+
+    private val _state = MutableStateFlow(PlayerUiState())
+    val state: StateFlow<PlayerUiState> = _state.asStateFlow()
+
+    private val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publish()
+        override fun onPlaybackStateChanged(playbackState: Int) = publish()
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publish()
+        override fun onRepeatModeChanged(repeatMode: Int) = publish()
+        override fun onEvents(player: Player, events: Player.Events) = publish()
+    }
+
+    fun connect() {
+        if (controller != null) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        future.addListener({
+            runCatching { future.get() }.onSuccess { c ->
+                controller = c
+                c.addListener(listener)
+                publish()
+                startTicker()
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = scope.launch {
+            while (true) {
+                publish()
+                delay(500)
+            }
+        }
+    }
+
+    private fun publish() {
+        val c = controller ?: return
+        val item = c.currentMediaItem
+        _state.update {
+            PlayerUiState(
+                connected = true,
+                isPlaying = c.isPlaying,
+                title = item?.mediaMetadata?.title?.toString() ?: "",
+                artist = item?.mediaMetadata?.artist?.toString() ?: "",
+                artUri = item?.mediaMetadata?.artworkUri?.toString(),
+                positionMs = c.currentPosition.coerceAtLeast(0L),
+                durationMs = c.duration.coerceAtLeast(0L),
+                hasNext = c.hasNextMediaItem(),
+                hasPrevious = c.hasPreviousMediaItem(),
+                shuffle = c.shuffleModeEnabled,
+                repeat = c.repeatMode,
+            )
+        }
+    }
+
+    fun play(tracks: List<Track>, startIndex: Int) {
+        val c = controller ?: return
+        val items = tracks.map { track ->
+            MediaItem.Builder()
+                .setMediaId(track.id.toString())
+                .setUri("content://media/external/audio/media/${track.id}")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .setArtworkUri(android.net.Uri.parse(track.artUri))
+                        .build(),
+                )
+                .build()
+        }
+        c.setMediaItems(items, startIndex, 0L)
+        c.prepare()
+        c.play()
+    }
+
+    fun toggle() {
+        val c = controller ?: return
+        if (c.isPlaying) c.pause() else c.play()
+    }
+
+    fun next() = controller?.seekToNextMediaItem()
+    fun previous() = controller?.seekToPreviousMediaItem()
+    fun seekTo(ms: Long) = controller?.seekTo(ms)
+    fun seekToFraction(fraction: Float) {
+        val c = controller ?: return
+        if (c.duration > 0) c.seekTo((c.duration * fraction).toLong())
+    }
+    fun toggleShuffle() {
+        val c = controller ?: return
+        c.shuffleModeEnabled = !c.shuffleModeEnabled
+    }
+    fun cycleRepeat() {
+        val c = controller ?: return
+        c.repeatMode = when (c.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+    }
+
+    fun release() {
+        ticker?.cancel()
+        controller?.removeListener(listener)
+        controller?.release()
+        controller = null
+    }
+}
