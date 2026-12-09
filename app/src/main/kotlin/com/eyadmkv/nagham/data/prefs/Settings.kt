@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.data.prefs
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,8 @@ data class Prefs(
     val font: String = "cairo",
     val dynamicColour: Boolean = true,
     val reduceMotion: Boolean = false,
+    val palette: String = "auto",
+    val customAccent: Int = 0xFF29A383.toInt(),
 )
 
 class Settings(private val context: Context) {
@@ -26,6 +29,8 @@ class Settings(private val context: Context) {
     private val fontKey = stringPreferencesKey("font")
     private val dynamicKey = booleanPreferencesKey("dynamic_colour")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
+    private val paletteKey = stringPreferencesKey("palette")
+    private val customAccentKey = intPreferencesKey("custom_accent")
 
     val flow: Flow<Prefs> = context.dataStore.data.map { p ->
         Prefs(
@@ -35,6 +40,8 @@ class Settings(private val context: Context) {
             font = p[fontKey] ?: "cairo",
             dynamicColour = p[dynamicKey] ?: true,
             reduceMotion = p[reduceMotionKey] ?: false,
+            palette = p[paletteKey] ?: "auto",
+            customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
         )
     }
 
@@ -44,4 +51,6 @@ class Settings(private val context: Context) {
     suspend fun setFont(value: String) = context.dataStore.edit { it[fontKey] = value }
     suspend fun setDynamicColour(value: Boolean) = context.dataStore.edit { it[dynamicKey] = value }
     suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[reduceMotionKey] = value }
+    suspend fun setPalette(value: String) = context.dataStore.edit { it[paletteKey] = value }
+    suspend fun setCustomAccent(value: Int) = context.dataStore.edit { it[customAccentKey] = value }
 }

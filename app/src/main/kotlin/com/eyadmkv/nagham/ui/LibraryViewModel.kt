@@ -37,6 +37,14 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setReduceMotion(value) }
     }
 
+    fun setPalette(id: String) {
+        viewModelScope.launch { app.settings.setPalette(id) }
+    }
+
+    fun setCustomAccent(argb: Int) {
+        viewModelScope.launch { app.settings.setCustomAccent(argb) }
+    }
+
     fun setPermission(granted: Boolean) {
         _state.update { it.copy(permission = granted) }
         if (granted) refresh()

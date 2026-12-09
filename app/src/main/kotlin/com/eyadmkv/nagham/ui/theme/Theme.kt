@@ -50,14 +50,18 @@ val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf { fals
 @Composable
 fun NaghamTheme(
     dynamic: Boolean = true,
+    palette: String = Palettes.AUTO,
+    customAccent: Int = 0xFF29A383.toInt(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val dark = isSystemInDarkTheme()
     val scheme = when {
-        dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> dynamicDarkColorScheme(context)
-        dark -> WarmScheme
-        else -> WarmScheme
+        // Auto takes the device's wallpaper colours where the platform offers them, and the
+        // warm neutral scheme everywhere else (DESIGN.md §15.2).
+        palette == Palettes.AUTO && dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            dynamicDarkColorScheme(context)
+        palette == Palettes.AUTO -> WarmScheme
+        else -> Palettes.scheme(palette, androidx.compose.ui.graphics.Color(customAccent))
     }
     // Arabic-first: the app is RTL on every device, not only where the locale says so.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -46,6 +47,8 @@ import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
+import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
@@ -57,14 +60,13 @@ import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
+import com.eyadmkv.nagham.ui.theme.Palettes
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            NaghamTheme {
-                NaghamRoot()
-            }
+            NaghamRoot()
         }
     }
 }
@@ -113,6 +115,7 @@ private fun NaghamRoot() {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    NaghamTheme(palette = prefs.palette, customAccent = prefs.customAccent) {
     NaghamScaffold(
         active = active,
         player = player,
@@ -205,6 +208,8 @@ private fun NaghamRoot() {
                     onBack = { nav.popBackStack() },
                     onRescan = { vm.refresh() },
                     onOpenAbout = { nav.navigate("about") },
+                    paletteLabel = Palettes.label(prefs.palette),
+                    onOpenPalette = { nav.navigate("palette") },
                     reduceMotion = prefs.reduceMotion,
                     onReduceMotionChange = { vm.setReduceMotion(it) },
                     topInset = topInset,
@@ -239,6 +244,31 @@ private fun NaghamRoot() {
                     onPlay = { tracks, index -> vm.play(tracks, index) },
                     onBack = { nav.popBackStack() },
                     topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("palette") {
+                PaletteScreen(
+                    selected = prefs.palette,
+                    onSelect = { vm.setPalette(it) },
+                    onOpenCustom = { nav.navigate("palette/custom") },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
+            }
+            composable("palette/custom") {
+                PaletteCustomScreen(
+                    initialAccent = androidx.compose.ui.graphics.Color(prefs.customAccent),
+                    player = player,
+                    onSave = { colour ->
+                        vm.setCustomAccent(colour.toArgb())
+                        vm.setPalette(Palettes.CUSTOM)
+                        nav.popBackStack("palette", true)
+                    },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomInset = bottomInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
@@ -516,5 +546,6 @@ private fun NaghamRoot() {
                 )
             }
         }
+    }
     }
 }

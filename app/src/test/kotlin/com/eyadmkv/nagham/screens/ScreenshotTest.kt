@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.model.Album
 import com.eyadmkv.nagham.data.model.Artist
@@ -40,11 +41,14 @@ import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
+import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
+import com.eyadmkv.nagham.ui.theme.Palettes
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -280,6 +284,35 @@ class ScreenshotTest {
                 bottomPadding = 174.dp,
             )
         }
+    }
+
+    @Test
+    fun palette() = shot("22-palette") {
+        PaletteScreen(
+            selected = "radix",
+            onSelect = {},
+            onOpenCustom = {},
+            onBack = {},
+            refusal = com.eyadmkv.nagham.ui.screens.Refusal(
+                detail = "تباين النص الثانوي ٤٫٢:١. الحد الأدنى ٤٫٥:١ للنص الصغير، لذا لن يُطبَّق.",
+                numbers = "#93A1A1 / #002B36 · 4.2:1 / 4.5:1",
+            ),
+            topInset = 26.dp,
+            bottomPadding = 174.dp,
+        )
+    }
+
+    @Test
+    fun paletteCustom() = shot("23-palette-custom") {
+        PaletteCustomScreen(
+            initialAccent = Color(0xFF29A383),
+            player = player,
+            onSave = {},
+            onBack = {},
+            topInset = 26.dp,
+            bottomInset = 22.dp,
+            bottomPadding = 174.dp,
+        )
     }
 
     @Test

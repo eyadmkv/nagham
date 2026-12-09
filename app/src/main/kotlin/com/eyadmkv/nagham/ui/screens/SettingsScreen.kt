@@ -55,6 +55,8 @@ fun SettingsScreen(
     updateAvailable: Boolean = false,
     reduceMotion: Boolean = false,
     onReduceMotionChange: (Boolean) -> Unit = {},
+    paletteLabel: String = "تلقائي",
+    onOpenPalette: () -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -81,7 +83,7 @@ fun SettingsScreen(
         GroupedRows {
             NavRow("اللغة", "العربية (فصحى)") {}
             NavRow("الخط", "Cairo") {}
-            NavRow("لوحة الألوان", "تلقائي") {}
+            NavRow("لوحة الألوان", paletteLabel) { onOpenPalette() }
             NavRow("الأرقام", "عربية ٠١٢٣") {}
             NavRow("المظهر", "داكن") {}
             Row(
