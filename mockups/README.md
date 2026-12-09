@@ -13,6 +13,7 @@ The owner's instruction, 9 December 2026: "KEEP THE IMAGES IN THE MOCKUPS".
 | `sheets/` | Contact sheets, comparisons and iteration crops, each named for the question it answers |
 | `references/` | Real captures of other apps, each folder with a `NOTES.md` giving its source and date |
 | `source/` | The generator: `screens/*.html` (one partial per screen), `base.css` (every design token and M3 component), `parts.py` (status bar, gesture bar, navigation bar), `build.py`, `render.py`, `scheme.py` |
+| `store/` | The Play Store deck: the `app-store-screenshots` editor, its project JSON, the screens it places, and the exported 1080×1920 set under `store/export/`. See `store/README.md` for where the screens came from. |
 | `art/` | Album artwork used in the mockups, at 900px |
 | `fonts/` | Cairo (variable) and Inter |
 | `icons/` | The Lucide SVGs the screens draw from |
