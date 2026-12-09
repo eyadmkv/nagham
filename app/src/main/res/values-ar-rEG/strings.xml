@@ -49,4 +49,11 @@
     <string name="t_folders_songs">%1$s مجلدات · %2$s</string>
     <string name="t_cleanup_note">التنزيلات بتتمسح لوحدها لما المساحة الفاضية تقل عن ٥٠٠ ميجابايت، الأقدم الأول.</string>
     <string name="t_contrast_refusal">تباين %1$s %2$s. الحد الأدنى %3$s للنص الصغير، فمش هيتطبّق.</string>
+    <string name="t_stream_note">الوصول إلى YouTube Music، الإصدار v0.13.2</string>
+    <string name="t_stream_switch">البث من YouTube Music</string>
+    <string name="t_stream_search">ابحث في YouTube Music</string>
+    <string name="t_stream_hint">ابحث عن أغنية أو فنان</string>
+    <string name="t_stream_empty">لا نتائج</string>
+    <string name="t_stream_offline">تحتاج اتصالاً بالإنترنت</string>
+    <string name="t_stream_token">تعذّر التحقق من التشغيل، جرّب مرة أخرى</string>
 </resources>

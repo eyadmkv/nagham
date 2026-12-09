@@ -253,4 +253,11 @@
     <string name="t_timer_set">Playback will stop after %1$s</string>
     <string name="t_share">Share</string>
     <string name="t_go_album">Go to album</string>
+    <string name="t_stream_note">YouTube Music access, version v0.13.2</string>
+    <string name="t_stream_switch">Stream from YouTube Music</string>
+    <string name="t_stream_search">Search YouTube Music</string>
+    <string name="t_stream_hint">Search for a song or an artist</string>
+    <string name="t_stream_empty">No results</string>
+    <string name="t_stream_offline">This needs a connection</string>
+    <string name="t_stream_token">Could not verify playback, try again</string>
 </resources>

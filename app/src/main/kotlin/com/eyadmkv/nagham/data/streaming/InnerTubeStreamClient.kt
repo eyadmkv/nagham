@@ -8,6 +8,7 @@ import com.metrolist.innertubex.extraction.AudioQuality
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.innertubex.extraction.ExtractedStream
 import com.metrolist.innertubex.extraction.InnerTubeExtractor
+import com.metrolist.innertubex.extraction.StreamResolveException
 import com.metrolist.innertubex.extraction.TokenProvider
 import com.metrolist.innertubex.extraction.YtConfigParserImpl
 import com.metrolist.innertubex.models.YouTubeClient
@@ -95,7 +96,7 @@ class InnerTubeStreamClient(
         val stream = request {
             extractor.extract(
                 videoId = videoId,
-                hints = ContentHints(wantVideo = false),
+                hints = HINTS,
                 excludedClients = excludedClients,
                 audioQuality = AudioQuality.HIGH,
             )
@@ -127,20 +128,45 @@ class InnerTubeStreamClient(
         throw classify(error)
     }
 
+    /**
+     * The library already says why, in a typed reason, so nothing here parses an error message.
+     * UNKNOWN is treated as a token problem: it is the one bucket a bot check lands in, and
+     * treating it as retryable can never mark a playable track as dead.
+     */
     private fun classify(error: Throwable): StreamFailure {
-        val text = "${error::class.simpleName}: ${error.message.orEmpty()}".lowercase()
-        return when {
-            "login" in text || "sign in" in text || "403" in text || "forbidden" in text ||
-                "po token" in text || "potoken" in text || "attestation" in text || "bot" in text ->
-                StreamFailure.TokenRequired(error)
-            "age" in text -> StreamFailure.Restricted("age")
-            "not available in your country" in text || "region" in text -> StreamFailure.Restricted("region")
-            "unavailable" in text || "removed" in text || "private" in text || "404" in text ->
-                StreamFailure.Gone(error.message)
-            "no playable" in text || "sabr" in text -> StreamFailure.NoPlayableStream(error.message)
-            "client" in text -> StreamFailure.ClientRejected("", error.message)
-            else -> StreamFailure.Offline(error)
+        if (error is StreamResolveException) {
+            return when (error.reason) {
+                StreamResolveException.Reason.NO_PLAYABLE_STREAM -> StreamFailure.NoPlayableStream(error.message)
+                StreamResolveException.Reason.EXPLICIT_UNSUPPORTED -> StreamFailure.Restricted("explicit")
+                StreamResolveException.Reason.AGE_RESTRICTED -> StreamFailure.Restricted("age")
+                StreamResolveException.Reason.UNAVAILABLE -> StreamFailure.Gone(error.message)
+                StreamResolveException.Reason.NO_MUSIC_VIDEO -> StreamFailure.Gone("no music video")
+                StreamResolveException.Reason.NETWORK ->
+                    if (looksLikeBotCheck(error)) StreamFailure.TokenRequired(error) else StreamFailure.Offline(error)
+                StreamResolveException.Reason.UNKNOWN -> StreamFailure.TokenRequired(error)
+            }
         }
+        return StreamFailure.Offline(error)
+    }
+
+    /**
+     * A refused bot check arrives as a network-shaped failure, so the cause is inspected once,
+     * here, and only to tell "no socket" apart from "YouTube said no".
+     */
+    private fun looksLikeBotCheck(error: Throwable): Boolean {
+        var cause: Throwable? = error.cause
+        var depth = 0
+        while (cause != null && depth < 4) {
+            val text = "${cause::class.simpleName}: ${cause.message.orEmpty()}".lowercase()
+            if ("403" in text || "forbidden" in text || "login" in text || "sign in" in text ||
+                "bot" in text || "po token" in text || "potoken" in text || "attestation" in text
+            ) {
+                return true
+            }
+            cause = cause.cause
+            depth++
+        }
+        return false
     }
 
     private fun failureFor(status: Int, body: String?): StreamFailure = when (status) {
@@ -160,6 +186,11 @@ class InnerTubeStreamClient(
         if (audioUrl.isBlank()) {
             throw StreamFailure.NoPlayableStream(if (sabrBootstrap != null) "sabr only" else "empty url")
         }
+        // A SABR result carries "sabr://<id>" as a placeholder and a bootstrap instead of a url.
+        // Handing that to the player fails later, with a confusing error; it is not playable here.
+        if (audioUrl.startsWith("sabr://") || sabrBootstrap != null) {
+            throw StreamFailure.NoPlayableStream("sabr only")
+        }
         if (requireBoundedRange && rangeChunkSizeBytes <= 0L) {
             throw StreamFailure.NoPlayableStream("bounded range without a chunk size")
         }
@@ -171,6 +202,21 @@ class InnerTubeStreamClient(
             bitrateKbps = bitrate?.let { it / 1000 },
             expiresAtMs = expiresAt?.toEpochMilliseconds(),
             client = if (clientName.isBlank()) profileId else clientName,
+        )
+    }
+
+    private companion object {
+        /**
+         * Only the transports a plain Media3 player can open. SABR is excluded on purpose: it
+         * needs its own data source, and asking for it would return a stream this app cannot
+         * play. Bounded-range and progressive are on, so extraction is not narrowed to one
+         * profile.
+         */
+        val HINTS: ContentHints = ContentHints(wantVideo = false).withStreamCapabilities(
+            allowHls = true,
+            allowSabr = false,
+            allowBoundedRange = true,
+            allowProgressive = true,
         )
     }
 }

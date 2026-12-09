@@ -9,6 +9,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -120,6 +122,32 @@ class PlaybackConnection(private val context: Context) {
                         .setArtist(track.artist)
                         .setAlbumTitle(track.album)
                         .setArtworkUri(android.net.Uri.parse(track.artUri))
+                        .build(),
+                )
+                .build()
+        }
+        c.setMediaItems(items, startIndex, 0L)
+        c.prepare()
+        c.play()
+    }
+
+    /**
+     * Queue remote songs. The item carries our own scheme and the data source resolves the signed
+     * url when the player opens it, so the queue never holds one and an expired one re-resolves.
+     */
+    fun playStream(songs: List<RemoteSong>, startIndex: Int) {
+        val c = controller ?: return
+        val items = songs.map { song ->
+            val artwork = song.thumbnailUrl
+            MediaItem.Builder()
+                .setMediaId(song.videoId)
+                .setUri("${StreamingRepository.SCHEME}://video/${song.videoId}")
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(song.title)
+                        .setArtist(song.artist)
+                        .setAlbumTitle(song.album)
+                        .apply { artwork?.let { setArtworkUri(android.net.Uri.parse(it)) } }
                         .build(),
                 )
                 .build()

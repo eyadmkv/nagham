@@ -256,4 +256,11 @@ object S {
     fun t_timer_set(vararg a: Any): String = Localized.fmt(R.string.t_timer_set, *a)
     val t_share: String get() = Localized.str(R.string.t_share)
     val t_go_album: String get() = Localized.str(R.string.t_go_album)
+    val t_stream_note: String get() = Localized.str(R.string.t_stream_note)
+    val t_stream_switch: String get() = Localized.str(R.string.t_stream_switch)
+    val t_stream_search: String get() = Localized.str(R.string.t_stream_search)
+    val t_stream_hint: String get() = Localized.str(R.string.t_stream_hint)
+    val t_stream_empty: String get() = Localized.str(R.string.t_stream_empty)
+    val t_stream_offline: String get() = Localized.str(R.string.t_stream_offline)
+    val t_stream_token: String get() = Localized.str(R.string.t_stream_token)
 }
