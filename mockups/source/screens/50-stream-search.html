@@ -22,6 +22,14 @@
 .rw.off img{opacity:.4}
 .rw.off .a{color:var(--on-surface-variant)}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--outline-variant);border-top-color:var(--primary);flex:none}
+.mini{flex:none;margin:0 8px 8px;height:56px;border-radius:14px;background:var(--sc-high);display:flex;align-items:center;gap:10px;padding:0 8px;position:relative;overflow:hidden}
+.mini .bar{position:absolute;top:0;inset-inline:0;height:2px;background:var(--outline-variant)}
+.mini .bar b{display:block;height:100%;background:var(--primary)}
+.mini img{width:40px;height:40px;border-radius:6px;object-fit:cover}
+.mini .txt{flex:1;min-width:0}
+.mini .txt div:first-child{font-size:13px;font-weight:600}
+.mini .txt div:last-child{font-size:11px;color:var(--on-surface-variant)}
+.mini button{background:none;border:0;color:var(--on-surface);padding:6px;display:flex}
 </style>
 {{STATUS}}
 <div class="sbar">
@@ -43,5 +51,13 @@
   <div class="rw"><img src="../../art/lekhfa.jpg"><div class="tx"><div class="a">حاجة تانية</div><div class="b">لِخفة · مريم صالح</div></div><div class="d" dir="ltr">٣:٥٥</div></div>
 </div>
 <div style="flex:1"></div>
+<div class="mini">
+  <div class="bar"><b style="width:38%"></b></div>
+  <img src="../../art/lekhfa.jpg">
+  <div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+  <button><svg class="i"><use href="#i-pause"/></svg></button>
+  <button><svg class="i"><use href="#i-skip-forward"/></svg></button>
+</div>
+{{NAV listen}}
 {{GEST}}
 </div>
