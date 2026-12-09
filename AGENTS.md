@@ -10,7 +10,7 @@ to and read it through. If a skill has a `scripts/` directory, read what the scr
 running them. `skills/README.md` lists what is installed and why, and each skill's `SOURCE.md`
 records where it came from and its licence.
 
-There are 22 skills, in the order to read them for this app:
+There are 23 skills, in the order to read them for this app:
 
 1. **`skills/mobile-design/`** (MIT, davila7): the platform-neutral principles. `SKILL.md` plus
    twelve references: touch-psychology, mobile-navigation, mobile-typography, mobile-color-system,
@@ -40,6 +40,13 @@ There are 22 skills, in the order to read them for this app:
    `profilers/android-profiler`, `security/android-intent-security`,
    `security/android-permissions-security`, `system/edge-to-edge`, `testing/testing-setup`.
    Read the one that matches the code you are about to touch, in full, including its references.
+
+8. **`skills/app-store-screenshots/`** (MIT, ParthJadhav): the store screenshot builder. `SKILL.md`
+   plus `style-prompts/` (18 named styles and `_QUALITY_BAR.md`), `copy-ideas.md` and `template/`,
+   the Next.js editor that composes captions and device frames and exports at Play's required
+   sizes. Read it before making any store screenshot. It is a tool, not a design opinion: where a
+   style prompt and `docs/DESIGN.md` disagree, DESIGN.md wins, and the screens in the deck come
+   from `mockups/screens/`.
 
 When a skill is added or removed, update `skills/README.md` and this list in the same commit. A
 skill that is installed but not listed here, or listed but not installed, is a bug.

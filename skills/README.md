@@ -3,7 +3,7 @@
 What is installed, where it came from, and what was deliberately left out. `AGENTS.md` at the
 repository root is the instruction: read every skill here in full before working.
 
-## Installed (23 skills)
+## Installed (24 skills)
 
 | Skill | Source | Licence | Why it is here |
 | --- | --- | --- | --- |
@@ -18,6 +18,7 @@ repository root is the instruction: read every skill here in full before working
 | `accessibility-compliance/` | wshobson/agents | MIT | WCAG and mobile accessibility: what an icon-only bar owes TalkBack. |
 | `kotlin-coroutines-expert/` | sickn33/agentic-awesome-skills | MIT | Structured concurrency, Flow, error handling: how every screen gets its state. |
 | `android/` (13 skills) | android/skills (Google) | Apache-2.0 | See below. |
+| `app-store-screenshots/` | ParthJadhav/app-store-screenshots | MIT | Builds store screenshot decks: scaffolds a Next.js editor that sets captions, device frames and layered elements and exports at every required Play and App Store size. A tool, not a design opinion. |
 
 Inside `skills/android/`, kept: `build-system/agp/agp-9-upgrade`, `devtools/android-cli`,
 `jetpack-compose/adaptive`, `jetpack-compose/jetpack-compose-performance`,
