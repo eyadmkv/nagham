@@ -365,11 +365,9 @@ class ScreenshotTest {
             }
         }
         rule.waitForIdle()
-        // A filter tap is what asks YouTube; the field already holds the query, so the row is on
-        // screen from the first frame and the tap only has to load the page behind it.
-        rule.onNodeWithText("أغانٍ").performClick()
+        // The field arrives holding the query, so the screen asks YouTube for it once on its own
+        // and the fake answers; the shot is the page that came back, under the All filter.
         rule.waitUntil(6_000L) { rule.onAllNodesWithText("مريم وخصوص").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("الكل").performClick()
         rule.waitUntil(6_000L) { rule.onAllNodesWithText("لخفة").fetchSemanticsNodes().isNotEmpty() }
         capture("59-search-youtube")
     }
