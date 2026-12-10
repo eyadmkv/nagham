@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -301,8 +302,23 @@ class ScreenshotTest {
         hasPrevious = true,
     )
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    /**
+     * Render a screen and capture it.
+     *
+     * [after] runs once the screen is composed and idle, before the capture. It exists for the
+     * states a screen reaches only by being driven: the bar collapses on scroll deltas, not on
+     * scroll position, so a scroll offset alone draws it out and only a real gesture puts it away.
+     */
+    private fun shot(
+        name: String,
+        after: (() -> Unit)? = null,
+        content: @Composable () -> Unit,
+    ) {
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
+        if (after != null) {
+            rule.waitForIdle()
+            after()
+        }
         capture(name)
     }
 
@@ -496,29 +512,49 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * Home scrolled with the bar collapsed: the state `40-home-collapsed.png` draws.
+     *
+     * The bar collapses on scroll deltas, not on position (NavBarSignal), so this shot used to
+     * draw the expanded bar however far it was scrolled. The swipe is what actually collapses it;
+     * the list is then put back to the offset the reference is drawn at, through the raw delta so
+     * that return travel does not count as an upward scroll and expand the bar again.
+     */
     @Test
-    fun homeCollapsed() = shot("23-home-collapsed") {
-        NaghamScaffold(
-            active = Destination.Listen,
-            player = player,
-            onSelect = {},
-            onTogglePlay = {},
-            onNext = {},
-            onOpenPlayer = {},
-            bottomInset = 22.dp,
+    fun homeCollapsed() {
+        val scrollState = androidx.compose.foundation.ScrollState(initial = 190)
+        shot(
+            "23-home-collapsed",
+            after = {
+                rule.onRoot().performTouchInput { swipeUp(durationMillis = 250) }
+                rule.mainClock.advanceTimeBy(1_000)
+                rule.waitForIdle()
+                rule.runOnUiThread { scrollState.dispatchRawDelta(190f - scrollState.value) }
+                rule.waitForIdle()
+            },
         ) {
-            HomeScreen(
-                state = state,
+            NaghamScaffold(
+                active = Destination.Listen,
                 player = player,
-                arabicDigits = true,
-                onPlay = { _, _ -> },
-                onPlayAlbum = {},
-                onOpenLibrary = {},
-                onRequestPermission = {},
-                topInset = 26.dp,
-                bottomPadding = 174.dp,
-                scrollState = androidx.compose.foundation.ScrollState(initial = 190),
-            )
+                onSelect = {},
+                onTogglePlay = {},
+                onNext = {},
+                onOpenPlayer = {},
+                bottomInset = 22.dp,
+            ) {
+                HomeScreen(
+                    state = state,
+                    player = player,
+                    arabicDigits = true,
+                    onPlay = { _, _ -> },
+                    onPlayAlbum = {},
+                    onOpenLibrary = {},
+                    onRequestPermission = {},
+                    topInset = 26.dp,
+                    bottomPadding = 174.dp,
+                    scrollState = scrollState,
+                )
+            }
         }
     }
 
