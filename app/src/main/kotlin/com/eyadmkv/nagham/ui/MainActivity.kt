@@ -723,7 +723,11 @@ private fun NaghamRoot() {
                 )
                 // The sleeve the player grew out of is consumed either way, so the next open does
                 // not animate from a rectangle that belongs to a screen that is long gone.
-                androidx.compose.runtime.remember {
+                // Remembered, so it runs once per open rather than on every pass. Lint wants a
+                // remember block to return something other than Unit; the origin it hands back is
+                // that value, unused because consuming it is the whole point.
+                @Suppress("UNUSED_VARIABLE")
+                val sleeveOrigin = androidx.compose.runtime.remember {
                     com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
                     com.eyadmkv.nagham.ui.components.ContainerOrigin.takeStartProgress()
                 }
