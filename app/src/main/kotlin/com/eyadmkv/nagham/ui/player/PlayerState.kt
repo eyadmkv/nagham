@@ -25,6 +25,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
+import coil3.request.imageRequestBuilder
+import coil3.request.memoryCacheKeyExtra
 import com.eyadmkv.nagham.data.canvas.CanvasArtwork
 import com.eyadmkv.nagham.data.canvas.CanvasSource
 import com.eyadmkv.nagham.data.model.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA
@@ -102,7 +104,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
  * decode in its own slot; same-size widget requests use the same extra.
  */
 internal fun playerCoverRequest(context: PlatformContext, artworkUrl: String?): ImageRequest.Builder =
-    ImageRequest.Builder(context).data(artworkUrl).size(ART_PX)
+    imageRequestBuilder(context).data(artworkUrl).size(ART_PX)
         .memoryCacheKeyExtra(PLAYER_ART_MEMORY_CACHE_KEY_EXTRA, ART_PX.toString())
 
 /**

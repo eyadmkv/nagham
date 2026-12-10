@@ -45,7 +45,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.imageRequestBuilder
 import coil3.request.SuccessResult
+import coil3.request.image
 import coil3.size.Precision
 import coil3.size.Scale
 import com.eyadmkv.nagham.data.model.CARD_ART_PX
@@ -146,7 +148,7 @@ private fun artworkPixelsRequest(
     imageUrl: String,
     artPx: Int,
     decodePx: Int,
-): ImageRequest = ImageRequest.Builder(context)
+): ImageRequest = imageRequestBuilder(context)
     .data(imageUrl.artworkAt(artPx))
     .size(decodePx)
     .forPixelAccess()
@@ -171,7 +173,7 @@ suspend fun prefetchAutoMixArtwork(
     val miniJob = launch {
         if (!wantsMiniCover()) return@launch
         val mini = loader.execute(
-            ImageRequest.Builder(context)
+            imageRequestBuilder(context)
                 .data(imageUrl.artworkAt(ROW_ART_PX))
                 .size(ROW_ART_PX)
                 .scale(Scale.FILL)

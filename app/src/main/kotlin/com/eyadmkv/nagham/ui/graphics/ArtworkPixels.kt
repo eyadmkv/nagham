@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.ui.graphics
 import androidx.compose.ui.graphics.ImageBitmap
 import coil3.Image
 import coil3.request.ImageRequest
+import coil3.request.imageRequestBuilder
 
 /**
  * Pixel access to artwork, for the backdrops and palettes that read covers back

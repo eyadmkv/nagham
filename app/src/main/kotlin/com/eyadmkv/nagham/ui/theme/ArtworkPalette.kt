@@ -23,7 +23,9 @@ import com.eyadmkv.nagham.ui.graphics.toImageBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.imageRequestBuilder
 import coil3.request.SuccessResult
+import coil3.request.image
 import com.eyadmkv.nagham.data.model.CARD_ART_PX
 import com.eyadmkv.nagham.data.model.artworkAt
 import com.eyadmkv.nagham.ui.player.PlayerPlatform
@@ -159,7 +161,7 @@ private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
 
     LaunchedEffect(imageUrl, artPx) {
         if (imageUrl == null || seed != null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context)
+        val request = imageRequestBuilder(context)
             .data(imageUrl.artworkAt(artPx))
             .size(PALETTE_PX)
             .forPixelAccess()
