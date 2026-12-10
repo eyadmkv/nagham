@@ -100,7 +100,7 @@ fun FolderContentsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(folderName, style = NaghamType.headline, color = MaterialTheme.colorScheme.onSurface)
+                    Text(folderName, style = NaghamType.folderTitle, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         songs(tracks.size, arabicDigits),
                         style = NaghamType.listSub,
