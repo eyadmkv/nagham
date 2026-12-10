@@ -358,7 +358,13 @@ internal fun artworkPaletteOf(
     vibrant: Color,
     edge: Color,
     dark: Boolean,
-): ArtworkPalette = Seed(dominant, vibrant, edge, topBandLuminance = 0f).toPalette(dark)
+): ArtworkPalette = Seed(
+    dominant = dominant,
+    vibrant = vibrant,
+    edge = edge,
+    topBandLuminance = 0f,
+    materialSeed = materialSeedOf(dominant),
+).toPalette(dark)
 
 private fun Seed.toPalette(dark: Boolean): ArtworkPalette = if (dark) {
     ArtworkPalette(
