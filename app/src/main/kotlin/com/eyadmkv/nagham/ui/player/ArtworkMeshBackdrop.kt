@@ -279,8 +279,13 @@ internal fun FullArtworkBlurBackdrop(
                     ?: listOfNotNull((cachedFullArtworkBlur(mix.outgoingUrl)
                         ?: image.takeIf { currentIsOutgoing })?.let { it to 1f })
             }
-            held.forEach { (bitmap, opacity) ->
-                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = opacity })
+            // Two translucent layers over FallbackBackdrop let the dark fallback through at the
+            // midpoint of a cover-to-cover fade, which dips the landscape player's brightness.
+            // The older layer stays opaque under the one fading in. A fade to the fallback is
+            // unaffected: then there is only the one layer and it keeps its animated alpha.
+            held.forEachIndexed { index, (bitmap, opacity) ->
+                val alpha = if (index < held.lastIndex) 1f else opacity
+                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = alpha })
             }
             mix.prepared?.blur?.let {
                 FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { alpha = mix.ease() })
