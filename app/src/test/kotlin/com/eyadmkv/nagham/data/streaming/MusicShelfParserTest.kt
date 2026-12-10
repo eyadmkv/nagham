@@ -141,7 +141,10 @@ class MusicShelfParserTest {
         assertThat(MusicShelfParser.isTypeLabel("فنان")).isTrue()
         assertThat(MusicShelfParser.isTypeLabel("Amr Diab")).isFalse()
         assertThat(MusicShelfParser.isCountLabel("7.2 مليون مشاهدة")).isTrue()
+        assertThat(MusicShelfParser.isCountLabel("113 ألف مشاهدة")).isTrue()
         assertThat(MusicShelfParser.isCountLabel("Nour El Ain")).isFalse()
+        // A name that merely contains one of the words is a name, not a count.
+        assertThat(MusicShelfParser.isCountLabel("The Interview Show")).isFalse()
     }
 
     @Test
