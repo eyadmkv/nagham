@@ -882,13 +882,15 @@ private fun NaghamRoot() {
                 val sleepChoice by vm.playbackConnection().sleep.collectAsState()
                 SleepTimerSheet(
                     player = player,
-                    choices = listOf(
-                        TimerChoice("15", S.s062),
-                        TimerChoice("30", S.s063),
-                        TimerChoice("45", S.s064),
-                        TimerChoice("album", S.s255),
-                        TimerChoice("off", S.s061),
-                    ).map { it.copy(selected = sleepChoice == it.id) },
+                    choices = buildList {
+                        add(TimerChoice("15", S.s062))
+                        add(TimerChoice("30", S.s063))
+                        add(TimerChoice("45", S.s064))
+                        // End of album needs an album. A streamed track has none, so the choice is
+                        // absent rather than a row that cannot end anything.
+                        if (player.album.isNotBlank()) add(TimerChoice("album", S.s255))
+                        add(TimerChoice("off", S.s061))
+                    }.map { it.copy(selected = sleepChoice == it.id) },
                     onSelect = { choice ->
                         vm.playbackConnection().setSleep(if (choice.id == "off" || sleepChoice == choice.id) null else choice.id)
                         nav.popBackStack()

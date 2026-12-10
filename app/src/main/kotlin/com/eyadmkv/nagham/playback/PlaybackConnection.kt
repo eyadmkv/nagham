@@ -94,9 +94,13 @@ class PlaybackConnection(private val context: Context, private val settings: Set
             if (!isPlaying) checkpoint(force = true)
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // "End of album": pause as soon as the queue moves to a different album.
+            // "End of album": pause as soon as the queue moves to a different album. Both sides
+            // are checked for a blank album: a streamed item carries none, and an empty string on
+            // either side used to read as a change, so the timer fired on the first transition
+            // rather than at the end of anything.
             val album = sleepAlbum
-            if (album != null && mediaItem != null && mediaItem.mediaMetadata.albumTitle?.toString() != album) {
+            val next = mediaItem?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() }
+            if (album != null && next != null && next != album) {
                 sleepAlbum = null
                 _sleep.value = null
                 controller?.pause()
@@ -179,7 +183,7 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         val items = tracks.map { track ->
             MediaItem.Builder()
                 .setMediaId(track.id.toString())
-                .setUri("content://media/external/audio/media/${track.id}")
+                .setUri(com.eyadmkv.nagham.data.media.MediaStoreRepository.trackUri(track))
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(track.title)
@@ -487,7 +491,10 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         }
         sleepStore.edit().clear().apply()
         if (choice == "album") {
+            // Nothing to end when the item has no album - a stream, or an untagged file - so no
+            // timer is armed rather than one that fires on the next track.
             sleepAlbum = controller?.currentMediaItem?.mediaMetadata?.albumTitle?.toString()
+                ?.takeIf { it.isNotBlank() }
         }
     }
 

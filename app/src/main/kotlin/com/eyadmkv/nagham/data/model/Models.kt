@@ -13,6 +13,11 @@ data class Track(
     val year: Int,
     val path: String,
     val relativePath: String,
+    /**
+     * The volume this file lives on, on API 29 and later: the phone's own storage, or a card's id.
+     * Null below 29, where there is a single external volume.
+     */
+    val volumeName: String? = null,
     val dateAdded: Long,
     val size: Long,
     val mimeType: String,

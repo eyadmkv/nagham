@@ -35,7 +35,7 @@ object SongAdapter {
     /** Prefix that marks a [Song.videoId] as a file on this phone rather than a YouTube video. */
     const val LOCAL_PREFIX = "local:"
 
-    /** The uri MediaStore serves a track's audio from. */
+    /** The uri MediaStore serves a track's audio from, when only its id is known. */
     fun localMediaUri(trackId: Long): String = "content://media/external/audio/media/" + trackId
 
     /** A file on the phone, as the player sees it. */
@@ -55,7 +55,7 @@ object SongAdapter {
         albumName = track.album,
         queueTier = queueTier,
         queueEntryId = queueEntryId,
-        localUri = localMediaUri(track.id),
+        localUri = com.eyadmkv.nagham.data.media.MediaStoreRepository.trackUri(track).toString(),
         localPath = track.path.takeIf { it.isNotBlank() },
         localDateAddedSeconds = track.dateAdded.takeIf { it > 0L },
         trackNumber = track.trackNumber.takeIf { it > 0 },

@@ -3,6 +3,7 @@ package com.eyadmkv.nagham.data.media
 import com.eyadmkv.nagham.ui.S
 
 import android.content.ContentUris
+import android.net.Uri
 import android.content.Context
 import android.provider.MediaStore
 import com.eyadmkv.nagham.data.model.Library
@@ -45,6 +46,8 @@ class MediaStoreRepository(private val context: Context) {
             add(MediaStore.Audio.Media.DATA)
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                 add(MediaStore.Audio.Media.RELATIVE_PATH)
+                // A track on a card lives on its own volume, and its uri names that volume.
+                add(MediaStore.MediaColumns.VOLUME_NAME)
             }
             add(MediaStore.Audio.Media.DATE_ADDED)
             add(MediaStore.Audio.Media.SIZE)
@@ -75,6 +78,11 @@ class MediaStoreRepository(private val context: Context) {
             val yearCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
             val dataCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val relCol = c.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH)
+            val volumeCol = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                c.getColumnIndex(MediaStore.MediaColumns.VOLUME_NAME)
+            } else {
+                -1
+            }
             val addedCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
             val sizeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
             val mimeCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
@@ -91,6 +99,7 @@ class MediaStoreRepository(private val context: Context) {
                     year = c.getInt(yearCol),
                     path = c.getString(dataCol) ?: "",
                     relativePath = if (relCol >= 0) c.getString(relCol) ?: "" else "",
+                    volumeName = if (volumeCol >= 0) c.getString(volumeCol) else null,
                     dateAdded = c.getLong(addedCol) * 1000L,
                     size = c.getLong(sizeCol),
                     mimeType = c.getString(mimeCol) ?: "audio/*",
@@ -100,5 +109,25 @@ class MediaStoreRepository(private val context: Context) {
         return out
     }
 
-    fun trackUri(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+    /**
+     * Where a track's audio is served from, and where the player asks for it. A companion because
+     * nothing here needs the context: it is arithmetic on an id and a volume name.
+     */
+    companion object {
+        fun trackUri(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+
+        /**
+         * A track's own uri. On API 29 and later the scan knows the volume the file is on, so a
+         * song on a card gets a uri that names the card instead of the primary volume, where the
+         * file is not.
+         */
+        fun trackUri(track: Track): Uri {
+            val volume = track.volumeName
+            return if (volume != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(volume, track.id), track.id)
+            } else {
+                trackUri(track.id)
+            }
+        }
+    }
 }
