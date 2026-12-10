@@ -3,15 +3,13 @@ package com.eyadmkv.nagham.ui
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import com.eyadmkv.nagham.ui.components.RubberBandState
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** DESIGN.md §9.3: overscroll moves the content at 0.3 of the finger and never runs away. */
 class RubberBandTest {
-    private fun state(density: Float = 3f) = RubberBandState(density, CoroutineScope(Dispatchers.Unconfined))
+    private fun state(density: Float = 3f) = RubberBandState(density)
 
     private fun RubberBandState.overscroll(px: Float): Offset =
         connection.onPostScroll(
@@ -50,5 +48,25 @@ class RubberBandTest {
             )
         assertEquals(Offset.Zero, consumed)
         assertEquals(0f, band.offset.value, 0.01f)
+    }
+
+    @Test
+    fun theBottomOfAListIsNotSwallowed() {
+        val band = state()
+        // Finger up past the end: nothing is drawn there, so the leftover has to stay available
+        // for the connections outside this one instead of being eaten.
+        val consumed = band.overscroll(-60f)
+        assertEquals(Offset.Zero, consumed)
+        assertEquals(0f, band.offset.value, 0.01f)
+    }
+
+    @Test
+    fun theFollowDoesNotWaitForADispatcher() {
+        val band = state()
+        // No coroutine runs between these calls: if the follow is dispatched, the second event
+        // still reads the value left by the first and travel is lost.
+        band.overscroll(30f)
+        band.overscroll(30f)
+        assertEquals("both events count", 18f, band.offset.value, 0.01f)
     }
 }

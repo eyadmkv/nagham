@@ -46,15 +46,24 @@ fun androidx.compose.ui.Modifier.glyphPop(key: Any): androidx.compose.ui.Modifie
 }
 
 /**
- * The iOS-style rubber band (DESIGN.md §9.3): dragging past the top or bottom of a list moves the
- * content with 0.3 of the finger's travel and springs back over 300ms at damping 0.9, instead of
- * Android's stretch or glow. One of these sits in the scaffold, so every list in the app gets it.
+ * The iOS-style rubber band (DESIGN.md §9.3): pulling down at the top of a list moves the content
+ * with 0.3 of the finger's travel and springs back over 300ms at damping 0.9, instead of Android's
+ * stretch or glow. One of these sits in the scaffold, so every list in the app gets it.
+ *
+ * Two things this deliberately does not do:
+ *
+ *  - It does not follow the finger with a coroutine per event. `snapTo` inside `launch` meant the
+ *    value read by the next event was the last one that had run, not the last one requested, so a
+ *    fast drag coalesced events, lost travel and jumped. The follow is a plain float write now.
+ *  - It does not consume the leftover at the bottom of a list. Nothing is drawn there, so
+ *    swallowing it made the end of a long list feel dead, and it hid the leftover from the
+ *    connections further out (the nav pill restores itself on that pull).
  */
-class RubberBandState(
-    private val density: Float,
-    private val scope: kotlinx.coroutines.CoroutineScope,
-) {
-    val offset = androidx.compose.animation.core.Animatable(0f)
+class RubberBandState(private val density: Float) {
+
+    /** How far the content is pulled, in pixels. Positive is down. */
+    val offset = androidx.compose.runtime.mutableFloatStateOf(0f)
+
     private val limit = 96f * density
 
     val connection =
@@ -64,13 +73,14 @@ class RubberBandState(
                 available: androidx.compose.ui.geometry.Offset,
                 source: androidx.compose.ui.input.nestedscroll.NestedScrollSource,
             ): androidx.compose.ui.geometry.Offset {
-                if (available.y == 0f) return androidx.compose.ui.geometry.Offset.Zero
-                // Downward only. Stretching upward moved the whole page, header included, up
-                // under the status bar; a list can only be pulled away from its top edge.
+                // Downward only: a list can be pulled away from its top edge, and that is the pull
+                // the design describes. Upward leftover is left for whoever else wants it.
+                if (available.y <= 0f) return androidx.compose.ui.geometry.Offset.Zero
                 val next = (offset.value + available.y * RESISTANCE).coerceIn(0f, limit)
-                scope.launch { offset.snapTo(next) }
+                if (next == offset.value) return androidx.compose.ui.geometry.Offset.Zero
+                offset.value = next
                 // Consume it so the platform does not also stretch the list.
-                return available
+                return androidx.compose.ui.geometry.Offset(0f, available.y)
             }
 
             override suspend fun onPostFling(
@@ -78,10 +88,15 @@ class RubberBandState(
                 available: androidx.compose.ui.unit.Velocity,
             ): androidx.compose.ui.unit.Velocity {
                 if (offset.value != 0f) {
-                    offset.animateTo(
-                        0f,
-                        androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 400f),
-                    )
+                    androidx.compose.animation.core.animate(
+                        initialValue = 0f,
+                        targetValue = offset.value,
+                        animationSpec = androidx.compose.animation.core.spring(
+                            dampingRatio = 0.9f,
+                            stiffness = 400f,
+                        ),
+                    ) { value, _ -> offset.value = value }
+                    offset.value = 0f
                 }
                 return androidx.compose.ui.unit.Velocity.Zero
             }
