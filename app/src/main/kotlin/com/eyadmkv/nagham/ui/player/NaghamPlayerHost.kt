@@ -66,9 +66,19 @@ class NaghamPlayerHost(private val context: Context) : PlayerHost {
     /** The phone's own music stream, which is what the volume bar has always driven. */
     override val volume: SystemVolume = AndroidSystemVolume(context)
 
-    /** Nagham plays to the phone. There is no device list to offer. */
+    /**
+     * Nagham plays to the phone itself: no cast, no watch, no device picker. The phone is the one
+     * row the output drawer has, marked active, named what the device calls itself.
+     */
     @Composable
-    override fun rememberAudioOutputs(): List<AudioOutputDevice> = emptyList()
+    override fun rememberAudioOutputs(): List<AudioOutputDevice> = listOf(
+        AudioOutputDevice(
+            id = 0,
+            name = android.os.Build.MODEL.orEmpty(),
+            kind = AudioOutputKind.PHONE,
+            isActive = true,
+        ),
+    )
 
     @Composable
     override fun rememberOutputPicker(onOpen: () -> Unit): () -> Unit = onOpen

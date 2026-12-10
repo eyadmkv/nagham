@@ -11,10 +11,13 @@ package com.eyadmkv.nagham.ui.player
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eyadmkv.nagham.data.player.LikeStatus
 import com.eyadmkv.nagham.data.player.PlaybackPosition
 
@@ -51,6 +54,31 @@ fun PlayerScreen(
         position.report(state.positionMs, isPlaying = state.isPlaying)
     }
     val configuration = LocalConfiguration.current
+    // BitChord's screens copy a Material type style and change only its size — the artist line is
+    // titleLarge at 20sp. Nagham's own titleLarge carries a line height sized for 17sp, so the
+    // copied size clipped the descenders. The player gets a typography whose line heights follow
+    // the size that is actually set, and which never trims a descender away.
+    val base = MaterialTheme.typography
+    fun androidx.compose.ui.text.TextStyle.roomy() =
+        copy(lineHeight = (fontSize.value * 1.35f).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+    val playerType = base.copy(
+        displayLarge = base.displayLarge.roomy(),
+        displayMedium = base.displayMedium.roomy(),
+        displaySmall = base.displaySmall.roomy(),
+        headlineLarge = base.headlineLarge.roomy(),
+        headlineMedium = base.headlineMedium.roomy(),
+        headlineSmall = base.headlineSmall.roomy(),
+        titleLarge = base.titleLarge.roomy(),
+        titleMedium = base.titleMedium.roomy(),
+        titleSmall = base.titleSmall.roomy(),
+        bodyLarge = base.bodyLarge.roomy(),
+        bodyMedium = base.bodyMedium.roomy(),
+        bodySmall = base.bodySmall.roomy(),
+        labelLarge = base.labelLarge.roomy(),
+        labelMedium = base.labelMedium.roomy(),
+        labelSmall = base.labelSmall.roomy(),
+    )
+    MaterialTheme(typography = playerType) {
     NowPlayingScreen(
         song = song,
         isPlaying = state.isPlaying,
@@ -67,7 +95,9 @@ fun PlayerScreen(
         repeatMode = state.repeat,
         shuffleEnabled = state.shuffle,
         autoplayEnabled = false,
-        signedIn = false,
+        // Nagham has no YouTube account, but it does have favourites, which is what the star on
+        // the title row toggles.
+        signedIn = true,
         accountName = null,
         likeStatus = if (favourite) LikeStatus.LIKE else LikeStatus.INDIFFERENT,
         onToggleLike = onFavourite,
@@ -102,4 +132,5 @@ fun PlayerScreen(
         windowHeight = configuration.screenHeightDp.dp,
         modifier = modifier,
     )
+    }
 }
