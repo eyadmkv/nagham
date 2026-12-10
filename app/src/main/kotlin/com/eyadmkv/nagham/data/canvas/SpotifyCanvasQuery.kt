@@ -143,16 +143,23 @@ object SpotifyCanvasQuery {
     ) {
         @Volatile private var hash: String? = null
         @Volatile private var checkedAt = 0L
+        /** Whether the last look-up came back empty, so the short interval applies to it. */
+        @Volatile private var lastLookUpFailed = false
 
         @Synchronized
         fun canvasHash(forceRefresh: Boolean = false): String {
             val current = hash
             val age = now() - checkedAt
-            if (!forceRefresh && checkedAt != 0L && age < (if (current != null) FOUND_TTL_MS else MISSED_TTL_MS)) {
+            // A refresh that failed leaves the old hash in place, but it is not a hash that was
+            // just confirmed: retrying on the short interval is what finds the live one again
+            // instead of serving a stale hash for the rest of the long one.
+            val confirmed = current != null && !lastLookUpFailed
+            if (!forceRefresh && checkedAt != 0L && age < (if (confirmed) FOUND_TTL_MS else MISSED_TTL_MS)) {
                 return current ?: KNOWN_CANVAS_HASH
             }
             checkedAt = now()
             val found = lookUp()
+            lastLookUpFailed = found == null
             if (found != null) hash = found
             return hash ?: KNOWN_CANVAS_HASH
         }
