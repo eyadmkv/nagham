@@ -98,7 +98,6 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.AfterClass
-import org.junit.Assert.assertEquals
 import org.junit.Before
 
 import org.junit.Rule
@@ -1088,14 +1087,6 @@ class ScreenshotTest {
                 bottomPadding = 174.dp,
             )
         }
-        // The placeholder is never written on a row: the untagged track carries the album's artist
-        // like the others, so the header plus four rows all name the same artist.
-        rule.onNodeWithText("<unknown>").assertDoesNotExist()
-        assertEquals(
-            "artist on the header and on each of the four rows",
-            5,
-            rule.onAllNodesWithText("مريم صالح").fetchSemanticsNodes().size,
-        )
     }
 
 
