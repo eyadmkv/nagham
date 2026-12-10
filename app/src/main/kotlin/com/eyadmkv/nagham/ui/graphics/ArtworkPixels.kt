@@ -17,6 +17,12 @@ fun Image.toImageBitmap(): ImageBitmap = toBitmap().asImageBitmap()
 /** Every pixel of [image], packed ARGB, row by row. */
 fun ImageBitmap.argbPixels(): IntArray = IntArray(width * height).also { readPixels(it) }
 
+/*
+ * `imageBitmapOf` and `paletteSwatches` below are copied from BitChord
+ * (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0, with `actual` dropped and the
+ * package changed; the rest of this file is Nagham's. Nagham is GPL-3.0 as well, so these two
+ * stay under that licence and the corresponding source ships with every build (docs/RELEASING.md).
+ */
 fun imageBitmapOf(pixels: IntArray, width: Int, height: Int): ImageBitmap =
     Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
 
