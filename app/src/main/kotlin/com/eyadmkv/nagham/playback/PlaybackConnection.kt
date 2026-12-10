@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.prefs.Settings
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
@@ -20,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -44,7 +46,7 @@ data class PlayerUiState(
         get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
 }
 
-class PlaybackConnection(private val context: Context) {
+class PlaybackConnection(private val context: Context, private val settings: Settings) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
@@ -196,6 +198,7 @@ class PlaybackConnection(private val context: Context) {
     /** Clear the queue: playback stops and nothing is left to resume. */
     fun clearQueue() {
         val c = controller ?: return
+        clears++
         c.pause()
         c.clearMediaItems()
         queueStore.clear()
@@ -268,11 +271,40 @@ class PlaybackConnection(private val context: Context) {
     private val queueStore: QueuePersistence =
         FileQueueStore(java.io.File(context.filesDir, "playback/queue.json"))
 
+    /**
+     * Bumped whenever the owner empties the player. A launch restore that started before the clear
+     * must not put the queue back, whether or not deleting the snapshot succeeded.
+     */
+    private var clears = 0
+
+    /**
+     * Mirrors the resume switch: with it off the queue is not written down at all. It starts false
+     * so nothing is written before the stored preference has actually been read.
+     */
+    private var rememberQueue = false
+
     /** Covers on disk, so the session does not refetch them and shows art offline. */
     private val artwork = ArtworkCache(java.io.File(context.filesDir, "artwork"))
 
     private var lastSavedPositionMs = -1L
     private var orderBeforeShuffle: List<String> = emptyList()
+
+    init {
+        // Resume governs remembering, not only restoring. With it off nothing is written, and a
+        // snapshot left from when it was on is dropped: the switch says the app does not keep where
+        // you stopped, so it should not keep the queue's tracks and URIs either.
+        scope.launch {
+            settings.flow.collect { prefs ->
+                rememberQueue = prefs.resume
+                if (!prefs.resume) {
+                    queueStore.clear()
+                    // Nothing is on disk now, so the next checkpoint must not think this position
+                    // has already been written: turning the switch back on has to write it again.
+                    lastSavedPositionMs = -1L
+                }
+            }
+        }
+    }
 
     private fun snapshot(): QueueSnapshot? {
         val c = controller ?: return null
@@ -300,11 +332,13 @@ class PlaybackConnection(private val context: Context) {
     }
 
     private fun checkpoint(force: Boolean = false) {
+        if (!rememberQueue) return
         val c = controller ?: return
         if (!QueueCheckpoint.due(lastSavedPositionMs, c.currentPosition, force)) return
         val saved = snapshot() ?: return
-        queueStore.save(saved)
-        lastSavedPositionMs = saved.positionMs
+        // Only a write that landed moves the marker. A failed one clears it, so the next tick tries
+        // the same position again even when the player has not moved, forced save or not.
+        lastSavedPositionMs = if (queueStore.save(saved)) saved.positionMs else -1L
     }
 
     /**
@@ -314,8 +348,29 @@ class PlaybackConnection(private val context: Context) {
     private fun restoreQueue() {
         val c = controller ?: return
         if (c.mediaItemCount > 0) return
-        val saved = queueStore.load() ?: return
-        if (saved.isEmpty) return
+        val clearsBefore = clears
+        // "Resume where you stopped" is a real switch: with it off nothing is written down and
+        // nothing is put back, so the app opens with an empty player.
+        scope.launch {
+            if (!settings.flow.first().resume) {
+                // Off means nothing is kept, so a snapshot left from when it was on goes now rather
+                // than waiting on the collector: a launch with the switch already off must not
+                // leave one behind if that emission is late.
+                queueStore.clear()
+                lastSavedPositionMs = -1L
+                return@launch
+            }
+            // Reading the pref is a suspension point, so by now playback can have started, or the
+            // owner can have cleared the queue. Both are checked after the wait: the snapshot is
+            // read here rather than before it, and a clear also invalidates this restore outright.
+            if (c.mediaItemCount > 0 || clears != clearsBefore) return@launch
+            val saved = queueStore.load() ?: return@launch
+            if (saved.isEmpty) return@launch
+            putBack(c, saved)
+        }
+    }
+
+    private fun putBack(c: MediaController, saved: QueueSnapshot) {
         val items = saved.items.map { entry ->
             MediaItem.Builder()
                 .setMediaId(entry.mediaId)

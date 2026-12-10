@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham
 
+import com.eyadmkv.nagham.playback.FileQueueStore
 import com.eyadmkv.nagham.playback.QueueCheckpoint
 import com.eyadmkv.nagham.playback.QueueItem
 import com.eyadmkv.nagham.playback.QueueSnapshot
@@ -44,6 +45,21 @@ class QueueStoreTest {
         assertNull(ShuffleRestore.restore(listOf("a", "b", "c"), items))
         assertNull(ShuffleRestore.restore(listOf("a", "z"), items))
         assertNull(ShuffleRestore.restore(emptyList(), items))
+    }
+
+    @Test
+    fun aClearedQueueCannotBeLoadedBack() {
+        val file = java.io.File.createTempFile("queue", ".json")
+        val store = FileQueueStore(file)
+        assertTrue(store.save(QueueSnapshot(items = listOf(item("a"), item("b")), index = 1, positionMs = 5_000L)))
+        assertEquals(2, store.load()?.items?.size)
+        // A write cut off mid-rename leaves its staging file holding the same queue.
+        val staging = java.io.File(file.path + ".tmp")
+        staging.writeText("""{"items":[{"mediaId":"a","uri":"u/a"}]}""")
+        store.clear()
+        assertNull(store.load())
+        assertFalse(staging.exists())
+        file.delete()
     }
 
     @Test

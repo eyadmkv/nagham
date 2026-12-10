@@ -94,3 +94,64 @@ added.
   playlist import/export at all, and nothing ships until he answers. The strings stay in
   `../COPY.md` so the answer is a one-line change either way.
 - The version becomes a footer line under the last group rather than a one-row group.
+
+## Revision: the BitChord structure
+
+`../../mockups/screens/32-settings-after.png` again, rebuilt on the structure of BitChord's
+`SettingsSheet.kt` and set in Nagham's own system. The owner asked for the screen the way he
+asked for the player: take BitChord's.
+
+**What comes from BitChord.** One large title over inset cards; a header above each card; one row
+anatomy for every kind of setting (a glyph, the name, a line under it saying what the setting
+does, and on the trailing edge either a switch or the current value and a chevron); dividers that
+start at the text rather than at the card's edge; and a sub-row — no glyph, indented to the text,
+no divider — for a setting that belongs to the row above it, which is how جودة الصوت hangs off
+ابحث في YouTube Music.
+
+**What stays Nagham's.** Cairo at the app's own scale, `surface-container-high` cards at 12dp
+radius, the M3 roles the theme already defines, RTL mirrored by `start`/`end` rather than by
+hand, our Lucide glyphs at 20dp, and one scrolling page rather than BitChord's category pages:
+Nagham has twelve rows, not ninety.
+
+**Rows.** 52dp minimum, 12dp vertical padding, glyph 20dp with a 14dp gap, value at 13.5 in
+`on-surface-variant`, chevron 15dp in `outline`. Dividers are 0.5dp of `outline` at 55%, inset to
+50dp from the card's leading edge. Group headers are 12/600 in `on-surface-variant`, 20dp in,
+26dp above and 8dp below, and they are not upper-cased: Arabic has no case.
+
+**Every switch is a setting the app reads.** Two were dead and are gone from the drawing:
+
+- **البث من YouTube Music** — `prefs.streaming` was read nowhere except to decide whether to draw
+  the rows that turn it on. Streaming is part of the search tab now, so the switch had nothing
+  to switch; the row into YouTube Music search stays.
+- **الخط** and **المظهر** (the theme row the old mockup carried) were never built: nothing reads
+  `prefs.font`, and there is no theme switch behind that label.
+
+**استئناف من حيث توقفت is real now.** `PlaybackConnection` asks `prefs.resume` before it puts the
+saved queue back at launch, so off means the app opens with an empty player instead of where it
+left off. It was the one switch worth keeping rather than deleting.
+
+Off also stops the queue being remembered, not only restored: `PlaybackConnection` mirrors the
+switch, `checkpoint` writes nothing while it is off, and turning it off drops a snapshot saved
+while it was on. The reason is that a snapshot kept while the switch is off is one the person
+cannot reach: the player starts empty, so the Queue screen that holds Clear cannot be opened, and
+the tracks and URIs sit on disk with no way to discard them.
+
+**Restarting while it is off starts from an empty player, not the last song.** That is the
+intended consequence of the paragraph above, not a bug: nothing was written down while the switch
+was off, so there is nothing to come back to. It is not a claim about a queue that is still live:
+turning the switch off drops the snapshot on disk but leaves what is playing alone, and turning it
+back on in the same session lets the next checkpoint save that queue again, so a later restart can
+still come back to it. The decision lives in this file; reverting it means keeping the write and
+dropping only the restore, which is one commit (`PlaybackConnection.checkpoint` and the
+`settings.flow` collector beside it).
+
+**The fold.** The list is longer than one screen — التحديثات and the version line sit below it —
+and it scrolls, which `settingsScrollsToLastRow` proves. `settingsSwitchesAreWired` proves each
+switch writes its setting.
+
+**The switch in the drawing is the app's switch.** `NaghamSwitch` is 44×26 with no ring and
+does not mirror: the thumb sits at the left when off and at the right when on, in Arabic too.
+The mockup now draws exactly that, so the build can be compared to it; DESIGN.md still describes
+46×28 with a 2dp ring and a thumb at the trailing edge when on, and `SwitchGeometryTest` pins
+the current geometry. Reconciling the component with that paragraph is its own change, not this
+one.

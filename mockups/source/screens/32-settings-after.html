@@ -1,40 +1,60 @@
-<div class="screen set2">
+<div class="screen set3">
 <style>
-.set2 .ht{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
-.set2 .sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:14px 32px 6px;flex:none;opacity:.9}
-.set2 .grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
-.set2 .r{display:flex;align-items:center;height:46px;padding:0 16px;position:relative;gap:10px}
-.set2 .r+.r::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:1px;background:var(--outline-variant);opacity:.55}
-.set2 .r .a{font-size:14.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.set2 .r .v{font-size:13.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
-.set2 .r .ch{color:var(--outline);display:flex;flex:none}
-.set2 .r .ch svg{width:15px;height:15px}
-.set2 .r .sw{width:44px;height:26px;border-radius:13px;background:var(--primary);position:relative;flex:none}
-.set2 .r .sw i{position:absolute;top:3px;inset-inline-start:21px;width:20px;height:20px;border-radius:10px;background:var(--on-primary)}
-.set2 .r .sw.off{background:var(--sc-highest);box-shadow:inset 0 0 0 1.5px var(--outline)}
-.set2 .r .sw.off i{inset-inline-start:3px;background:var(--outline)}
-.set2 .ver{text-align:center;font-size:12px;color:var(--on-surface-variant);opacity:.65;padding:20px 0 0;flex:none}
-.set2 .sp{flex:1}
+.set3 .ht{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 14px;letter-spacing:.01em;flex:none}
+.set3 .sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.02em;padding:26px 20px 8px;flex:none}
+.set3 .grp{margin:0 16px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
+.set3 .r{display:flex;align-items:center;min-height:52px;padding:12px 16px;position:relative;gap:14px}
+.set3 .r+.r::before{content:"";position:absolute;top:0;inset-inline-start:50px;inset-inline-end:0;height:1px;background:var(--outline);opacity:.35}
+.set3 .r.sub{padding-inline-start:50px;min-height:44px}
+.set3 .r.sub::before{display:none}
+.set3 .r .g{width:20px;height:20px;stroke-width:1.8;color:var(--on-surface-variant);flex:none}
+.set3 .r .t{flex:1;min-width:0}
+.set3 .r .t b{display:block;font-size:14.5px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set3 .r .t span{display:block;font-size:12px;line-height:16px;color:var(--on-surface-variant)}
+.set3 .r .v{font-size:13.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.set3 .r .ch{color:var(--outline);display:flex;flex:none}
+.set3 .r .ch svg{width:15px;height:15px}
+.set3 .r .sw{width:44px;height:26px;border-radius:13px;background:var(--primary);position:relative;flex:none;box-shadow:none}
+.set3 .r .sw i{position:absolute;top:3px;left:21px;right:auto;inset-inline-start:auto;inset-inline-end:auto;width:20px;height:20px;border-radius:10px;background:var(--on-primary)}
+.set3 .r .sw.off{background:var(--sc-highest);box-shadow:none}
+.set3 .r .sw.off i{left:3px;right:auto;background:var(--outline)}
+.set3 .ver{text-align:center;font-size:12px;color:var(--on-surface-variant);opacity:.65;padding:20px 0 0;flex:none}
+.set3 .body{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 </style>
 {{STATUS}}
+<div class="body">
 <div class="ht">الإعدادات</div>
+
 <div class="sh">المظهر</div>
 <div class="grp">
-  <div class="r"><div class="a">اللغة</div><div class="v">العربية (فصحى)</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">الخط</div><div class="v">Cairo</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">لوحة الألوان</div><div class="v">تلقائي</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">الأرقام</div><div class="v">عربية ٠١٢٣</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">المظهر</div><div class="v">داكن</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-globe"/></svg><div class="t"><b>اللغة</b></div><div class="v">العربية (فصحى)</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-sliders-horizontal"/></svg><div class="t"><b>لوحة الألوان</b></div><div class="v">تلقائي</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-file-text"/></svg><div class="t"><b>الأرقام</b></div><div class="v">حسب اللغة</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-smartphone"/></svg><div class="t"><b>تقليل الحركة</b><span>الحركات تصير تلاشياً سريعاً بدل الانزلاق.</span></div><div class="sw off"><i></i></div></div>
+  <div class="r"><svg class="i g"><use href="#i-cloud"/></svg><div class="t"><b>كلمات من الشبكة</b><span>تُجلب الكلمات من الإنترنت حين لا تكون مدمجة في الملف.</span></div><div class="sw off"><i></i></div></div>
 </div>
+
 <div class="sh">المكتبة</div>
 <div class="grp">
-  <div class="r"><div class="a">مجلدات المكتبة</div><div class="v">٦</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">ترتيب المكتبة</div><div class="v">الاسم</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">إعادة مسح المكتبة</div><div class="v">١١:٠٤ م</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
-  <div class="r"><div class="a">استئناف من حيث توقفت</div><div class="sw"><i></i></div></div>
+  <div class="r"><svg class="i g"><use href="#i-folder-open"/></svg><div class="t"><b>مجلدات المكتبة</b></div><div class="v">٦</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-arrow-up-down"/></svg><div class="t"><b>ترتيب المكتبة</b></div><div class="v">الاسم</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-rotate-ccw"/></svg><div class="t"><b>إعادة مسح المكتبة</b></div><div class="v">١١:٠٤ م</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r"><svg class="i g"><use href="#i-clock"/></svg><div class="t"><b>استئناف من حيث توقفت</b><span>يعود التطبيق إلى آخر أغنية وموضعها.</span></div><div class="sw"><i></i></div></div>
 </div>
-<div class="ver">نغم ١٫٠٫٠</div>
-<div class="sp"></div>
+
+<div class="sh">YouTube Music</div>
+<div class="grp">
+  <div class="r"><svg class="i g"><use href="#i-search"/></svg><div class="t"><b>ابحث في YouTube Music</b></div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+  <div class="r sub"><div class="t"><b>جودة الصوت</b></div><div class="v">عالية</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+</div>
+
+<div class="sh">التحديثات</div>
+<div class="grp">
+  <div class="r"><svg class="i g"><use href="#i-download"/></svg><div class="t"><b>آخر إصدار</b></div><div class="v">تحقق الآن</div><div class="ch"><svg class="i"><use href="#i-chevron-left"/></svg></div></div>
+</div>
+
+<div class="ver">نغم ١٫٠٫١٩</div>
+</div>
 {{NAV settings}}
 {{GEST}}
 </div>

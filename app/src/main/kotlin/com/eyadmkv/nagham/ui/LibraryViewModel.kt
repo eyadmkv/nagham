@@ -53,6 +53,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setStreaming(value) }
     }
 
+    fun setResume(value: Boolean) {
+        viewModelScope.launch { app.settings.setResume(value) }
+    }
+
     fun setReduceMotion(value: Boolean) {
         viewModelScope.launch { app.settings.setReduceMotion(value) }
     }

@@ -291,4 +291,8 @@ object S {
     val t_search_remove_download: String get() = Localized.str(R.string.t_search_remove_download)
     val t_search_submit: String get() = Localized.str(R.string.t_search_submit)
     val t_more: String get() = Localized.str(R.string.t_more)
+    val t_settings_ytmusic: String get() = Localized.str(R.string.t_settings_ytmusic)
+    val t_reduce_motion_note: String get() = Localized.str(R.string.t_reduce_motion_note)
+    val t_lyrics_online_note: String get() = Localized.str(R.string.t_lyrics_online_note)
+    val t_resume_note: String get() = Localized.str(R.string.t_resume_note)
 }

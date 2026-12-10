@@ -21,7 +21,9 @@ class NaghamApp : Application() {
     val settings: Settings by lazy { Settings(this) }
     /** What has been opened from search lately. Own DataStore file, see SearchHistory. */
     val searchHistory: SearchHistory by lazy { SearchHistory(this) }
-    val playback: PlaybackConnection by lazy { PlaybackConnection(this) }
+    // The settings screen gave the connection the settings store it now reads; the search branch
+    // added the history above. Both are kept.
+    val playback: PlaybackConnection by lazy { PlaybackConnection(this, settings) }
     val lyrics: LyricsRepository by lazy { LyricsRepository(this, database, settings) }
     /** Search, browse and stream extraction. Touching it builds the client; the WebView inside it
      *  only starts when a token is actually needed. */

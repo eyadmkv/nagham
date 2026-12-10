@@ -310,6 +310,10 @@
     <string name="t_search_remove_download">Remove download</string>
     <string name="t_search_submit">Search</string>
     <string name="t_more">More</string>
+    <string name="t_settings_ytmusic">YouTube Music</string>
+    <string name="t_reduce_motion_note">Motion becomes a quick fade instead of a slide.</string>
+    <string name="t_lyrics_online_note">Lyrics are fetched online when the file has none.</string>
+    <string name="t_resume_note">The app opens on the last song, at the point you left it.</string>
     <string name="t_audio_output">Audio output</string>
     <string name="t_sleep_timer">Sleep timer</string>
 </resources>
