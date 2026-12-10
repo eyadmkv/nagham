@@ -52,13 +52,41 @@ class LyricsRepository(
         val key = keyOf(track)
         cached(key)?.let { return it }
         if (!onlineEnabled()) return null
-        // Off the main thread, deliberately. Every provider below is a blocking HttpURLConnection
-        // call, and the caller is a viewModelScope launch, which runs on Main: on Main the
-        // connection is refused with NetworkOnMainThreadException, which each provider catches and
-        // reports as "nothing found". That is why every track came back empty and the pane waited
-        // on its placeholder for good, with the online lookup turned on and working fine.
-        return withContext(Dispatchers.IO) {
-            val query = LyricsQuery(track.title, track.artist, track.album, track.durationMs)
+        return chain(LyricsQuery(track.title, track.artist, track.album, track.durationMs), key, track.durationMs)
+    }
+
+    /**
+     * The words for a stream.
+     *
+     * A stream has no file and no library row - its media id is a video id - so there is no tag and
+     * no sidecar to read, and the query is built from what the player itself is showing. Everything
+     * after that is the same chain: the cache, then the providers in order.
+     */
+    suspend fun forStream(
+        mediaId: String,
+        title: String,
+        artist: String,
+        album: String,
+        durationMs: Long,
+    ): Lyrics? {
+        if (title.isBlank()) return null
+        val key = streamKey(mediaId, title, artist)
+        cached(key)?.let { return it }
+        if (!onlineEnabled()) return null
+        return chain(LyricsQuery(title, artist, album, durationMs), key, durationMs)
+    }
+
+    /**
+     * The provider chain itself.
+     *
+     * Off the main thread, deliberately. Every provider is a blocking HttpURLConnection call, and
+     * the caller is a viewModelScope launch, which runs on Main: on Main the connection is refused
+     * with NetworkOnMainThreadException, which each provider catches and reports as "nothing found".
+     * That is why every track came back empty and the pane waited on its placeholder for good, with
+     * the online lookup turned on and working fine.
+     */
+    private suspend fun chain(query: LyricsQuery, key: String, durationMs: Long): Lyrics? =
+        withContext(Dispatchers.IO) {
             // Each provider gets 2.5s and the whole chain 6s, so a slow service never holds the screen.
             val deadline = System.currentTimeMillis() + 6_000
             for (provider in providers) {
@@ -67,14 +95,13 @@ class LyricsRepository(
                 val found = runCatching {
                     withTimeout(minOf(2_500L, left)) { provider.fetch(query) }
                 }.getOrNull() ?: continue
-                if (!matchesRecording(found, track.durationMs)) continue
+                if (!matchesRecording(found, durationMs)) continue
                 store(key, found, hit = true)
                 return@withContext found
             }
             store(key, null, hit = false)
             null
         }
-    }
 
     /** Cached words, when they are still fresh. */
     suspend fun cached(track: Track): Lyrics? = cached(keyOf(track))
@@ -138,6 +165,13 @@ class LyricsRepository(
 
     private fun keyOf(track: Track): String =
         "${track.title.trim().lowercase()}|${track.artist.trim().lowercase()}|${track.durationMs / 1000}"
+
+    /**
+     * A stream's cache key. The video id names the recording exactly, so it leads; the title and
+     * artist are there so a re-upload with a new id is not served the old one's words by accident.
+     */
+    private fun streamKey(mediaId: String, title: String, artist: String): String =
+        "stream:$mediaId|${title.trim().lowercase()}|${artist.trim().lowercase()}"
 
     // ---- local first ------------------------------------------------------------------------
 
