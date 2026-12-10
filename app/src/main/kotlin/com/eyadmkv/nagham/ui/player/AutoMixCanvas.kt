@@ -266,9 +266,15 @@ internal fun rememberAutoMixCanvasPair(
                     val tracks = pair.start(state, currentEntry, artworkGate) ?: return@collect
                     active = tracks
                     sealed = false
-                    val index = state.incoming.armedIndex
-                    val song = currentQueue.getOrNull(index)?.takeIf {
-                        coverOccurrence(it, currentQueue, index) == tracks.incoming && !showsMusicVideo(it)
+                    // The armed index is the index at arming time, not a live one: a queue edit
+                    // before the first sample of this generation pointed it at another song, the
+                    // collector returned here, and the later samples of the generation never look
+                    // again - so the incoming Canvas was dropped even with a clip cached. The
+                    // occurrence the mix named is found in the live queue instead.
+                    val song = currentQueue.indices.firstNotNullOfOrNull { index ->
+                        currentQueue[index].takeIf {
+                            coverOccurrence(it, currentQueue, index) == tracks.incoming && !showsMusicVideo(it)
+                        }
                     } ?: return@collect
                     resolve = launch {
                         val clip = try {
