@@ -427,6 +427,19 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
      */
     fun removeDownload(id: String) {
         val task = downloads.task(id) ?: return
+        val published = task.publishedUri
+        if (published != null) {
+            // Published into the media collection: deleting the row deletes the file, and the
+            // private path it was staged at is long gone.
+            val removed = runCatching {
+                app.contentResolver.delete(android.net.Uri.parse(published), null, null) > 0
+            }.getOrDefault(false)
+            if (!removed) return
+            downloads.remove(id)
+            publishDownloads()
+            refresh()
+            return
+        }
         if (task.state == com.eyadmkv.nagham.download.DownloadState.Done) {
             val file = java.io.File(task.targetPath)
             // Downloads made before the path carried the video id can share a file. The file is
@@ -460,10 +473,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private fun drain() {
         if (draining) return
         draining = true
+        var finished = false
         viewModelScope.launch {
             try {
+                val publisher = com.eyadmkv.nagham.download.DownloadPublisher(app)
                 val worker = com.eyadmkv.nagham.download.DownloadWorker(
                     queue = downloads,
+                    publish = { task, file -> publisher.publish(task, file) },
                     fetch = { task, sink ->
                         app.streaming.download(task.id, sink) { written, total ->
                             if (total > 0L) {
@@ -484,11 +500,17 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                         }
                     }
                     publishDownloads()
+                    if (outcomes.any { it is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Done }) {
+                        // The file is in the media collection now; the library is a MediaStore
+                        // query, so it only shows up after a scan.
+                        finished = true
+                    }
                     val again = outcomes.any {
                         it is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Failed && it.retrying
                     }
                     if (!again) break
                 }
+                if (finished) refresh()
             } finally {
                 draining = false
                 publishDownloads()

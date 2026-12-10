@@ -109,10 +109,21 @@ private fun NaghamRoot() {
         vm.setPermission(granted)
     }
 
+    // Android 8 and 9 need the write permission as well, because a download is published by
+    // writing it into the public Music folder there. Its answer does not change what the library
+    // can read, so it is asked through its own launcher and only where it is needed.
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
         vm.setPermission(granted)
         if (!granted) launcher.launch(audioPermission())
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            val canWrite = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!canWrite) writeLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
         app.playback.connect()
         vm.checkForUpdate()
     }

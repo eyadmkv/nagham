@@ -18,6 +18,14 @@ class DownloadWorker(
     private val queue: DownloadQueue,
     private val fetch: suspend (DownloadTask, File) -> Unit,
     private val validate: (DownloadTask, File) -> Boolean = { _, file -> defaultValidate(file) },
+    /**
+     * Puts the finished file where the library reads, and answers with its uri there.
+     *
+     * Injected like [fetch] because it needs a Context and this class is tested without one. A
+     * null answer means the file could not be published; the task says so instead of reporting a
+     * download the library will never list.
+     */
+    private val publish: (DownloadTask, File) -> String? = { _, _ -> null },
 ) {
 
     /** Runs the queue until it is empty or [maxTasks] are done. */
@@ -52,7 +60,15 @@ class DownloadWorker(
                     target.writeBytes(temp.readBytes())
                     temp.delete()
                 }
+                val published = publish(task, target)
                 queue.onComplete(task.id, validated = true)
+                if (published != null) {
+                    queue.onPublished(task.id, published)
+                    // The private copy was only the staging file: the collection owns it now.
+                    target.delete()
+                } else {
+                    queue.onNotInLibrary(task.id)
+                }
                 Outcome.Done(task.id)
             }
         } catch (error: Throwable) {
