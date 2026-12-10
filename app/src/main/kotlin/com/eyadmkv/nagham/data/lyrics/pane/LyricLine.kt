@@ -272,7 +272,10 @@ data class LyricLine(
      */
     val endMs: Long
         get() {
-            val lead = words.lastOrNull()?.endMs ?: sungUntilMs ?: timeMs
+            // The latest end, not the last word's: a provider can time a line's words out of text
+            // order (a translation span, a repeat moved to the end), and taking the last one in
+            // text order then cut the line short - and with it the sweep, which reads this.
+            val lead = words.maxOfOrNull { it.endMs } ?: sungUntilMs ?: timeMs
             return maxOf(lead, background?.endMs ?: lead)
         }
 
