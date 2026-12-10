@@ -218,8 +218,16 @@ internal fun QueueSwipeRow(
             .onSizeChanged { width = it.width.toFloat() }
             .semantics {
                 customActions = buildList {
-                    if (enabled) add(accessibilityAction(removeLabel, QueueSwipeAction.REMOVE))
-                    if (enabled) add(accessibilityAction(queueLabel, QueueSwipeAction.QUEUE))
+                    // Only what this row can actually do. Both actions were offered whenever the
+                    // row was enabled, so TalkBack announced Remove on a row the queue could not
+                    // remove and Play next on a queue with no move callback - and choosing one did
+                    // nothing at all, which reads as a broken screen rather than an absent action.
+                    if (enabled && canCommit(track, QueueSwipeAction.REMOVE)) {
+                        add(accessibilityAction(removeLabel, QueueSwipeAction.REMOVE))
+                    }
+                    if (enabled && canCommit(track, QueueSwipeAction.QUEUE)) {
+                        add(accessibilityAction(queueLabel, QueueSwipeAction.QUEUE))
+                    }
                 }
             }
             .pointerInput(track.key, enabled, committing, ltr) {
