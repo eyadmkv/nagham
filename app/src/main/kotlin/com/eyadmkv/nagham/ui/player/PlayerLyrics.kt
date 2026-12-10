@@ -1095,9 +1095,13 @@ private fun ContentDrawScope.glowGrown(
             word.sampleInto(char - span.first, positionMs, growth)
             if (growth.bloom <= 0.01f) continue
             val visualLine = layout.getLineForOffset(char)
-            // Row-aware, for the same reason the sweep is; see [xOn].
-            val from = layout.xOn(char, visualLine, inset)
-            val to = layout.xOn(char + 1, visualLine, inset)
+            // Row-aware, for the same reason the sweep is; see [xOn]. xOn answers in reading
+            // order, so on an RTL row the later character is the smaller x: the box is the pair
+            // the right way round, and without this every letter of an Arabic line was skipped.
+            val a = layout.xOn(char, visualLine, inset)
+            val b = layout.xOn(char + 1, visualLine, inset)
+            val from = minOf(a, b)
+            val to = maxOf(a, b)
             if (to <= from) continue
             val dx = growth.shift * em
             val dy = -growth.rise * peak * fall
@@ -1168,7 +1172,10 @@ private fun ContentDrawScope.riseWith(
         val top = layout.getLineTop(visualLine) + inset
         val bottom = layout.getLineBottom(visualLine) + inset
         var at = lineStart
-        var edge = layout.getLineLeft(visualLine) + inset
+        // The row is walked from the side it starts on: an RTL row begins at its right edge and
+        // moves left, so the flat run before the first risen word is measured from there.
+        val rtlRow = layout.lineIsRtl(visualLine)
+        var edge = if (rtlRow) layout.getLineRight(visualLine) + inset else layout.getLineLeft(visualLine) + inset
         for (index in line.words.indices) {
             val span = line.wordSpans[index]
             val start = maxOf(span.first, lineStart)
@@ -1184,14 +1191,18 @@ private fun ContentDrawScope.riseWith(
             // A word with nothing happening to it is left to the flat run,
             // which is the whole of the line for all but a syllable of it.
             if (held == null && lift <= 0.01f) continue
-            val from = layout.xOn(start, visualLine, inset)
-            val to = layout.xOn(end, visualLine, inset)
+            // xOn answers in reading order, so the two ends of an RTL word arrive the other way
+            // round; the band itself is always a left-to-right box.
+            val a = layout.xOn(start, visualLine, inset)
+            val b = layout.xOn(end, visualLine, inset)
+            val from = minOf(a, b)
+            val to = maxOf(a, b)
             // Nothing to cut. Left where it is rather than stepped over, so the
             // flat run still has it and the row keeps its words.
             if (to <= from) continue
             // Everything between the last risen word and this one is flat, and
             // goes down in a single piece however many words that spans.
-            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            if (start > at) sliceRisen(minOf(edge, from), top, maxOf(edge, from), bottom, 0f)
             if (held != null) {
                 growEach(
                     layout, held, line, positionMs, visualLine,
@@ -1203,10 +1214,11 @@ private fun ContentDrawScope.riseWith(
                 sliceRisen(from, top - peak, to, bottom, -lift * peak)
             }
             at = end
-            edge = to
+            edge = if (rtlRow) from else to
         }
         if (at < lineEnd) {
-            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+            val rest = if (rtlRow) layout.getLineLeft(visualLine) + inset else layout.getLineRight(visualLine) + inset
+            sliceRisen(minOf(edge, rest), top, maxOf(edge, rest), bottom, 0f)
         }
     }
 }
@@ -1252,8 +1264,12 @@ private fun ContentDrawScope.growEach(
     val middle = (top + bottom) / 2f
     for (char in start until end) {
         word.sampleInto(char - first, positionMs, growth)
-        val from = layout.xOn(char, visualLine, inset)
-        val to = layout.xOn(char + 1, visualLine, inset)
+        // The pair the right way round, as in [glowGrown]: on an RTL row the later character
+        // sits further left, and the letter was skipped instead of swollen.
+        val a = layout.xOn(char, visualLine, inset)
+        val b = layout.xOn(char + 1, visualLine, inset)
+        val from = minOf(a, b)
+        val to = maxOf(a, b)
         if (to <= from) continue
         val dx = growth.shift * em
         val dy = -growth.rise * peak * fall
@@ -1299,14 +1315,19 @@ private fun ContentDrawScope.growEach(
  * need special handling because getLineLeft / getLineRight return physical
  * bounding-box edges (always left ≤ right), not paragraph-direction edges.
  */
+private fun TextLayoutResult.lineIsRtl(visualLine: Int): Boolean {
+    val lineStart = getLineStart(visualLine)
+    return getParagraphDirection(lineStart.coerceIn(0, (layoutInput.text.length - 1).coerceAtLeast(0))) ==
+        androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
+}
+
 private fun TextLayoutResult.xOn(offset: Int, visualLine: Int, inset: Float): Float {
     val lineStart = getLineStart(visualLine)
     val lineEndVisible = getLineEnd(visualLine, visibleEnd = true)
     val lineLeft = getLineLeft(visualLine) + inset
     val lineRight = getLineRight(visualLine) + inset
 
-    val rtl = getParagraphDirection(lineStart.coerceIn(0, (layoutInput.text.length - 1).coerceAtLeast(0))) ==
-              androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
+    val rtl = lineIsRtl(visualLine)
 
     return when {
         offset <= lineStart -> if (rtl) lineRight else lineLeft
