@@ -4566,7 +4566,7 @@ fun NowPlayingScreen(
                     // left to their own height — the sung line a 20sp box, the
                     // loading, "not available", status and blank lines titleMedium's
                     // 24sp, taller again in Devanagari or Thai — so every track change
-                    // (sung line → loading line) grew the deck and shrank the sleeve.
+                    // (sung line to loading line) grew the deck and shrank the sleeve.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()

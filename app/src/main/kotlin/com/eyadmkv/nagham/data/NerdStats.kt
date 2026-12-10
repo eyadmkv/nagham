@@ -437,9 +437,9 @@ object NerdStats {
      * both halves:
      *
      * ```
-     *   15:12:11  upgraded to FLAC at 4759ms      ← last session
+     *   15:12:11  upgraded to FLAC at 4759ms      <- last session
      *   ——— app closed, service destroyed ———
-     *   15:13:38  AdEKgwUqPKI <- audio/opus       ← played from the cache
+     *   15:13:38  AdEKgwUqPKI <- audio/opus       <- played from the cache
      * ```
      *
      * Between those two lines the Now Playing screen read "Lossless" over a

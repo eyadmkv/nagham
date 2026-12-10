@@ -736,8 +736,10 @@ private class Camelot(val code: String, val color: Color)
 
 /** Pitch classes as the analyzer spells them, sharps and flats both. */
 private val PitchClasses = mapOf(
-    "C" to 0, "C♯" to 1, "D♭" to 1, "D" to 2, "D♯" to 3, "E♭" to 3, "E" to 4, "F" to 5,
-    "F♯" to 6, "G♭" to 6, "G" to 7, "G♯" to 8, "A♭" to 8, "A" to 9, "A♯" to 10, "B♭" to 10, "B" to 11,
+    // The analyzer spells sharps and flats as signs; written as escapes so the source carries no
+    // glyph, which is the same string at runtime.
+    "C" to 0, "C\u266F" to 1, "D\u266D" to 1, "D" to 2, "D\u266F" to 3, "E\u266D" to 3, "E" to 4, "F" to 5,
+    "F\u266F" to 6, "G\u266D" to 6, "G" to 7, "G\u266F" to 8, "A\u266D" to 8, "A" to 9, "A\u266F" to 10, "B\u266D" to 10, "B" to 11,
 )
 
 /** Camelot wheel numbers by pitch class: major keys are the B ring, minor keys the A ring. */
@@ -747,9 +749,9 @@ private val MinorCamelot = intArrayOf(5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10)
 /** The wheel's hue for each number, 1 through 12. */
 private val CamelotHues = floatArrayOf(165f, 135f, 100f, 55f, 30f, 10f, 345f, 310f, 280f, 245f, 215f, 190f)
 
-/** "F minor" → 4A, tinted the way DJ software colours its key wheel; null for a key it cannot read. */
+/** "F minor" gives 4A, tinted the way DJ software colours its key wheel; null for a key it cannot read. */
 private fun camelotOf(key: String): Camelot? {
-    val parts = key.trim().replace('#', '♯').replace('b', '♭').split(' ')
+    val parts = key.trim().replace('#', '\u266F').replace('b', '\u266D').split(' ')
     if (parts.size != 2) return null
     val pitch = PitchClasses[parts[0].replaceFirstChar { it.uppercase() }] ?: return null
     val minor = when (parts[1].lowercase(Locale.ROOT)) {

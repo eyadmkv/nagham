@@ -66,7 +66,7 @@ class MixDeck(
     val artworkUrl: String?,
     /** The analysed tempo, or 0 when there is none. */
     val bpm: Double,
-    /** As the analyzer names it — "A♭ minor" — or blank. */
+    /** As the analyzer names it, A flat minor for instance, or blank. */
     val key: String,
     val durationMs: Long,
     /**
