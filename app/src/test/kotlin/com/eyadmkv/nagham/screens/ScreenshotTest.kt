@@ -825,12 +825,14 @@ class ScreenshotTest {
     }
 
     @Test
-    fun nowPlaying() = shot("06-now-playing") {
+    fun nowPlaying(): Unit {
         // The player reads its host for settings, volume and artwork; without it the screen has
-        // nothing to draw from when this test runs on its own.
+        // nothing to draw from when this test runs on its own. Installed before the content is
+        // composed rather than inside it, so the screenshot never depends on another test having
+        // installed the hosts first, and composing does not do the installing.
         installNaghamPlayerHost(rule.activity.applicationContext)
         installNaghamAppUi()
-        PlayerScreen(
+        shot("06-now-playing") { PlayerScreen(
             state = playerScreenState(player, SongAdapter.fromTrack(tracks.first())),
             arabicDigits = true,
             onClose = {},
