@@ -34,6 +34,14 @@ data class PlayerUiState(
     val artist: String = "",
     val artUri: String? = null,
     val positionMs: Long = 0L,
+    /**
+     * When [positionMs] was read, on `System.nanoTime()`'s clock.
+     *
+     * The playhead and the moment it was true are read together here, because this is the only
+     * place that reads it. A consumer that assumed the sample was taken when it arrived ran the
+     * lyrics ahead of the audio by however long the state took to reach it.
+     */
+    val sampledAtNanos: Long = 0L,
     val durationMs: Long = 0L,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
@@ -133,6 +141,8 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     private fun publish() {
         val c = controller ?: return
         val item = c.currentMediaItem
+        val positionMs = c.currentPosition.coerceAtLeast(0L)
+        val sampledAtNanos = System.nanoTime()
         _state.update {
             PlayerUiState(
                 connected = true,
@@ -140,7 +150,8 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 title = item?.mediaMetadata?.title?.toString() ?: "",
                 artist = item?.mediaMetadata?.artist?.toString() ?: "",
                 artUri = item?.mediaMetadata?.artworkUri?.toString(),
-                positionMs = c.currentPosition.coerceAtLeast(0L),
+                positionMs = positionMs,
+                sampledAtNanos = sampledAtNanos,
                 durationMs = c.duration.coerceAtLeast(0L),
                 hasNext = c.hasNextMediaItem(),
                 hasPrevious = c.hasPreviousMediaItem(),

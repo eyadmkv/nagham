@@ -74,7 +74,14 @@ fun PlayerScreen(
     val song = state.song ?: return
     val position = remember { PlaybackPosition() }
     LaunchedEffect(state.positionMs, state.isPlaying) {
-        position.report(state.positionMs, isPlaying = state.isPlaying)
+        position.report(
+            state.positionMs,
+            // The reading carries the moment the session took it. Stamping it on arrival, which
+            // the default did, put every sample behind the audio by the time the state took to
+            // reach here, which is what the lyrics ran ahead on.
+            sampledAtNanos = state.sampledAtNanos.takeIf { it > 0L } ?: System.nanoTime(),
+            isPlaying = state.isPlaying,
+        )
     }
     // Mapped once per lyric set rather than on every playhead tick: the sweep reads the word
     // timings, the mapping never changes while the same words are on screen.

@@ -35,6 +35,12 @@ data class PlayerScreenState(
     val song: Song? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
+    /**
+     * When [positionMs] was true, on the same clock [PlaybackPosition.report] takes. The session
+     * samples the playhead on its own tick, so a consumer that stamps the sample on arrival is
+     * behind it by however long the state took to travel.
+     */
+    val sampledAtNanos: Long = 0L,
     val durationMs: Long = 0L,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
@@ -88,6 +94,7 @@ fun playerScreenState(
         song = track,
         isPlaying = player.isPlaying,
         positionMs = player.positionMs,
+        sampledAtNanos = player.sampledAtNanos,
         durationMs = player.durationMs,
         hasNext = player.hasNext,
         hasPrevious = player.hasPrevious,
