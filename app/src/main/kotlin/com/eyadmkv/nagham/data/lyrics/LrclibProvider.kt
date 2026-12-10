@@ -82,12 +82,12 @@ class LrclibProvider(private val timeoutMs: Int = 6_000) : LyricsProvider {
         return bestSynced(body, seconds)
     }
 
-    private companion object {
+    companion object {
         /**
          * Read the way BitChord reads it (kotlinx-serialization), which is also what lets the
          * selection below be tested on the JVM: android.jar's org.json throws "not mocked" there.
          */
-        val json = Json { ignoreUnknownKeys = true; isLenient = true }
+        private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
         /** The `syncedLyrics` of the hit closest in length to [seconds], for a search response. */
         internal fun bestSynced(body: String, seconds: Int): String? {
