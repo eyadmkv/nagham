@@ -1129,6 +1129,38 @@ class ScreenshotTest {
 
 
     /**
+     * The chrome over a list that reaches under it: twelve rows, so the last few sit behind the
+     * capsule and the pill. This is the frame that showed a track's clipped title reading through
+     * the capsule, level with its second line, before the scrim covered the whole stack.
+     */
+    @Test
+    fun chromeScrim() = shot("100-chrome-scrim") {
+        val many = (1..12).map { i ->
+            t(i.toLong(), "track " + i, "مريم صالح", "لخفة", 200_000L + i, i.toLong(), "Music/لخفة/")
+        }
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AlbumScreen(
+                album = library.albums.first(),
+                tracks = many,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 152.dp,
+            )
+        }
+    }
+
+    /**
      * A file with no artist tag. MediaStore leaves `<unknown>` on it, which is not blank, so the
      * row used to draw the placeholder and the name line then suppressed it: the line went empty
      * on an album whose artist is known. One row, so it is the first thing the frame shows.
