@@ -597,6 +597,10 @@ class PlayerScreenshotTest {
                 mediaId = "1",
             ),
             onShare = {},
+            // What the app passes for a library track: a local file has a playlist entry behind
+            // it, so the row is there. Left out, the render would show a shorter sheet than the
+            // one a person opens.
+            onAddToPlaylist = {},
             onOpenAlbum = {},
             onOpenTimer = {},
             onRemoveDownload = {},
