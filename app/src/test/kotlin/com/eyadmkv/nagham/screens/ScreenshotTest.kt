@@ -1139,6 +1139,50 @@ class ScreenshotTest {
     @Test fun artworkWarmLight() = artworkAlbum("107-artwork-warm-light", 0xFF783629, 0xFFF18232, false)
     @Test fun artworkGreyLight() = artworkAlbum("108-artwork-grey-light", 0xFF4A4A4A, 0xFF888888, false)
 
+    @Test fun artworkSaturatedBlueDark() = artworkContrastFrame("113-artwork-saturated-blue-dark", true)
+    @Test fun artworkSaturatedBlueLight() = artworkContrastFrame("114-artwork-saturated-blue-light", false)
+
+    private fun artworkContrastFrame(name: String, dark: Boolean) {
+        val cover = artworkFixture(name, 0xFF0000FF, 0xFF0000FF)
+        val ready = java.util.concurrent.atomic.AtomicBoolean(false)
+        rule.setContent {
+            NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
+                val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                androidx.compose.runtime.SideEffect { ready.set(scheme.surface.blue > scheme.surface.red + 0.05f) }
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize().background(scheme.surface).padding(horizontal = 20.dp, vertical = 38.dp),
+                ) {
+                    ArtworkContrastBlock("على الخلفية", scheme.surface)
+                    ArtworkContrastBlock("على البطاقة", scheme.surfaceContainerHigh)
+                }
+            }
+        }
+        rule.waitUntil(timeoutMillis = 15_000) { ready.get() }
+        capture(name)
+    }
+
+    @Composable
+    private fun ArtworkContrastBlock(title: String, surface: Color) {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().background(surface).padding(18.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.material3.Text(title, style = com.eyadmkv.nagham.ui.theme.NaghamType.headline, color = scheme.onSurface)
+            androidx.compose.material3.Text("الأغنية الحالية", style = com.eyadmkv.nagham.ui.theme.NaghamType.listTitle, color = scheme.primary)
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                com.eyadmkv.nagham.ui.components.IconBtn(
+                    com.eyadmkv.nagham.ui.components.Ic.heart, "المفضلة", {}, tint = scheme.primary,
+                )
+                com.eyadmkv.nagham.ui.components.NaghamChip("الأغاني", selected = true, onClick = {})
+                com.eyadmkv.nagham.ui.components.FilledButton("تشغيل", com.eyadmkv.nagham.ui.components.Ic.play, {})
+            }
+        }
+    }
+
     private fun artworkAlbum(name: String, base: Long, detail: Long, dark: Boolean) {
         val cover = artworkFixture(name, base, detail)
         val track = tracks.first()

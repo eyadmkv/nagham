@@ -4,6 +4,8 @@ import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -80,10 +82,21 @@ fun NaghamTheme(
     }
 }
 
-private fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
-    val accentInk = if (accent.luminance() > 0.179f) Color.Black else Color.White
+internal fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
+    // BitChord's accent is a palette output, not a contrast guarantee for Nagham's text,
+    // controls, and selected chips. Move it toward the theme's readable ink only as needed.
+    val surfaces = listOf(background, wash, elevated)
+    val readableAccent = (0..32).asSequence()
+        .map { step -> lerp(accent, onBackground, step / 32f) }
+        .firstOrNull { candidate ->
+            surfaces.all { surface ->
+                artworkContrast(candidate, surface) >= 4.5f &&
+                    artworkContrast(candidate, candidate.copy(alpha = 0.18f).compositeOver(surface)) >= 4.5f
+            }
+        } ?: onBackground
+    val accentInk = if (readableAccent.luminance() > 0.179f) Color.Black else Color.White
     return base.copy(
-        primary = accent,
+        primary = readableAccent,
         onPrimary = accentInk,
         primaryContainer = elevated,
         onPrimaryContainer = onBackground,
@@ -100,6 +113,12 @@ private fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
         surfaceContainerHighest = elevated,
         outlineVariant = divider,
     )
+}
+
+private fun artworkContrast(a: Color, b: Color): Float {
+    val first = a.luminance()
+    val second = b.luminance()
+    return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
 }
 
 /** The artwork input is the current session item, never the album being browsed. */
