@@ -210,6 +210,30 @@ class PlayerScreenshotTest {
         }
     }
 
+    /**
+     * The pane with nothing to show, which is the state 1.1.0 could not reach: the chain came back
+     * empty, the flag stayed false, and the pane waited on its placeholder for good. This is what a
+     * track with no lyrics anywhere looks like now: the status line says so in words, and the pane
+     * body stops asking to be waited on.
+     */
+    @Test
+    fun lyricsNone() = shot("57-lyrics-none") {
+        PlayerScreen(
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = null,
+            lyricsUnavailable = true,
+        )
+    }
+
     /** The same words credited to a provider whose terms require a link: lrc.red. */
     private val creditedLyrics = arabicLyrics.copy(source = LyricsSource.LrcRed)
 

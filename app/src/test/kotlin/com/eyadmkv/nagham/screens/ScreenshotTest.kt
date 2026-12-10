@@ -41,6 +41,7 @@ import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
+import com.eyadmkv.nagham.ui.S
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.components.NaghamSwitch
@@ -480,6 +481,10 @@ class ScreenshotTest {
                 onRescan = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
+                // The line the app actually draws. Without this the render falls back to the
+                // default, which is the app's own name, and the foot of the screen read as the
+                // name with no version number under it.
+                versionLabel = S.t_version_label(com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
                 scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
             )
         }
