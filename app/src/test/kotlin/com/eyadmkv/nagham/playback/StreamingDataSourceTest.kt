@@ -57,7 +57,12 @@ class StreamingDataSourceTest {
         writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8))
     }
 
-    @Test
+    /*
+     * Both cases carry a timeout. A fixture that lies should fail in a minute rather than pull
+     * from a mocked transport until the heap runs out: the OOM that cost two CI runs and left a
+     * worker wedged for 25 minutes started here, and nothing in the harness noticed.
+     */
+    @Test(timeout = 60_000)
     fun aLocalFileOpensThroughTheUpstreamThePlayerInstalls() {
         val file = localFile()
         Robolectric.setupContentProvider(LocalAudioProvider::class.java, "nagham.test")
@@ -70,13 +75,14 @@ class StreamingDataSourceTest {
             assertThat(length).isEqualTo(file.length())
             val buffer = ByteArray(file.length().toInt())
             assertThat(source.read(buffer, 0, buffer.size)).isEqualTo(buffer.size)
-            assertThat(buffer.toList()).containsExactly(1, 2, 3, 4, 5, 6, 7, 8).inOrder()
+            assertThat(buffer.toList().map { it.toInt() })
+                .containsExactly(1, 2, 3, 4, 5, 6, 7, 8).inOrder()
         } finally {
             source.close()
         }
     }
 
-    @Test
+    @Test(timeout = 60_000)
     fun theHttpOnlyUpstreamTheShippedBuildUsedCannotOpenOne() {
         val file = localFile()
         Robolectric.setupContentProvider(LocalAudioProvider::class.java, "nagham.test")
