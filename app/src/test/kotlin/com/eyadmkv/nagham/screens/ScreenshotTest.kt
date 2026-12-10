@@ -114,7 +114,10 @@ class ScreenshotTest {
      */
     @Before
     fun coilResolvesBeforeTheFrameIsDrawn() {
-        SingletonImageLoader.setSafe { context ->
+        // setSafe throws once the singleton has been read, and another screenshot class draws
+        // first, so the checked variant fails every capture here. setUnsafe replaces the loader
+        // outright, which is what Coil 2's setImageLoader did.
+        SingletonImageLoader.setUnsafe { context ->
             ImageLoader.Builder(context)
                 .fetcherCoroutineContext(Dispatchers.Unconfined)
                 .decoderCoroutineContext(Dispatchers.Unconfined)
