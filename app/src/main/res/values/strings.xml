@@ -301,4 +301,5 @@
     <string name="t_reduce_motion_note">الحركات تصير تلاشياً سريعاً بدل الانزلاق.</string>
     <string name="t_lyrics_online_note">تُجلب الكلمات من الإنترنت حين لا تكون مدمجة في الملف.</string>
     <string name="t_resume_note">يعود التطبيق إلى آخر أغنية وموضعها.</string>
+    <string name="t_audio_output">إخراج الصوت</string>
 </resources>

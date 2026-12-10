@@ -64,7 +64,9 @@ import com.eyadmkv.nagham.ui.screens.RadioScreen
 import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
-import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.data.player.SongAdapter
+import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.player.playerScreenState
 import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
@@ -552,10 +554,10 @@ class ScreenshotTest {
 
     @Test
     fun nowPlaying() = shot("06-now-playing") {
-        NowPlayingScreen(
-            player = player,
+        PlayerScreen(
+            state = playerScreenState(player, SongAdapter.fromTrack(tracks.first())),
             arabicDigits = true,
-            onBack = {},
+            onClose = {},
             onToggle = {},
             onNext = {},
             onPrevious = {},
