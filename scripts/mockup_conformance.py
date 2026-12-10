@@ -44,6 +44,7 @@ unapproved target would bless the wrong design.
 """
 import argparse
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -65,8 +66,12 @@ BASELINE = os.path.join(ROOT, "mockups", "conformance-baseline.json")
 TOLERANCE = 10
 
 # Everything a change to which can change what the harness draws. The conformance harness, the
-# mockups and this script are deliberately absent: they change how the screens are measured or
-# compared, not the pixels Robolectric produces.
+# mockup screens (mockups/screens) and this script are deliberately absent: they change how the
+# screens are measured or compared, not the pixels Robolectric produces. The artwork is the one
+# exception, and it is not a mockup in that sense: the harness loads every album sleeve from
+# mockups/art while it draws (ScreenshotTest.art and artDir, and the provider that answers the
+# fixture's art URIs), so a commit that changes only a sleeve changes the pixels and has to move
+# this tree hash like any other source.
 RENDER_SOURCES = (
     "app/src/main",
     "app/src/test",
@@ -79,6 +84,9 @@ RENDER_SOURCES = (
     # The workflow pins the JDK the tests run on and filters the classes that draw, and a JDK
     # change moves glyph rasterisation. It is an input to the pixels, so it is one of these.
     ".github/workflows",
+    # Read by the harness while it draws rather than drawn by it: the sleeves the fixture's albums
+    # answer with. See the note above.
+    "mockups/art",
 )
 
 # Outside all of this, and known: Robolectric downloads its android-all runtime at test time.
@@ -92,8 +100,15 @@ COLS, ROWS = 12, 26
 
 
 def load_refs():
-    with open(REFS, encoding="utf-8") as f:
-        return json.load(f)
+    """The reference mapping, and the digest of the bytes it was parsed from.
+
+    The digest is taken from the same bytes that were parsed, not from a second read of the file:
+    a mapping replaced in between would be recorded as the one these numbers were measured
+    against while the numbers came from the other.
+    """
+    with open(REFS, "rb") as f:
+        raw = f.read()
+    return json.loads(raw.decode("utf-8")), hashlib.sha256(raw).hexdigest()
 
 
 def load_baseline():
@@ -119,12 +134,15 @@ def sha256_file(path):
     return h.hexdigest()
 
 
-def reference_bindings(refs):
+def reference_bindings(refs, index):
     """The digest of every reference a measured screen is measured against, and of the mapping.
 
     A number in the baseline means "this render was this far from that file". If the file can
     change without the baseline noticing, the number quietly means something else, and a redraw
     that lands inside the slack passes as though nothing moved.
+
+    [index] is the digest of the mapping bytes [refs] was parsed from, passed in rather than
+    re-read here, so the mapping and its digest always describe the same bytes.
     """
     bound = {}
     for rec in refs["screens"]:
@@ -133,12 +151,12 @@ def reference_bindings(refs):
         path = os.path.join(MOCKUPS, rec["reference"])
         if os.path.exists(path):
             bound[rec["reference"]] = sha256_file(path)
-    return bound, sha256_file(REFS)
+    return bound, index
 
 
-def reference_refusal(refs, baseline_file):
+def reference_refusal(refs, baseline_file, bindings):
     """Why the references on disk are not the ones the baseline was measured against, or None."""
-    bound, index = reference_bindings(refs)
+    bound, index = bindings
     recorded = baseline_file.get("references")
     if not isinstance(recorded, dict) or not recorded:
         return (
@@ -230,16 +248,27 @@ def source_tree(rev):
 
 
 def dirty_render_sources():
-    """Render sources with uncommitted changes in the working tree, as paths."""
+    """Render sources with uncommitted changes in the working tree, as paths.
+
+    None when git cannot answer, which the caller refuses on rather than reading as a clean tree.
+    A status that failed is not the same answer as a status that found nothing: a corrupt index
+    makes git status exit non-zero while rev-parse and ls-tree still answer, and an empty list
+    there would let the same-sources branch accept a render set drawn from a tree git could not
+    inspect.
+    """
     try:
         out = subprocess.run(
-            ["git", "-C", ROOT, "status", "--porcelain", "--"] + list(RENDER_SOURCES),
+            # Untracked files are asked for explicitly: status.showUntrackedFiles=no in someone's
+            # config would otherwise hide a new source file and read as a clean tree. Same reason
+            # app/build.gradle.kts asks for it when it stamps the renders.
+            ["git", "-C", ROOT, "status", "--porcelain", "--untracked-files=all", "--"]
+            + list(RENDER_SOURCES),
             capture_output=True, text=True, timeout=20,
         )
     except (OSError, subprocess.SubprocessError):
-        return []
+        return None
     if out.returncode != 0:
-        return []
+        return None
     return [line[3:] for line in out.stdout.splitlines() if line.strip()]
 
 
@@ -369,8 +398,18 @@ def _stamp_refusal_message(head):
                 "the screenshot tests again, then check." % (commit[:7], head[:7])
             )
         # Same render sources: nothing between the two commits can have changed a pixel, so this
-        # is still the set HEAD draws. That is what a baseline-only commit relies on.
+        # is still the set HEAD draws. That is what a baseline-only commit relies on. The tree
+        # still has to be inspectable: a status git could not read leaves a local change to a
+        # render source possible, and an empty answer here would read as clean.
         changed = dirty_render_sources()
+        if changed is None:
+            return (
+                "the renders were drawn at %s, HEAD is %s with the same render sources, but git "
+                "could not report whether the working tree has uncommitted changes under them, so "
+                "a local change cannot be ruled out. Run the check from a working git checkout, "
+                "or pass --allow-stale-renders for a local look that proves nothing about HEAD."
+                % (commit[:7], head[:7])
+            )
         if changed:
             return (
                 "the renders were drawn at %s, HEAD is %s with the same render sources, but the "
@@ -380,6 +419,13 @@ def _stamp_refusal_message(head):
             )
         return None
     changed = dirty_render_sources()
+    if changed is None:
+        return (
+            "the renders were drawn at %s, which is HEAD, but git could not report whether the "
+            "working tree has uncommitted changes under the render sources, so they cannot be "
+            "tied to this revision. Run the check from a working git checkout, or pass "
+            "--allow-stale-renders for a local look that proves nothing about HEAD." % commit[:7]
+        )
     if changed:
         return (
             "the renders were drawn at %s, but the working tree has uncommitted changes under "
@@ -512,9 +558,12 @@ def main():
         # baseline that gets written. It stays in the file because the file outlives the gate:
         # if the write ever learns to skip validation again, it must not claim verified numbers.
 
-    refs = load_refs()
+    refs, refs_index = load_refs()
     baseline_file = load_baseline_file()
     baseline = baseline_file.get("screens", {})
+    # The digests this run validated the references against before measuring, held so the loop can
+    # prove the files it decoded are still the ones that were checked. None outside check mode.
+    bound = None
 
     if args.check or args.write_baseline:
         # Two more ways a comparison can pass while comparing the wrong things: a render the
@@ -531,7 +580,9 @@ def main():
                 )
                 return 1
         if args.check:
-            refusal = reference_refusal(refs, baseline_file)
+            bindings = reference_bindings(refs, refs_index)
+            bound = bindings[0]
+            refusal = reference_refusal(refs, baseline_file, bindings)
             if refusal:
                 print("check refused: " + refusal)
                 return 1
@@ -541,6 +592,8 @@ def main():
     rows = []
     failures = []
     new_baseline = {}
+    # The digest of each reference as it was actually decoded, not as the file reads afterwards.
+    measured_digests = {}
 
     for rec in refs["screens"]:
         shot = rec["shot"]
@@ -578,10 +631,21 @@ def main():
         if not os.path.exists(mockup_path):
             unusable("missing mockup file %s" % rec["reference"])
             continue
-        mockup = Image.open(mockup_path).convert("RGB")
+        # The bytes that were decoded are the bytes that are hashed, and they are read once. A
+        # second read would let a reference replaced in between be measured as the old image and
+        # recorded with the new one's digest, which is a baseline number bound to a mockup it was
+        # never measured against.
+        with open(mockup_path, "rb") as f:
+            mockup_bytes = f.read()
+        mockup_digest = hashlib.sha256(mockup_bytes).hexdigest()
+        mockup = Image.open(io.BytesIO(mockup_bytes)).convert("RGB")
         if mockup.size != render.size:
             unusable("size differs: mockup %s, render %s" % (mockup.size, render.size))
             continue
+        if rec["status"] == "measured":
+            # Only a screen that may set a number binds its reference; a pending screen is
+            # measured for review and its target is being replaced.
+            measured_digests[rec["reference"]] = mockup_digest
 
         percent, mean_abs, cells, diff = measure(render, mockup)
         row.update({"measured": True, "diff_percent": percent, "mean_abs": mean_abs, "cells": cells})
@@ -665,6 +729,21 @@ def main():
             )
             return 1
 
+        if bound is not None:
+            moved = [
+                "%s: validated %s, decoded %s" % (name, bound[name][:12], digest[:12])
+                for name, digest in sorted(measured_digests.items())
+                if name in bound and bound[name] != digest
+            ]
+            if moved:
+                print(
+                    "check refused: a reference changed while the screens were being measured, "
+                    "so these numbers are not measured against the mockups the baseline was "
+                    "checked against: %s. Nothing was written. Run again on a settled tree."
+                    % "; ".join(moved)
+                )
+                return 1
+
     if args.write_baseline:
         # The write is the durable act, so it proves the stamp again here rather than relying on
         # the check above: --allow-stale-renders skips that one on purpose, and a baseline taken
@@ -684,7 +763,6 @@ def main():
                 % (len(uncovered), len(required), ", ".join(uncovered))
             )
             return 1
-        bound, index = reference_bindings(refs)
         payload = {
             "note": "The diff percentage each measured screen had in the render set this file "
                     "was last written from, recorded against the commit below. It is a drift "
@@ -705,8 +783,8 @@ def main():
             "measured_at": validated_head if verified else (stamped_before or (None,))[0],
             "verified": verified,
             "screens": new_baseline,
-            "references": bound,
-            "references_index": index,
+            "references": measured_digests,
+            "references_index": refs_index,
         }
         # Written beside the real file and swapped in, so a run that dies mid-write leaves the
         # previous baseline readable instead of a half-written one. The temporary file carries a

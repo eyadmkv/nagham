@@ -41,13 +41,24 @@ This is the part that keeps the build honest against `../mockups/screens/`.
 - Cleanliness has three answers, not two. `git status --porcelain --untracked-files=all` is asked
   for untracked files explicitly, because a `status.showUntrackedFiles=no` config would otherwise
   hide a new source file, and a status read that fails is stamped as unknown rather than clean.
+  The conformance script asks the same question the same way, and refuses a render set when its
+  own status read fails: a corrupt index makes `git status` exit non-zero while `rev-parse` and
+  `ls-tree` still answer, and a failed status there is not a clean tree.
 - `build/screens` is a declared output of the test task, so deleting it makes the task out of
   date instead of leaving the check with no stamp, and the task is never restored from the build
   cache: a cached run would hand the check a stamp from whichever commit filled the cache.
+- What counts as a render source is the list in `scripts/mockup_conformance.py`, and the artwork
+  under `mockups/art/` is on it. The harness loads every sleeve from there while it draws, so a
+  commit that changes only a sleeve changes the pixels and has to move the tree hash that ties a
+  render set to a commit. The mockup screens themselves stay off the list: redrawing one changes
+  what a render is compared against, not the render.
 - `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
   reference for that screen, measures the share of pixels that differ by more than 10 levels on
   any channel, and writes a side-by-side, a diff and the numbers into
   `app/build/mockup-conformance/`, with `summary.md` ranked by how far off each screen is.
+  It reads each reference and the reference mapping once: the digest it records in the baseline
+  is the digest of the bytes it decoded and measured, so a mockup replaced mid-run cannot be
+  recorded with a number taken from the one before it.
 - Which mockup is the reference is a record per screen in
   `mockups/conformance-references.json`: the file, the language, the state the render shows,
   and why a screen is pending. A screen whose approved design is being replaced is marked
@@ -63,6 +74,12 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   interrupted update leaves the old baseline readable.
 - A second run with the cool scheme (`-b` renders) checks that no screen has a hardcoded
   colour: anything that does not re-theme shows up as a diff.
+- The script's own behaviour is tested by `scripts/test_mockup_conformance.py`, which needs no
+  renders and no Gradle build: `python3 scripts/test_mockup_conformance.py`. Each case builds a
+  throwaway git repository and a one-screen render set, and states the behaviour rather than the
+  source: an artwork-only commit moves the render tree, a commit that changes only a mockup
+  screen does not, a status that failed is refused, and the recorded digest belongs to the
+  reference that was decoded.
 
 ## 3. RTL checks
 
