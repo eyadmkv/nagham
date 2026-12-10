@@ -1,7 +1,7 @@
 {
   "note": "The diff percentage each measured screen had in the render set this file was last written from, recorded against the commit below. It is a drift alarm, not an approval: a screen that sits at 28% is not 72% conformant, it is 28% away from its mockup and no further away than it was that day. Screens marked pending in conformance-references.json are deliberately absent: their approved reference is being replaced, so a number from today would bless the wrong design. references and references_index are the digests of the mockups and of the mapping these numbers were measured against: a check refuses to measure against a reference that has moved since, because the number would no longer mean what it says.",
   "tolerance": 10,
-  "measured_at": "cf18f0e14e33a68595e84142f21f4781c0a3b086",
+  "measured_at": "163a6a14a14078b0ca73040b05e77286c4e65cbe",
   "verified": true,
   "screens": {
     "01-home": 36.58,
