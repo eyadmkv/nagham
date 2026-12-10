@@ -1438,6 +1438,41 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * The account screen with an account connected. The only new thing on it is the card: the
+     * name Google shows, and the line under it. Everything below the card is the same groups
+     * the unconnected frame draws, with the الحساب group appearing because there is now an
+     * account to back up and to sign out of.
+     */
+    @Test
+    fun accountConnected() = shot("14-account-connected") {
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AccountScreen(
+                connected = true,
+                accountName = "مريم صالح",
+                foldersSummary = "٣ مجلدات · ٢٤٧ أغنية",
+                thumbnailBytes = "٠٫٢ جيجابايت",
+                lastBackup = "أمس ١١:٠٤ م",
+                arabicDigits = true,
+                onConnect = {},
+                onSignOut = {},
+                onFolders = {},
+                onStorage = {},
+                onDeleteAll = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
     @Test
     fun radio() = shot("14-radio") {
         NaghamScaffold(
