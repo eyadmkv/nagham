@@ -119,13 +119,15 @@ object MusicShelfParser {
 
         val parts = texts.getOrNull(1).orEmpty().split("•").map { it.trim() }.filter { it.isNotEmpty() }
         // A duration is the "3:41" that closes the column, and only that: a bare number parses as
-        // seconds, and an artist can be called "311".
-        val durationMs = parts.lastOrNull()?.takeIf { it.contains(':') }?.let { duration(it) } ?: 0L
+        // seconds, and an artist can be called "311". Recognition is kept apart from the value,
+        // because a track that has not started yet states 0:00 and that is still a duration.
+        val closing = parts.lastOrNull()?.takeIf { it.contains(':') }?.let { duration(it) }
+        val durationMs = closing ?: 0L
         // The kind of result opens the column ("Song • Amr Diab • Nour El Ain • 3:41"), and only
         // there is a word a label: an album called "Live" is an album. Read as it comes, the label
         // is the artist, and the player prints "Song" under the title.
         val named = parts.filterIndexed { index, part ->
-            val closesAsDuration = index == parts.lastIndex && durationMs > 0L
+            val closesAsDuration = index == parts.lastIndex && closing != null
             val opensAsType = index == 0 && isTypeLabel(part)
             !closesAsDuration && !opensAsType && !isCountLabel(part)
         }
@@ -177,18 +179,26 @@ object MusicShelfParser {
     fun isTypeLabel(value: String): Boolean = value.trim().lowercase() in typeLabels
 
     /**
-     * Words a play count is made of, in the languages the app asks for: "10M views",
-     * "7.2 مليون مشاهدة". A video row puts one where an album would sit, and it is not an album.
+     * Words that name a count, as whole words. "10M views", "7.2 مليون مشاهدة", "106 مليون مشاهد
+     * شهريًا". A video row puts one where an album would sit, and it is not an album.
      */
-    private val countWords = listOf("view", "subscrib", "audience", "مشاهد", "مشترك", "مستمع")
+    private val countWords = setOf(
+        "view", "views", "viewer", "viewers", "subscriber", "subscribers", "audience",
+        "listener", "listeners", "play", "plays",
+        "مشاهدة", "مشاهد", "مشاهدات", "مشترك", "مشتركين", "مستمع", "مستمعين",
+    )
 
     /** True for a play or subscriber count: a fact about the row, never its album. */
     fun isCountLabel(value: String): Boolean {
         val text = value.trim().lowercase()
-        // A count is a number and its word together: "10M views", "56 مليون مشاهدة". Starting
-        // with the number is what keeps a name like "The Interview Show 2024" out of it.
+        // A count is a number and its word: the number comes first, and the word has to be a word
+        // of its own. Matched per token, so a channel called "2024 Interview Show" is a name: it
+        // contains "view" inside "Interview" and holds no count word.
         if (text.isEmpty() || !text[0].isDigit()) return false
-        return countWords.any { text.contains(it) }
+        // The space between the number and its unit is not always U+0020 in a localised response.
+        return text.split(Regex("[\\s\\u00A0]+"))
+            .map { it.trim('.', ',', '،', ':', '(', ')', '\u00AB', '\u00BB', '"') }
+            .any { it in countWords }
     }
 
     /**
