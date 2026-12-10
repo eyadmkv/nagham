@@ -101,3 +101,7 @@ private fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
         outlineVariant = divider,
     )
 }
+
+/** The artwork input is the current session item, never the album being browsed. */
+internal fun currentThemeArtwork(enabled: Boolean, sessionArt: String?, localArt: String?): String? =
+    if (enabled) sessionArt?.takeIf { it.isNotBlank() } ?: localArt?.takeIf { it.isNotBlank() } else null

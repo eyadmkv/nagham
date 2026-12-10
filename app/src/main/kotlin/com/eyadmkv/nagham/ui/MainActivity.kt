@@ -70,6 +70,7 @@ import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
 import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
+import com.eyadmkv.nagham.ui.theme.currentThemeArtwork
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
 import androidx.compose.foundation.background
@@ -169,7 +170,7 @@ private fun NaghamRoot() {
     NaghamTheme(
         palette = prefs.palette,
         customAccent = prefs.customAccent,
-        playingArtwork = (player.artUri ?: currentTrack?.artUri)?.takeIf { prefs.followArtwork },
+        playingArtwork = currentThemeArtwork(prefs.followArtwork, player.artUri, currentTrack?.artUri),
         reduceArtworkMotion = prefs.reduceMotion,
     ) {
     NaghamScaffold(

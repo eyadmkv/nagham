@@ -1140,16 +1140,7 @@ class ScreenshotTest {
     @Test fun artworkGreyLight() = artworkAlbum("108-artwork-grey-light", 0xFF4A4A4A, 0xFF888888, false)
 
     private fun artworkAlbum(name: String, base: Long, detail: Long, dark: Boolean) {
-        val file = File(rule.activity.cacheDir, "$name.png")
-        val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        canvas.drawColor(base.toInt())
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = detail.toInt(); strokeWidth = 10f }
-        canvas.drawCircle(168f, 94f, 44f, paint)
-        canvas.drawLine(26f, 212f, 228f, 212f, paint)
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
-        val cover = file.toURI().toString()
+        val cover = artworkFixture(name, base, detail)
         val track = tracks.first()
         val fixturePlayer = player.copy(artUri = cover)
         val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -1184,6 +1175,62 @@ class ScreenshotTest {
         }
         rule.waitUntil(timeoutMillis = 15_000) { tinted.get() }
         capture(name)
+    }
+
+    private fun artworkFixture(name: String, base: Long, detail: Long): String {
+        val file = File(rule.activity.cacheDir, "$name.png")
+        val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(base.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = detail.toInt(); strokeWidth = 10f }
+        canvas.drawCircle(168f, 94f, 44f, paint)
+        canvas.drawLine(26f, 212f, 228f, 212f, paint)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return file.toURI().toString()
+    }
+
+    @Test
+    fun artworkFollowsCurrentTrackAndRestoresPresetWithoutCover() {
+        val cool = artworkFixture("transition-cool", 0xFF20295C, 0xFF507AFF)
+        val warm = artworkFixture("transition-warm", 0xFF783629, 0xFFF18232)
+        val preset = "radix"
+        val expected = Palettes.scheme(preset, Color(0xFF29A383)).surface
+        val session = androidx.compose.runtime.mutableStateOf(player.copy(artUri = cool))
+        val enabled = androidx.compose.runtime.mutableStateOf(true)
+        val displayed = java.util.concurrent.atomic.AtomicReference<Color>()
+        rule.setContent {
+            val now = session.value
+            NaghamTheme(
+                dynamic = false, palette = preset,
+                playingArtwork = com.eyadmkv.nagham.ui.theme.currentThemeArtwork(enabled.value, now.artUri, null),
+            ) {
+                val current = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                androidx.compose.runtime.SideEffect { displayed.set(current) }
+                Box(Modifier.fillMaxSize().background(current))
+            }
+        }
+        fun update(change: () -> Unit) {
+            rule.runOnIdle(change)
+            rule.mainClock.advanceTimeBy(500)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        rule.waitUntil(timeoutMillis = 15_000) {
+            displayed.get()?.let { it.blue > it.red * 1.4f && it != expected } == true
+        }
+        capture("110-artwork-transition-cool")
+        update { session.value = session.value.copy(mediaId = "warm", artUri = warm) }
+        rule.waitUntil(timeoutMillis = 15_000) {
+            displayed.get()?.let { it.red > it.blue * 1.4f && it != expected } == true
+        }
+        capture("111-artwork-transition-warm")
+        update { session.value = session.value.copy(mediaId = "no-cover", artUri = null) }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() == expected }
+        capture("112-artwork-transition-coverless")
+        update { session.value = session.value.copy(mediaId = "cool-again", artUri = cool) }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() != expected }
+        update { enabled.value = false }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() == expected }
     }
 
     @Test
