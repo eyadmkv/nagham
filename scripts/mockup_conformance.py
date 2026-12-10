@@ -77,7 +77,64 @@ def git_head():
     return out.stdout.strip() if out.returncode == 0 else None
 
 
+def stamped_commit():
+    """The commit the renders on disk say they were drawn at, or None when they say nothing."""
+    try:
+        with open(STAMP, encoding="utf-8") as f:
+            return (json.load(f).get("commit") or None)
+    except (OSError, ValueError):
+        return None
+
+
+def stamp_snapshot():
+    """Everything the renders on disk say about the run that drew them, or None.
+
+    The commit alone cannot tell two render sets apart: a rerun at the same HEAD keeps the
+    commit and moves the timestamp, and a run over uncommitted work keeps it too and flips the
+    dirty flag. Measuring reads the directory over several seconds, so the whole stamp is what
+    has to stay put, not just the revision in it.
+    """
+    try:
+        with open(STAMP, encoding="utf-8") as f:
+            stamp = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return (
+        stamp.get("commit") or None,
+        stamp.get("dirty"),
+        stamp.get("drawn_at") or None,
+        # The language the run started in: the app's language is one global mutable, so a set
+        # drawn under a different one is a different set of screens even at the same commit.
+        stamp.get("locale") or None,
+        tuple(stamp.get("shots") or ()),
+    )
+
+
+def describe_stamp(snapshot):
+    """A stamp snapshot in one line for a refusal message."""
+    if snapshot is None:
+        return "no stamp"
+    commit, dirty, drawn_at, locale, _ = snapshot
+    return "%s%s, %s, drawn %s" % (
+        (commit or "no commit")[:7],
+        "" if dirty is None else (", dirty tree" if dirty else ", clean tree"),
+        locale or "locale unrecorded",
+        drawn_at or "at an unrecorded time",
+    )
+
+
 def render_stamp_refusal():
+    """The refusal and the commit it was checked against, read once.
+
+    The head is read here and handed back so the caller records the commit the stamp was actually
+    validated against. Reading it again when the baseline is written would let a commit that
+    landed in between be recorded as the one these renders came from.
+    """
+    head = git_head()
+    return _stamp_refusal_message(head), head
+
+
+def _stamp_refusal_message(head):
     """Why the renders on disk are not this revision's screens, or None when they are.
 
     A render drawn at an earlier revision can still land inside the pixel threshold and pass,
@@ -102,7 +159,6 @@ def render_stamp_refusal():
 
     commit = (stamp.get("commit") or "").strip()
     dirty = stamp.get("dirty")
-    head = git_head()
     if dirty is None:
         return (
             "the renders do not say whether the tree they were drawn from was clean: git status "
@@ -193,7 +249,8 @@ def main():
     ap.add_argument(
         "--allow-stale-renders",
         action="store_true",
-        help="measure whatever is in app/build/screens even when it was not drawn at HEAD",
+        help="measure whatever is in app/build/screens even when it was not drawn at HEAD; "
+        "for looking only, it cannot be combined with --write-baseline",
     )
     args = ap.parse_args()
 
@@ -207,18 +264,47 @@ def main():
         )
         return 2
 
-    if args.check:
+    # --allow-stale-renders is for looking, not for writing. A write replaces the numbers every
+    # later check is measured from, and the flag exists to measure a set that is not proven to be
+    # HEAD's. The write path refuses a stale set anyway, but a clean HEAD-stamped set under the
+    # flag would have written verified: false from a validation that never ran before the
+    # measurement, so the file would record inspection as provenance.
+    if args.write_baseline and args.allow_stale_renders:
+        print(
+            "--write-baseline and --allow-stale-renders are separate intents: one records the "
+            "reference every later check is measured from, the other measures a set that is not "
+            "proven to be HEAD's. Run --allow-stale-renders on its own to look, and "
+            "--write-baseline on its own when the renders are HEAD's."
+        )
+        return 2
+
+    if args.check or args.write_baseline:
+        # A baseline written from another revision's renders is as wrong as a check run against
+        # them: it records a number no commit produced and every later check is measured from it.
+        # The write path refuses on the same terms as the check, so the two cannot disagree about
+        # which renders a number came from.
+        verb = "check" if args.check else "baseline"
+        validated_head = None
+        # What the render set on disk said about the run that drew it, read before the loop
+        # touches a single image. The loop reads those files by path for several seconds, so
+        # this is the only thing that can tell whether it measured one render set or two.
+        stamped_before = stamp_snapshot()
         if args.allow_stale_renders:
             print(
-                "warning: --allow-stale-renders: this check measures whatever is in app/build/screens "
-                "and does not prove those renders are HEAD's. Run the tests for a real gate."
+                "warning: --allow-stale-renders: this %s measures whatever is in app/build/screens "
+                "and does not prove those renders are HEAD's. Run the tests for a real %s."
+                % (verb, verb)
             )
         else:
-            refusal = render_stamp_refusal()
+            refusal, validated_head = render_stamp_refusal()
             if refusal:
-                print("check refused: " + refusal)
+                print("%s refused: %s" % (verb, refusal))
                 return 1
-            print("renders stamped at %s, which is HEAD" % git_head()[:7])
+            print("renders stamped at %s, which is HEAD" % validated_head[:7])
+        verified = not args.allow_stale_renders
+        # A write cannot reach the payload unvalidated any more, so this is true for every
+        # baseline that gets written. It stays in the file because the file outlives the gate:
+        # if the write ever learns to skip validation again, it must not claim verified numbers.
 
     refs = load_refs()
     baseline = load_baseline()
@@ -333,7 +419,32 @@ def main():
     if args.sheets:
         write_sheets(measured)
 
+    if args.check or args.write_baseline:
+        # Gradle rewrites app/build/screens in place, and this run has been reading it by path
+        # since before the first image. A set replaced while the loop ran leaves the numbers a
+        # mix of two revisions, which is the one thing a drift alarm must never report: a pass
+        # for a set that no longer exists, or a baseline no single commit produced. Compare the
+        # stamp with the one read before the loop, not merely with HEAD, because a set swapped
+        # for another valid one passes a HEAD check twice, and not merely the commit, because a
+        # rerun at the same HEAD keeps the commit and moves everything else.
+        stamped_after = stamp_snapshot()
+        if stamped_after != stamped_before:
+            print(
+                "%s refused: the render set changed while the screens were being measured "
+                "(%s before; %s after), so these numbers mix two render sets. Nothing was "
+                "written. Run again on a settled render set."
+                % (verb, describe_stamp(stamped_before), describe_stamp(stamped_after))
+            )
+            return 1
+
     if args.write_baseline:
+        # The write is the durable act, so it proves the stamp again here rather than relying on
+        # the check above: --allow-stale-renders skips that one on purpose, and a baseline taken
+        # from another checkout's renders is the number every later check is measured from.
+        refusal, _ = render_stamp_refusal()
+        if refusal:
+            print("baseline not written: " + refusal)
+            return 1
         # A baseline written from an incomplete run silently drops the screens that failed to
         # render, and a dropped screen is a screen with no gate. Refuse instead.
         required = [rec["shot"] for rec in refs["screens"] if rec["status"] == "measured"]
@@ -346,12 +457,21 @@ def main():
             )
             return 1
         payload = {
-            "note": "Diff percentage each measured screen had when the conformance harness "
-                    "landed, 10 December 2026. Screens marked pending in "
-                    "conformance-references.json are deliberately absent: their approved "
-                    "reference is being replaced, so a number from today would bless the "
-                    "wrong design.",
+            "note": "The diff percentage each measured screen had in the render set this file "
+                    "was last written from, recorded against the commit below. It is a drift "
+                    "alarm, not an approval: a screen that sits at 28% is not 72% conformant, "
+                    "it is 28% away from its mockup and no further away than it was that day. "
+                    "Screens marked pending in conformance-references.json are deliberately "
+                    "absent: their approved reference is being replaced, so a number from "
+                    "today would bless the wrong design.",
             "tolerance": TOLERANCE,
+            # A write under --allow-stale-renders was not validated against HEAD, so it does not
+            # get to claim HEAD produced these numbers: it records the commit the renders say
+            # they came from, if any, and says the provenance is unverified. A validated write
+            # records the commit the stamp was checked against, not one read again later. Either
+            # way it is the stamp this run measured against, proved unchanged since.
+            "measured_at": validated_head if verified else (stamped_before or (None,))[0],
+            "verified": verified,
             "screens": new_baseline,
         }
         # Written beside the real file and swapped in, so a run that dies mid-write leaves the
