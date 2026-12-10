@@ -1171,7 +1171,7 @@ class ScreenshotTest {
         rule.setContent {
             NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
                 val scheme = androidx.compose.material3.MaterialTheme.colorScheme
-                androidx.compose.runtime.SideEffect { ready.set(scheme.surface.blue > scheme.surface.red + 0.05f) }
+                androidx.compose.runtime.SideEffect { ready.set(scheme.primary.blue > scheme.primary.red + 0.05f) }
                 androidx.compose.foundation.layout.Column(
                     Modifier.fillMaxSize().background(scheme.surface).padding(horizontal = 20.dp, vertical = 38.dp),
                 ) {
@@ -1211,18 +1211,24 @@ class ScreenshotTest {
         val track = tracks.first()
         val fixturePlayer = player.copy(artUri = cover)
         val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
+        // Material You gives the artwork scheme its own neutral surface tone, so the shot waits
+        // for that scheme to land rather than for a lightness BitChord used to choose.
+        val baseSurface = (if (dark) {
+            androidx.compose.material3.darkColorScheme()
+        } else {
+            androidx.compose.material3.lightColorScheme()
+        }).surface
         rule.setContent {
             NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
                 val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
-                // The decoded theme has a 0.13 / 0.91 HSL lightness, distinct from the base
-                // theme. Don't draw an untinted first frame if the quantizer is still running.
+                // Don't draw an untinted first frame while the quantizer is still running.
                 androidx.compose.runtime.SideEffect {
-                    val lightness = (maxOf(surface.red, surface.green, surface.blue) +
-                        minOf(surface.red, surface.green, surface.blue)) / 2
-                    tinted.set(kotlin.math.abs(lightness - if (dark) 0.13f else 0.91f) < 0.01f)
+                    tinted.set(surface != baseSurface)
                     if (base == 0xFF4A4A4AL && tinted.get()) {
-                        org.junit.Assert.assertEquals(surface.red, surface.green, 0.01f)
-                        org.junit.Assert.assertEquals(surface.green, surface.blue, 0.01f)
+                        // A grey sleeve seeds a neutral palette, so the surface stays grey. The
+                        // tolerance covers Material's low-chroma neutral and still catches a hue.
+                        org.junit.Assert.assertEquals(surface.red, surface.green, 0.05f)
+                        org.junit.Assert.assertEquals(surface.green, surface.blue, 0.05f)
                     }
                 }
                 NaghamScaffold(
@@ -1266,6 +1272,7 @@ class ScreenshotTest {
         val session = androidx.compose.runtime.mutableStateOf(player.copy(artUri = cool))
         val enabled = androidx.compose.runtime.mutableStateOf(true)
         val displayed = java.util.concurrent.atomic.AtomicReference<Color>()
+        val primaryShown = java.util.concurrent.atomic.AtomicReference<Color>()
         rule.setContent {
             val now = session.value
             NaghamTheme(
@@ -1273,7 +1280,11 @@ class ScreenshotTest {
                 playingArtwork = com.eyadmkv.nagham.ui.theme.currentThemeArtwork(enabled.value, now.artUri, null),
             ) {
                 val current = androidx.compose.material3.MaterialTheme.colorScheme.surface
-                androidx.compose.runtime.SideEffect { displayed.set(current) }
+                val primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                androidx.compose.runtime.SideEffect {
+                    displayed.set(current)
+                    primaryShown.set(primary)
+                }
                 Box(Modifier.fillMaxSize().background(current))
             }
         }
@@ -1283,12 +1294,14 @@ class ScreenshotTest {
             shadowOf(Looper.getMainLooper()).idle()
         }
         rule.waitUntil(timeoutMillis = 15_000) {
-            displayed.get()?.let { it.blue > it.red * 1.4f && it != expected } == true
+            displayed.get()?.let { it != expected } == true &&
+                primaryShown.get()?.let { it.blue > it.red } == true
         }
         capture("110-artwork-transition-cool")
         update { session.value = session.value.copy(mediaId = "warm", artUri = warm) }
         rule.waitUntil(timeoutMillis = 15_000) {
-            displayed.get()?.let { it.red > it.blue * 1.4f && it != expected } == true
+            displayed.get()?.let { it != expected } == true &&
+                primaryShown.get()?.let { it.red > it.blue } == true
         }
         capture("111-artwork-transition-warm")
         update { session.value = session.value.copy(mediaId = "no-cover", artUri = null) }
