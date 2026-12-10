@@ -82,8 +82,8 @@ class MediaStoreRepository(private val context: Context) {
                 out += Track(
                     id = c.getLong(idCol),
                     title = c.getString(titleCol) ?: "",
-                    artist = (c.getString(artistCol) ?: "").ifBlank { S.s195 },
-                    album = (c.getString(albumCol) ?: "").ifBlank { S.s051 },
+                    artist = c.getString(artistCol) ?: "",
+                    album = c.getString(albumCol) ?: "",
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     trackNumber = c.getInt(trackCol) % 1000,

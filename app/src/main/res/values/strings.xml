@@ -236,7 +236,7 @@
     <string name="t_thumbs">صور مصغّرة %1$s</string>
     <string name="t_used_of">%1$s من %2$s جيجابايت</string>
     <string name="t_legend_songs">أغانٍ %1$s</string>
-    <string name="t_track_meta">%1$s · %2$s · AAC ٢٥٦</string>
+    <string name="t_track_meta">%1$s · %2$s</string>
     <string name="t_track_downloading">%1$s · جارٍ التنزيل</string>
     <string name="t_cleanup_note">التنزيلات تُمسح تلقائيًا عندما تقل المساحة الحرة عن ٥٠٠ ميجابايت، الأقدم أولًا.</string>
     <string name="t_mb">%1$s ميجابايت</string>

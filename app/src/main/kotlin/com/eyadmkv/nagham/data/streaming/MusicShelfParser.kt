@@ -82,7 +82,7 @@ object MusicShelfParser {
             "overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
             "playNavigationEndpoint", "browseEndpoint", "browseId",
         ) ?: return null
-        val thumbnail = row.text("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails", "0", "url")
+        val thumbnail = row.lastThumbnail()
         return RemoteBrowse(
             id = id,
             title = title,
@@ -130,7 +130,7 @@ object MusicShelfParser {
             ?: row.text("navigationEndpoint", "watchEndpoint", "videoId")
             ?: return null
 
-        val thumbnail = row.text("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails", "0", "url")
+        val thumbnail = row.lastThumbnail()
 
         return RemoteSong(
             videoId = videoId,
@@ -152,6 +152,31 @@ object MusicShelfParser {
             2 -> (numbers[0] * 60 + numbers[1]) * 1000L
             else -> (numbers[0] * 3600 + numbers[1] * 60 + numbers[2]) * 1000L
         }
+    }
+
+    /**
+     * The largest thumbnail a row carries. The array is ordered smallest first, so index 0 - which
+     * is what this used to take - is a 60px square drawn full-bleed behind the player.
+     */
+    private fun JsonObject.lastThumbnail(): String? {
+        val list = arrayAt("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails")
+            ?: return null
+        return list.asReversed().firstNotNullOfOrNull { entry ->
+            ((entry as? JsonObject)?.get("url") as? JsonPrimitive)?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    private fun JsonObject.arrayAt(vararg path: String): JsonArray? {
+        var current: JsonElement = this
+        for (step in path) {
+            current = when (val node = current) {
+                is JsonObject -> node[step] ?: return null
+                is JsonArray -> node.getOrNull(step.toIntOrNull() ?: return null) ?: return null
+                else -> return null
+            }
+        }
+        return current as? JsonArray
     }
 
     private fun JsonObject.text(vararg path: String): String? {

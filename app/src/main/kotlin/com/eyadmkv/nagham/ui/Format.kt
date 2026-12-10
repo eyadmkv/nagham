@@ -68,8 +68,10 @@ fun formatCount(n: Long, arabic: Boolean = true): String =
 fun songs(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
     if (Localized.isEnglish) return if (count == 1) "$n song" else "$n songs"
-    return when {
-        count in 3..10 -> "$n أغانٍ"
+    return when (count) {
+        1 -> "$n أغنية"
+        2 -> "$n أغنيتان"
+        in 3..10 -> "$n أغانٍ"
         else -> "$n أغنية"
     }
 }
