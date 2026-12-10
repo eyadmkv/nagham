@@ -180,6 +180,45 @@ class PlayerScreenshotTest {
         }
     }
 
+    /** The same words credited to a provider whose terms require a link: lrc.red. */
+    private val creditedLyrics = arabicLyrics.copy(source = LyricsSource.LrcRed)
+
+    @Test
+    fun playerArabicCredit() = shot("44-player-ar-credit") {
+        PlayerScreen(
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = creditedLyrics,
+        )
+    }
+
+    /** The landscape column carries the same credit line, so it is rendered too. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun playerArabicCreditLandscape() = shot("45-player-ar-credit-landscape") {
+        PlayerScreen(
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = creditedLyrics,
+        )
+    }
+
     @Test
     fun playerLatin() = shot("42-player-en") {
         PlayerScreen(

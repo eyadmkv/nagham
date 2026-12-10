@@ -556,7 +556,11 @@ internal fun LandscapeLyricsPane(
     placeholder: String,
     status: String,
     credit: LyricsCredit? = null,
-    onStatusClick: () -> Unit,
+    /**
+     * Nagham modification: nullable, because the line is only a control while a handler exists.
+     * With none the caption is plain text and the provider's name carries the only link.
+     */
+    onStatusClick: (() -> Unit)? = null,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below. */

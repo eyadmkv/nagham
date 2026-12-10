@@ -2629,8 +2629,10 @@ fun NowPlayingScreen(
                             status = lyricsTranslation.status,
                             // Nagham modification: the provider picker is not wired up - the repository answers with
                             // one lyric set and keeps no per-provider state - so the caption no longer opens a
-                            // sheet that could not switch anything.
-                            onStatusClick = {},
+                            // sheet that could not switch anything. Null rather than an empty lambda: the line is
+                            // underlined and given a click target only while a handler exists, and a dead underlined
+                            // line reads as a control that does nothing. The provider's own name is the link.
+                            onStatusClick = null,
                             credit = lyricsTranslation.credit,
                             picking = lyricPicker.picking,
                             pickBar = {
@@ -4617,7 +4619,9 @@ fun NowPlayingScreen(
                     if (lyricsOpen) {
                         LyricsStatusWithChange(
                             status = lyricsTranslation.status,
-                            onStatusClick = {},
+                            // Null rather than an empty lambda, for the reason at the other call site: no
+                            // handler, so no underline and no dead tap target. The credit name is the link.
+                            onStatusClick = null,
                             credit = lyricsTranslation.credit,
                             modifier = Modifier
                                 .fillMaxWidth()

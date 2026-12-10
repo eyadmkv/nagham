@@ -87,8 +87,9 @@ fun LyricsSidePanel(
                 status = lyricsTranslation.status,
                 // Nagham modification: the provider picker is not wired up - the repository answers with
                 // one lyric set and keeps no per-provider state - so the caption no longer opens a
-                // sheet that could not switch anything.
-                onStatusClick = {},
+                // sheet that could not switch anything. Null rather than an empty lambda: the line only
+                // carries an underline and a tap target while a handler exists. The credit name is the link.
+                onStatusClick = null,
                 credit = lyricsTranslation.credit,
                 romanizationToggle = {
                     RomanizationToggleButton(
