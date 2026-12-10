@@ -2,6 +2,7 @@ package com.eyadmkv.nagham.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,13 @@ private fun cairo(
     lineHeight = lineHeight.sp,
     letterSpacing = tracking.sp,
     fontFeatureSettings = if (tabular) "tnum" else null,
+    // Every string is laid out in its own direction, not the layout's. The app is RTL in Arabic,
+    // and a paragraph that takes its direction from the layout moves a Latin title's punctuation
+    // to the other edge ("Oh yeah?" drew as "?Oh yeah") and puts a line's leading number at the
+    // wrong end. Content resolves the direction from the first strong character and falls back to
+    // the layout direction when the string has none, which is what a duration or a bare count is.
+    // Stated here rather than at each call site, so a screen nobody has rendered yet gets it too.
+    textDirection = TextDirection.Content,
 )
 
 /** The screen-specific sizes in DESIGN.md §4 and §17, named by where they are used. */

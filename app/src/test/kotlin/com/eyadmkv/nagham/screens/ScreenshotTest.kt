@@ -26,6 +26,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -848,6 +850,42 @@ class ScreenshotTest {
                     topInset = 26.dp,
                     bottomPadding = 24.dp,
                 )
+            }
+        }
+    }
+
+    /**
+     * The four shapes of string the direction defect separates, drawn in Arabic: one that begins
+     * with a digit, one with Arabic, one with Latin, and one that mixes a bracketed Arabic credit
+     * into a Latin title. Each is laid out in its own direction or none of this is fixed.
+     */
+    @Test
+    fun textDirectionPerString() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("97-text-direction") {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
+            ) {
+                val rows = listOf(
+                    "52 مليون عملية تشغيل" to "a title that begins with a digit",
+                    "مريكا وخوف" to "a title that begins with Arabic",
+                    "Oh yeah?" to "a title that begins with Latin",
+                    "is it cool? (بمشاركة SZA)" to "a Latin title with an Arabic credit in brackets",
+                )
+                rows.forEach { (title, subtitle) ->
+                    com.eyadmkv.nagham.ui.components.SearchResultRow(
+                        title = title,
+                        subtitle = subtitle,
+                        artwork = null,
+                        duration = "3:41",
+                        playing = false,
+                        showDivider = true,
+                        onMore = {},
+                        onClick = {},
+                    )
+                }
             }
         }
     }
