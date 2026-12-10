@@ -846,6 +846,7 @@ class ScreenshotTest {
             topInset = 26.dp,
             bottomInset = 22.dp,
         )
+        }
     }
 
     @Test
