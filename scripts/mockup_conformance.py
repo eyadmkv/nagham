@@ -385,7 +385,17 @@ def main():
             if refusal:
                 print("%s refused: %s" % (verb, refusal))
                 return 1
-            print("renders stamped at %s, which is HEAD" % validated_head[:7])
+            # The stamp may name an earlier commit: a baseline commit moves HEAD without
+            # moving a pixel, and that is the case the source-tree comparison exists for. Say
+            # both, so the line never claims a render set was drawn at a commit it was not.
+            drawn_at = stamped_before[0]
+            if drawn_at and drawn_at != validated_head:
+                print(
+                    "renders drawn at %s, accepted at HEAD %s: the sources the harness draws "
+                    "from are identical at both" % (drawn_at[:7], validated_head[:7])
+                )
+            else:
+                print("renders stamped at %s, which is HEAD" % validated_head[:7])
         verified = not args.allow_stale_renders
         # A write cannot reach the payload unvalidated any more, so this is true for every
         # baseline that gets written. It stays in the file because the file outlives the gate:
