@@ -71,6 +71,10 @@ class FileQueueStore(private val file: File) : QueuePersistence {
     override fun clear() {
         runCatching {
             if (file.exists()) file.delete()
+            // A write that was interrupted leaves its staging file behind. Nothing ever reads it,
+            // but it holds the same queue, so a clear has to take it too.
+            val staging = File(file.path + ".tmp")
+            if (staging.exists()) staging.delete()
             // A delete can fail. An empty snapshot is then the next best thing: load() returns it,
             // and the restore has nothing to put back.
             if (file.exists()) save(QueueSnapshot())

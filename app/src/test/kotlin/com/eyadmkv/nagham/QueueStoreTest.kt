@@ -53,8 +53,12 @@ class QueueStoreTest {
         val store = FileQueueStore(file)
         store.save(QueueSnapshot(items = listOf(item("a"), item("b")), index = 1, positionMs = 5_000L))
         assertEquals(2, store.load()?.items?.size)
+        // A write cut off mid-rename leaves its staging file holding the same queue.
+        val staging = java.io.File(file.path + ".tmp")
+        staging.writeText("""{"items":[{"mediaId":"a","uri":"u/a"}]}""")
         store.clear()
         assertNull(store.load())
+        assertFalse(staging.exists())
         file.delete()
     }
 

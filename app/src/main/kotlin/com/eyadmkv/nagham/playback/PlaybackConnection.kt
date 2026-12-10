@@ -280,6 +280,12 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     /** Mirrors the resume switch: with it off the queue is not written down at all. */
     private var rememberQueue = true
 
+    /** Covers on disk, so the session does not refetch them and shows art offline. */
+    private val artwork = ArtworkCache(java.io.File(context.filesDir, "artwork"))
+
+    private var lastSavedPositionMs = -1L
+    private var orderBeforeShuffle: List<String> = emptyList()
+
     init {
         // Resume governs remembering, not only restoring. With it off nothing is written, and a
         // snapshot left from when it was on is dropped: the switch says the app does not keep where
@@ -287,16 +293,15 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         scope.launch {
             settings.flow.collect { prefs ->
                 rememberQueue = prefs.resume
-                if (!prefs.resume) queueStore.clear()
+                if (!prefs.resume) {
+                    queueStore.clear()
+                    // Nothing is on disk now, so the next checkpoint must not think this position
+                    // has already been written: turning the switch back on has to write it again.
+                    lastSavedPositionMs = -1L
+                }
             }
         }
     }
-
-    /** Covers on disk, so the session does not refetch them and shows art offline. */
-    private val artwork = ArtworkCache(java.io.File(context.filesDir, "artwork"))
-
-    private var lastSavedPositionMs = -1L
-    private var orderBeforeShuffle: List<String> = emptyList()
 
     private fun snapshot(): QueueSnapshot? {
         val c = controller ?: return null
