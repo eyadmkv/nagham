@@ -1091,6 +1091,38 @@ class ScreenshotTest {
 
 
     /**
+     * A file with no artist tag. MediaStore leaves `<unknown>` on it, which is not blank, so the
+     * row used to draw the placeholder and the name line then suppressed it: the line went empty
+     * on an album whose artist is known. One row, so it is the first thing the frame shows.
+     */
+    @Test
+    fun albumUnknownArtist() = shot("101-album-unknown-artist") {
+        val untagged = listOf(
+            t(9, "طريق", "<unknown>", "لخفة", 211_000, 4, "Music/لخفة/").copy(trackNumber = 1),
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AlbumScreen(
+                album = library.albums.first(),
+                tracks = untagged,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    /**
      * An artist page: the header, then YouTube's own titled shelves, then the top songs - the order
      * BitChord's artist page uses. The sections are handed in, so the render shows what the page
      * draws and never waits on a request.
