@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eyadmkv.nagham.data.model.QueueEntryIdentity
 import com.eyadmkv.nagham.playback.AutoMixArtworkTuning
 import com.eyadmkv.nagham.playback.AutoMixVisualPhase
@@ -125,7 +126,10 @@ internal fun rememberAutoMixAmbient(entry: QueueEntryIdentity?, resolvedUrl: Str
     // Also sample synchronously when session metadata recomposes first. The boundary state
     // is only an invalidation signal; it does not own the ordering of the two feeds.
     val observedBoundary = boundary.value
-    val visual = feed.value
+    // The feed as state: a plain local keeps the smart casts below working, and the read goes
+    // through the collected State rather than the flow's own value.
+    val visualState = feed.collectAsStateWithLifecycle()
+    val visual = visualState.value
     val direct = directAutoMixAmbientSelection(
         visual, entry, gate, history.direct ?: history.settled?.second?.settled?.takeUnless { gate.allows(it.first) },
         history.lastEntry.takeUnless { visual?.generation == history.closedGeneration },
