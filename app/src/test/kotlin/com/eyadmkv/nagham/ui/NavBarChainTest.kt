@@ -29,14 +29,24 @@ class NavBarChainTest {
 
     private fun band() = RubberBandState(density)
 
-    /** One post-scroll pass down the chain, inner (the signal) first, then outer (the band). */
+    /**
+     * One post-scroll pass down the chain, inner (the signal) first, then outer (the band).
+     *
+     * The framework hands each outer connection what the inner one left: `available` minus what
+     * the inner one returned as consumed. Doing the subtraction here is the whole point, because
+     * a connection that returns everything leaves the next one with nothing.
+     */
     private fun NavBarSignal.postScrollThroughChain(
         band: RubberBandState,
         consumed: Offset,
         available: Offset,
     ): Offset {
-        connection.onPostScroll(consumed, available, NestedScrollSource.UserInput)
-        return band.connection.onPostScroll(consumed, available, NestedScrollSource.UserInput)
+        val signalConsumed = connection.onPostScroll(consumed, available, NestedScrollSource.UserInput)
+        return band.connection.onPostScroll(
+            consumed,
+            available - signalConsumed,
+            NestedScrollSource.UserInput,
+        )
     }
 
     /** A downward scroll the list itself consumed: this is what collapses the bar. */
@@ -77,15 +87,16 @@ class NavBarChainTest {
         signal.collapseByScrolling(band)
 
         // The order this shipped with: the band inside the signal, so the band is offered the
-        // leftover first and returns all of it as consumed.
-        val leftover = band.connection.onPostScroll(
+        // leftover first and returns all of it as consumed, which leaves the signal with nothing.
+        val pull = Offset(0f, 12f)
+        val bandConsumed = band.connection.onPostScroll(
             consumed = Offset.Zero,
-            available = Offset(0f, 12f),
+            available = pull,
             source = NestedScrollSource.UserInput,
         )
         signal.connection.onPostScroll(
             consumed = Offset.Zero,
-            available = leftover,
+            available = pull - bandConsumed,
             source = NestedScrollSource.UserInput,
         )
 
