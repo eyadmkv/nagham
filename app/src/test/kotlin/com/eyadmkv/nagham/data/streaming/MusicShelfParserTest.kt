@@ -195,6 +195,19 @@ class MusicShelfParserTest {
         assertThat(song.thumbnailUrl).isEqualTo("https://img.example/x=w544-h544-l90-rj")
     }
 
+    /**
+     * An album page as YouTube Music sends it: the cover is in the header and the track rows carry
+     * no thumbnail at all. Recorded from a live response for "Oh yeah?".
+     */
+    private val albumPageWithHeader = """{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"sectionListRenderer":{"contents":[{"musicResponsiveHeaderRenderer":{"title":{"runs":[{"text":"Oh yeah?"}]},"thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://img.example/cover=w60-h60-l90-rj","width":60,"height":60},{"url":"https://img.example/cover=w544-h544-l90-rj","width":544,"height":544}]}}}}},{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"oh yeah?"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"52 \u0645\u0644\u064a\u0648\u0646 \u0639\u0645\u0644\u064a\u0629 \u062a\u0634\u063a\u064a\u0644"}]}}}],"playlistItemData":{"videoId":"CCCCCCCCCCC"}}}]}}]}}}}]}}}""".trimIndent()
+
+    @Test
+    fun `a row with no picture of its own takes the page's cover`() {
+        val song = MusicShelfParser.parse(albumPageWithHeader).songs.single()
+
+        assertThat(song.thumbnailUrl).isEqualTo("https://img.example/cover=w544-h544-l90-rj")
+    }
+
     @Test
     fun `a thumbnail smaller than the row is asked for at row size`() {
         assertThat(MusicShelfParser.upscaleThumbnail("https://img.example/x=w60-h60-l90-rj"))
