@@ -325,4 +325,27 @@
     <string name="album_no_match">مفيش حاجة في الألبوم بالاسم ده</string>
     <string name="t_audio_output">إخراج الصوت</string>
     <string name="t_sleep_timer">مؤقت النوم</string>
+    <string name="queue_selected_count">المحدد: %1$d</string>
+    <string name="queue_select_all">تحديد الكل</string>
+    <string name="queue_selection_remove">إزالة</string>
+    <string name="add_to_queue">إضافة إلى قائمة الانتظار</string>
+    <string name="play_next">شغّلها بعد الحالية</string>
+    <string name="remove_from_queue">إزالة من قائمة الانتظار</string>
+    <string name="up_next">التالي</string>
+    <string name="next_in_queue">التالي في القائمة</string>
+    <string name="queue_add_all_to_playlist">إضافة الكل إلى قائمة تشغيل</string>
+    <string name="repeat_off">بلا تكرار</string>
+    <string name="repeat_one">تكرار المقطع</string>
+    <string name="repeat_all">تكرار الكل</string>
+    <string name="shuffle_on">عشوائي مفعّل</string>
+    <string name="shuffle_off">عشوائي متوقف</string>
+    <string name="autoplay_on">التشغيل التلقائي مفعّل</string>
+    <string name="autoplay_off">التشغيل التلقائي متوقف</string>
+    <string name="lossless">بلا فقد</string>
+    <string name="hi_res_lossless">عالي الدقة بلا فقد</string>
+    <string name="high_quality">جودة عالية</string>
+    <string name="mono">أحادي</string>
+    <string name="stereo">ستيريو</string>
+    <string name="mixing">الدمج</string>
+    <string name="playing_from">من %1$s</string>
 </resources>
