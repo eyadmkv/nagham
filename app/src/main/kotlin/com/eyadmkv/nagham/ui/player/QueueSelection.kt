@@ -43,7 +43,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -150,6 +152,9 @@ internal fun QueueSelectionBar(
     hazeState: HazeState,
 ) {
     val scope = rememberCoroutineScope()
+    // The newest rows the queue has drawn, read after a suspend call returns: the `rows` captured at
+    // composition is a frame old by then and cannot say whether a removal happened.
+    val currentRows by rememberUpdatedState(rows)
     AnimatedVisibility(
         visible = selection.active,
         enter = if (reduceAnimation) EnterTransition.None else
@@ -192,7 +197,22 @@ internal fun QueueSelectionBar(
                 }
                 BulkActionButton(Icons.Rounded.Delete, stringResource(Res.string.queue_selection_remove), enabled) {
                     val identities = selectedQueueEntryIdentities(selected, timeline)
-                    run { onRemoveSelected(identities); true }
+                    run {
+                        onRemoveSelected(identities)
+                        // One frame, so the queue's new state reaches this composition before it
+                        // is read; reading straight after the call would see the rows as they were.
+                        withFrameNanos { }
+                        // The queue itself is the confirmation. Rows still queued after the call
+                        // were not removed, so their ticks stay instead of the bar closing over a
+                        // removal that never happened.
+                        val remaining = selection.selected(currentRows)
+                        if (remaining.isEmpty()) {
+                            selection.clear()
+                        } else {
+                            selection.retain(currentRows)
+                        }
+                        false
+                    }
                 }
                 BulkActionButton(BitChordIcons.Download, stringResource(Res.string.queue_download), enabled) {
                     run { onAction(songs, QueueBulkAction.DOWNLOAD) }
