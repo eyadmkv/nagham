@@ -685,6 +685,11 @@ private fun NaghamRoot() {
                     )
                 },
             ) {
+                // The strip under the artist reads the words for this song, and the player is the
+                // first place they are seen; until now only the lyrics screen asked for them.
+                androidx.compose.runtime.LaunchedEffect(currentTrack?.id) {
+                    vm.loadLyrics(currentTrack)
+                }
                 PlayerScreen(
                     state = playerScreenState(
                         player = player,
@@ -712,6 +717,7 @@ private fun NaghamRoot() {
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     onMore = { nav.navigate("sheet/more") },
+                    lyrics = words,
                     topInset = topInset,
                     bottomInset = bottomInset,
                 )

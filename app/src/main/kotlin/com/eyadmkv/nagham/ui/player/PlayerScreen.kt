@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.eyadmkv.nagham.data.lyrics.Lyrics
+import com.eyadmkv.nagham.data.lyrics.asPaneLines
 import com.eyadmkv.nagham.data.player.LikeStatus
 import com.eyadmkv.nagham.data.player.PlaybackPosition
 
@@ -44,6 +46,12 @@ fun PlayerScreen(
     onMore: () -> Unit = {},
     playbackSource: String? = null,
     lyricStatus: String? = null,
+    /**
+     * The words for the song on screen, as Nagham parsed them. The pane draws BitChord's model, so
+     * they are mapped once per lyric set here; null means the lookup has not come back (or found
+     * nothing), which the strip under the artist already has a line for.
+     */
+    lyrics: Lyrics? = null,
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
@@ -53,6 +61,9 @@ fun PlayerScreen(
     LaunchedEffect(state.positionMs, state.isPlaying) {
         position.report(state.positionMs, isPlaying = state.isPlaying)
     }
+    // Mapped once per lyric set rather than on every playhead tick: the sweep reads the word
+    // timings, the mapping never changes while the same words are on screen.
+    val paneLyrics = remember(lyrics) { lyrics?.asPaneLines() }
     val configuration = LocalConfiguration.current
     // BitChord's screens copy a Material type style and change only its size — the artist line is
     // titleLarge at 20sp. Nagham's own titleLarge carries a line height sized for 17sp, so the
@@ -60,7 +71,7 @@ fun PlayerScreen(
     // the size that is actually set, and which never trims a descender away.
     val base = MaterialTheme.typography
     fun androidx.compose.ui.text.TextStyle.roomy() =
-        copy(lineHeight = (fontSize.value * 1.35f).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+        copy(lineHeight = (fontSize.value * 1.6f).sp, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
     val playerType = base.copy(
         displayLarge = base.displayLarge.roomy(),
         displayMedium = base.displayMedium.roomy(),
@@ -121,8 +132,10 @@ fun PlayerScreen(
         onOpenArtist = { _, _ -> },
         onOpenPlaybackSource = {},
         onListenTogether = {},
-        lyrics = null,
-        lyricsSource = null,
+        lyrics = paneLyrics,
+        lyricsSource = lyrics?.source,
+        // Nagham's repository answers with one lyric set and its source; it keeps no per-provider
+        // state to fill the picker sheet with, so the sheet shows nothing rather than a guess.
         lyricsProviderStates = emptyMap(),
         onSelectLyricsProvider = {},
         lyricsUnavailable = false,

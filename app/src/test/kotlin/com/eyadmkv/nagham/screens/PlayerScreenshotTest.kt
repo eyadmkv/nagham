@@ -12,6 +12,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.LyricWord
+import com.eyadmkv.nagham.data.lyrics.Lyrics
+import com.eyadmkv.nagham.data.lyrics.LyricsSource
 import com.eyadmkv.nagham.data.player.Song
 import com.eyadmkv.nagham.ui.player.PlayerScreen
 import com.eyadmkv.nagham.ui.installNaghamAppUi
@@ -72,12 +76,58 @@ class PlayerScreenshotTest {
         repeat = 1,
     )
 
+    /** Words as Nagham's parser hands them over: word timings, and silence before a verse. */
+    private fun words(vararg pairs: Pair<String, LongRange>) = pairs.map { (text, span) ->
+        LyricWord(text = text, startMs = span.first, endMs = span.last)
+    }
+
+    private val arabicLyrics = Lyrics(
+        source = LyricsSource.Lrclib,
+        lines = listOf(
+            LyricLine(
+                startMs = 68_000,
+                endMs = 71_000,
+                text = "\u0648\u0645\u0631\u064a\u0643\u0627 \u0648\u062e\u0648\u0641 \u0641\u064a \u0627\u0644\u0639\u064a\u0648\u0646",
+                words = words(
+                    "\u0648\u0645\u0631\u064a\u0643\u0627" to 68_000L..69_100L,
+                    "\u0648\u062e\u0648\u0641" to 69_100L..70_000L,
+                    "\u0641\u064a" to 70_000L..70_400L,
+                    "\u0627\u0644\u0639\u064a\u0648\u0646" to 70_400L..71_000L,
+                ),
+            ),
+            // A stretch of silence the pane draws as its own blank row.
+            LyricLine(
+                startMs = 73_500,
+                endMs = 77_000,
+                text = "\u0628\u0646\u0645\u0634\u064a \u0648\u0631\u0627 \u0627\u0644\u0644\u064a \u0641\u0627\u062a",
+                words = words(
+                    "\u0628\u0646\u0645\u0634\u064a" to 73_500L..74_600L,
+                    "\u0648\u0631\u0627" to 74_600L..75_200L,
+                    "\u0627\u0644\u0644\u064a" to 75_200L..75_900L,
+                    "\u0641\u0627\u062a" to 75_900L..77_000L,
+                ),
+            ),
+            LyricLine(startMs = 79_000, endMs = 82_000, text = "\u0648\u0646\u0633\u064a\u0646\u0627 \u0627\u0644\u0644\u064a \u062c\u0627\u064a"),
+        ),
+    )
+
+    private val latinLyrics = Lyrics(
+        source = LyricsSource.Lrclib,
+        lines = listOf(
+            LyricLine(startMs = 122_000, endMs = 126_000, text = "Headlights on an empty road"),
+            LyricLine(startMs = 127_000, endMs = 131_000, text = "The night keeps its own time"),
+        ),
+    )
+
     private fun shot(name: String, content: @Composable () -> Unit) {
         installNaghamPlayerHost(rule.activity.applicationContext)
         installNaghamAppUi()
+        // The strip under the artist keeps a frame clock running for as long as the track is
+        // playing, so the compose clock never falls idle and waitForIdle would time out. The
+        // render is taken by advancing the clock by hand instead.
+        rule.mainClock.autoAdvance = false
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
-        rule.mainClock.advanceTimeBy(600)
-        rule.waitForIdle()
+        repeat(6) { rule.mainClock.advanceTimeBy(200) }
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread {
@@ -106,6 +156,7 @@ class PlayerScreenshotTest {
             onShuffle = {},
             onRepeat = {},
             favourite = true,
+            lyrics = arabicLyrics,
         )
     }
 
@@ -124,6 +175,7 @@ class PlayerScreenshotTest {
                 onShuffle = {},
                 onRepeat = {},
                 favourite = true,
+                lyrics = arabicLyrics,
             )
         }
     }
@@ -140,6 +192,7 @@ class PlayerScreenshotTest {
             onSeek = {},
             onShuffle = {},
             onRepeat = {},
+            lyrics = latinLyrics,
         )
     }
 }
