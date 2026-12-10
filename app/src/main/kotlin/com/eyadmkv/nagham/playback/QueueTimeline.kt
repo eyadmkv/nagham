@@ -118,9 +118,19 @@ object QueueTimeline {
         currentIndex: Int,
         tappedSong: Song,
         source: QueueSource,
-    ): List<Song> =
-        listOf(tappedSong.from(source).asQueueEntry(QueueTier.CONTEXT)) +
-            upcomingUserQueue(currentTimeline, currentIndex)
+    ): List<Song> {
+        val upcoming = upcomingUserQueue(currentTimeline, currentIndex)
+        val tapped = tappedSong.from(source).asQueueEntry(QueueTier.CONTEXT)
+        // A tapped song that already sits in the preserved manual queue keeps its entry id through
+        // asQueueEntry, so both rows would answer to one identity and a removal by occurrence could
+        // hit the wrong one. The row that starts playing is a second occurrence: give it its own id.
+        val entry = if (upcoming.any { it.queueEntryId != null && it.queueEntryId == tapped.queueEntryId }) {
+            tapped.copy(queueEntryId = UUID.randomUUID().toString())
+        } else {
+            tapped
+        }
+        return listOf(entry) + upcoming
+    }
 
     /**
      * Constructs a single-song playback timeline for Listen Together mode:
