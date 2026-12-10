@@ -465,6 +465,12 @@ class ScreenshotTest {
     /** The foot of Settings, at the padding the app passes (152dp plus the 22dp inset). */
     @Test
     fun settingsBottomRow() = shot("56-settings-bottom") {
+        val prefs = Prefs()
+        // The line the app draws, built the way MainActivity builds it: the build's version name
+        // through the digit setting. The debug suffix is dropped because a release build carries
+        // no versionNameSuffix, and a render reading "1.1.1-debug" would be a lie about the
+        // screen he is going to see.
+        val version = com.eyadmkv.nagham.BuildConfig.VERSION_NAME.removeSuffix("-debug")
         NaghamScaffold(
             active = Destination.Settings,
             player = player,
@@ -475,16 +481,15 @@ class ScreenshotTest {
             bottomInset = 22.dp,
         ) {
             SettingsScreen(
-                prefs = Prefs(),
+                prefs = prefs,
                 state = state,
                 onBack = {},
                 onRescan = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
-                // The line the app actually draws. Without this the render falls back to the
-                // default, which is the app's own name, and the foot of the screen read as the
-                // name with no version number under it.
-                versionLabel = S.t_version_label(com.eyadmkv.nagham.BuildConfig.VERSION_NAME),
+                versionLabel = S.t_version_label(
+                    if (prefs.arabicIndicDigits) com.eyadmkv.nagham.ui.arabicDigits(version) else version,
+                ),
                 scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
             )
         }
