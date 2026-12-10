@@ -220,7 +220,11 @@ private fun naghamString(key: String): String? = when (key) {
     "like" -> S.s046
     "widget_next" -> S.s090
     "widget_previous" -> S.s108
-    "this_phone", "personal_phone" -> S.t_audio_output
+    // Nagham has one output, the phone, and the row that names it is the device's own row: it
+    // carries no name of its own, so this wording is what the caption shows. It used to share
+    // t_audio_output with the account's phone, which made the caption read "إخراج الصوت".
+    "this_phone" -> S.t_this_phone
+    "personal_phone" -> S.t_audio_output
     "failed" -> S.s265
     // The queue's own actions and the player's state labels. "mixing" stays on [pending]: that is
     // BitChord's AutoMix, which Nagham does not ship.

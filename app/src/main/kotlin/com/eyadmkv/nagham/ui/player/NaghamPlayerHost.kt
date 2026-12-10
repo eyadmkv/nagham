@@ -68,13 +68,19 @@ class NaghamPlayerHost(private val context: Context) : PlayerHost {
 
     /**
      * Nagham plays to the phone itself: no cast, no watch, no device picker. The phone is the one
-     * row the output drawer has, marked active, named what the device calls itself.
+     * row the output drawer has, marked active.
+     *
+     * Modified for Nagham on 2026-12-10: the row used to be named `Build.MODEL`, so the line under
+     * the transport read the handset's model number (and, in the render harness, "robolectric" —
+     * the test runtime's own name). A model number is not a name a listener reads, so the row now
+     * carries no name of its own and the player's own `outputLabel` gives it Nagham's wording for
+     * this phone, in the app's language.
      */
     @Composable
     override fun rememberAudioOutputs(): List<AudioOutputDevice> = listOf(
         AudioOutputDevice(
             id = 0,
-            name = android.os.Build.MODEL.orEmpty(),
+            name = "",
             kind = AudioOutputKind.PHONE,
             isActive = true,
         ),

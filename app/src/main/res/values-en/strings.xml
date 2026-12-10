@@ -324,6 +324,7 @@
     <string name="album_local_source">On this device</string>
     <string name="album_no_match">Nothing in this album matches</string>
     <string name="t_audio_output">Audio output</string>
+    <string name="t_this_phone">This phone</string>
     <string name="t_sleep_timer">Sleep timer</string>
     <string name="queue_selected_count">Selected: %1$d</string>
     <string name="queue_select_all">Select all</string>

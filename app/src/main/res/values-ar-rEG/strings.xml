@@ -108,6 +108,7 @@
     <string name="t_search_submit">بحث</string>
     <string name="t_more">المزيد</string>
     <string name="t_audio_output">إخراج الصوت</string>
+    <string name="t_this_phone">الموبايل ده</string>
     <string name="t_sleep_timer">مؤقت النوم</string>
     <string name="queue_selected_count">المحدد: %1$d</string>
     <string name="queue_select_all">اختار الكل</string>

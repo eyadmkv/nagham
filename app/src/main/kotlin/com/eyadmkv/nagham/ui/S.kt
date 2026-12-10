@@ -341,4 +341,9 @@ object S {
     val lyrics_provider_found: String get() = Localized.str(R.string.lyrics_provider_found)
     val lyrics_provider_not_fetched: String get() = Localized.str(R.string.lyrics_provider_not_fetched)
     val lyrics_provider_not_found: String get() = Localized.str(R.string.lyrics_provider_not_found)
+
+    // The ported player's origin caption and its output name, in Nagham's own words
+    // (10 December 2026). The format string is read unformatted so the player's own
+    // `stringResource(key, arg)` applies the argument.
+    val t_this_phone: String get() = Localized.str(R.string.t_this_phone)
 }

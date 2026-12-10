@@ -324,6 +324,7 @@
     <string name="album_local_source">جهازي</string>
     <string name="album_no_match">مفيش حاجة في الألبوم بالاسم ده</string>
     <string name="t_audio_output">إخراج الصوت</string>
+    <string name="t_this_phone">هذا الهاتف</string>
     <string name="t_sleep_timer">مؤقت النوم</string>
     <string name="queue_selected_count">المحدد: %1$d</string>
     <string name="queue_select_all">تحديد الكل</string>
