@@ -22,6 +22,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultHttpDataSource
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import com.google.common.truth.Truth.assertThat
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +41,15 @@ class StreamingDataSourceTest {
     @get:Rule
     val temp = TemporaryFolder()
 
+    /**
+     * A repository that knows no stream for any uri, the way one behaves for a file on the phone.
+     * Left relaxed it answers `videoIdOf` with an empty string, which is not null, so the switching
+     * source takes the local file for a stream, asks for its audio, and pulls from a mocked
+     * transport until the heap runs out.
+     */
+    private fun fileOnlyRepository(): StreamingRepository =
+        mockk<StreamingRepository>(relaxed = true) { every { videoIdOf(any()) } returns null }
+
     /** The one uri a local track is played from. */
     private val localUri = Uri.parse("content://nagham.test/audio/1")
 
@@ -53,7 +63,7 @@ class StreamingDataSourceTest {
         Robolectric.setupContentProvider(LocalAudioProvider::class.java, "nagham.test")
         LocalAudioProvider.served = file
 
-        val source = StreamingDataSourceFactory(mockk<StreamingRepository>(relaxed = true))
+        val source = StreamingDataSourceFactory(fileOnlyRepository())
             .createDataSource()
         try {
             val length = source.open(DataSpec(localUri))
@@ -73,7 +83,7 @@ class StreamingDataSourceTest {
         LocalAudioProvider.served = file
 
         val shipped = StreamingDataSourceFactory(
-            mockk<StreamingRepository>(relaxed = true),
+            fileOnlyRepository(),
             DefaultHttpDataSource.Factory(),
         ).createDataSource()
         val error = runCatching { shipped.open(DataSpec(localUri)) }.exceptionOrNull()

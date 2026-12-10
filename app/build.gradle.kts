@@ -106,13 +106,10 @@ android {
             all {
                 // The screenshot harness draws 1080x2340 bitmaps through Robolectric's native
                 // graphics, and the player screen is a whole Compose tree with haze and a
-                // decoding cover on top of that. Each frame is about 10 MB and the suite now
-                // draws close to sixty of them: at 1250m the JVM threw OutOfMemoryError partway
-                // through PlayerScreenshotTest, which failed every class after it and then left
-                // the worker wedged. 3g holds the frames still in flight plus the Compose trees
-                // behind them, and every capture now recycles its bitmap, so this is headroom
-                // rather than the working set.
-                it.maxHeapSize = "3g"
+                // decoding cover on top of that. The default 512m cannot hold either; the higher
+                // of the two ceilings that worked on each branch covers both, and it is kept
+                // explicit so a workstation and CI agree.
+                it.maxHeapSize = "1250m"
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
