@@ -27,6 +27,19 @@ fun arabicSeparators(input: String): String =
     input.replace('.', '٫').replace(',', '٬')
 
 /**
+ * A number that arrived inside a string someone else wrote, drawn in this app's digits.
+ *
+ * YouTube states an artist's counts and a release's year inside its own sentence ("7.56 مليون",
+ * "ألبوم · 2024") and sends Latin digits for them even when the request asked for Arabic.
+ * COPY.md rule 1 puts Arabic-Indic digits everywhere in this interface, and rule 8 wants `٫` for
+ * the decimal, so the digits are converted where the string is drawn. The words stay YouTube's;
+ * only the numerals change, and the setting turns them back to Latin as it does for every other
+ * number in the app.
+ */
+fun providerDigits(input: String, arabic: Boolean = true): String =
+    if (arabic) arabicDigits(arabicSeparators(input)) else input
+
+/**
  * Times are `م:ثث` with the seconds zero-padded, and hours appear only past 60 minutes
  * (COPY.md rule 2).
  */

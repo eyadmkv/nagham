@@ -58,6 +58,7 @@ import com.eyadmkv.nagham.ui.components.SearchResultRow
 import com.eyadmkv.nagham.ui.components.SectionHead
 import com.eyadmkv.nagham.ui.formatCount
 import com.eyadmkv.nagham.ui.formatDuration
+import com.eyadmkv.nagham.ui.providerDigits
 import com.eyadmkv.nagham.ui.formatSpan
 import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
 import com.eyadmkv.nagham.ui.songs
@@ -285,7 +286,11 @@ fun BrowseScreen(
 
         if (topRelease != null) {
             item(key = "top-release") {
-                TopReleaseCard(item = topRelease, onClick = { onOpenBrowse(topRelease) })
+                TopReleaseCard(
+                    item = topRelease,
+                    arabicDigits = arabicDigits,
+                    onClick = { onOpenBrowse(topRelease) },
+                )
             }
         }
 
@@ -322,7 +327,7 @@ fun BrowseScreen(
         // An artist page is mostly shelves: BitChord puts them above the song strip, so they come
         // first here too. A release or a playlist has none.
         if (kind == BrowseKind.ARTIST && sectionList.isNotEmpty()) {
-            shelfItems(sectionList, onOpenBrowse)
+            shelfItems(sectionList, arabicDigits, onOpenBrowse)
         }
 
         if (songList.isNotEmpty()) {
@@ -362,12 +367,13 @@ fun BrowseScreen(
                     text = aboutText,
                     subscriberText = subscriberText,
                     listenersText = listenersText,
+                    arabicDigits = arabicDigits,
                 )
             }
         }
 
         if (kind != BrowseKind.ARTIST && sectionList.isNotEmpty()) {
-            shelfItems(sectionList, onOpenBrowse)
+            shelfItems(sectionList, arabicDigits, onOpenBrowse)
         }
 
         if (rowList.isNotEmpty()) {
@@ -427,6 +433,7 @@ fun BrowseScreen(
  */
 private fun androidx.compose.foundation.lazy.LazyListScope.shelfItems(
     sections: List<RemoteSection>,
+    arabicDigits: Boolean,
     onOpen: (RemoteBrowse) -> Unit,
 ) {
     sections.forEach { section ->
@@ -456,7 +463,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.shelfItems(
                             )
                             if (item.subtitle.isNotBlank()) {
                                 Text(
-                                    item.subtitle,
+                                    providerDigits(item.subtitle, arabicDigits),
                                     style = NaghamType.searchRowSub,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
@@ -544,7 +551,7 @@ private fun List<RemoteSection>.topRelease(): RemoteBrowse? =
  * and a chevron. Tapping it opens the release's page.
  */
 @Composable
-private fun TopReleaseCard(item: RemoteBrowse, onClick: () -> Unit) {
+private fun TopReleaseCard(item: RemoteBrowse, arabicDigits: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -560,7 +567,7 @@ private fun TopReleaseCard(item: RemoteBrowse, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             if (item.subtitle.isNotBlank()) {
                 Text(
-                    item.subtitle,
+                    providerDigits(item.subtitle, arabicDigits),
                     style = NaghamType.albumMetaLine,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
                     maxLines = 1,
@@ -588,7 +595,12 @@ private fun TopReleaseCard(item: RemoteBrowse, onClick: () -> Unit) {
  * one. The text and both numbers come from YouTube in the language the request asked for.
  */
 @Composable
-private fun AboutBlock(text: String?, subscriberText: String?, listenersText: String?) {
+private fun AboutBlock(
+    text: String?,
+    subscriberText: String?,
+    listenersText: String?,
+    arabicDigits: Boolean,
+) {
     var expanded by remember(text) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
         if (!text.isNullOrBlank()) {
@@ -608,14 +620,14 @@ private fun AboutBlock(text: String?, subscriberText: String?, listenersText: St
             ) {
                 if (!subscriberText.isNullOrBlank()) {
                     Text(
-                        subscriberText,
+                        providerDigits(subscriberText, arabicDigits),
                         style = NaghamType.albumMetaLine,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 if (!listenersText.isNullOrBlank()) {
                     Text(
-                        listenersText,
+                        providerDigits(listenersText, arabicDigits),
                         style = NaghamType.albumMetaLine,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
