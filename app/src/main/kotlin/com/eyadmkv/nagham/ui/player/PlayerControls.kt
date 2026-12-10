@@ -431,9 +431,10 @@ private fun NerdStatsLines(song: Song) {
     // Read off the party rather than published as a third flow: it is the same
     // fact the controller and the analyzer each read for themselves, and a
     // mirror of it could only ever disagree.
+    val initialInParty = remember { PlayerPlatform.host.party.value.inParty }
     val inParty by remember {
         PlayerPlatform.host.party.map { it.inParty }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = PlayerPlatform.host.party.value.inParty)
+    }.collectAsStateWithLifecycle(initialValue = initialInParty)
     // A plain white line reads fine over the usual dark tile, but a light
     // stretch of an animated cover — sky, snow, a pale sleeve — washes it out
     // entirely. The shadow costs nothing on a dark background and is what
@@ -1656,8 +1657,9 @@ internal fun rememberControlsLocked(): Boolean {
     val locked = remember {
         PlayerPlatform.host.party.map { it.controlsLocked }.distinctUntilChanged()
     }
+    val initialLocked = remember { PlayerPlatform.host.party.value.controlsLocked }
     return locked
-        .collectAsStateWithLifecycle(initialValue = PlayerPlatform.host.party.value.controlsLocked)
+        .collectAsStateWithLifecycle(initialValue = initialLocked)
         .value
 }
 
@@ -1673,8 +1675,9 @@ private fun rememberPartyBadge(): PartyBadge {
     val badges = remember {
         PlayerPlatform.host.party.map { it.badge() }.distinctUntilChanged()
     }
+    val initialBadge = remember { PlayerPlatform.host.party.value.badge() }
     return badges
-        .collectAsStateWithLifecycle(initialValue = PlayerPlatform.host.party.value.badge())
+        .collectAsStateWithLifecycle(initialValue = initialBadge)
         .value
 }
 
