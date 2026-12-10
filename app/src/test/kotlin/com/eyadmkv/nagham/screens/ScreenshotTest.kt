@@ -232,6 +232,9 @@ class ScreenshotTest {
         drawSystemChrome(bitmap)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // A full-screen frame is ~10 MB. The suite draws dozens of them in one JVM, so each one
+        // goes back as soon as it is on disk instead of waiting for the collector.
+        bitmap.recycle()
         drawn += name
     }
 
@@ -1468,6 +1471,7 @@ class ScreenshotTest {
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "40-collapsed.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
         drawn += "40-collapsed"
     }
 /** The Downloads screen lists queue tasks, so a render needs the same shape the queue holds. */

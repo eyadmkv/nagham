@@ -168,6 +168,9 @@ class PlayerScreenshotTest {
         println("SHOT $name " + view.width + "x" + view.height)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // A full-screen frame is ~10 MB. The suite draws dozens of them in one JVM, so each one
+        // goes back as soon as it is on disk instead of waiting for the collector.
+        bitmap.recycle()
     }
 
     @Test
@@ -411,6 +414,7 @@ class PlayerScreenshotTest {
             for (x in 300 until 470) for (y in 60 until 230) bitmap.setPixel(x, y, patch)
         }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
         return file.absoluteFile.toURI().toString()
     }
 
