@@ -1855,7 +1855,7 @@ internal fun rememberPlayerControlsOnScroll(
 
             // A gesture's travel belongs to that gesture. Two short drags that each stop short of
             // the slop used to add up and move the chrome on the second one.
-            override fun onPreFling(available: Velocity): Velocity {
+            override suspend fun onPreFling(available: Velocity): Velocity {
                 travel = 0f
                 return Velocity.Zero
             }
