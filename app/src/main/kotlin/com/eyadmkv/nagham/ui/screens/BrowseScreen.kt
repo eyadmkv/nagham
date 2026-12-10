@@ -134,6 +134,20 @@ fun BrowseScreen(
     // for the same reason as the artist's numbers above: a continuation carries rows and nothing
     // else, and a later page must not wipe what the first one said.
     var pageArtist by remember(browseId) { mutableStateOf(initialPage?.pageArtist) }
+
+    /**
+     * The list as the player should receive it.
+     *
+     * The capsule's second line is the player's own artist field, not a row's subtitle, so the
+     * fallback has to travel with the song: an album page sends no per-track artist, and once the
+     * play count stops taking the artist's place those tracks have nothing there. Without this the
+     * row shows the album's artist and the capsule goes blank on the same track.
+     */
+    fun withPageArtist(list: List<RemoteSong>): List<RemoteSong> {
+        val page = pageArtist
+        if (page.isNullOrBlank()) return list
+        return list.map { if (it.artist.isNotBlank()) it else it.copy(artist = page) }
+    }
     // Only an artist page has the motion header, and only once the page has titles to prove a
     // same-named Apple artist against. A release page never asks.
     LaunchedEffect(browseId, kind, sectionList.size, songList.size) {
@@ -224,7 +238,11 @@ fun BrowseScreen(
                 )
                 if (subtitle.isNotBlank()) {
                     Text(
-                        subtitle,
+                        // The page's own line: "ألبوم • 2026" comes back from YouTube with Latin
+                        // digits in an Arabic response, and the interface rule is no Latin digits,
+                        // so the numerals are converted here the same way the shelves' are. The
+                        // words stay the provider's.
+                        providerDigits(subtitle, arabicDigits),
                         style = NaghamType.albumArtistLine,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -260,12 +278,12 @@ fun BrowseScreen(
                         CircleActionBtn(
                             Ic.shuffle,
                             S.s188,
-                            onClick = { onPlayStream(songList.shuffled(), 0) },
+                            onClick = { onPlayStream(withPageArtist(songList.shuffled()), 0) },
                         )
                         FilledButton(
                             label = S.s152,
                             glyph = Ic.play,
-                            onClick = { onPlayStream(songList, 0) },
+                            onClick = { onPlayStream(withPageArtist(songList), 0) },
                             height = 52.dp,
                             glyphSize = 20.dp,
                             modifier = Modifier.weight(1f),
@@ -361,7 +379,7 @@ fun BrowseScreen(
                             ),
                         )
                     },
-                    onClick = { onPlayStream(songList, index) },
+                    onClick = { onPlayStream(withPageArtist(songList), index) },
                 )
             }
         }
