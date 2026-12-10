@@ -72,6 +72,16 @@ class AppleCatalogueTest {
             </body></html>
         """.trimIndent()
         // Step by step, so a failure names the step rather than the whole chain.
+        val marker = html.indexOf("id=\"serialized-server-data\"")
+        val start = html.indexOf('>', marker) + 1
+        val end = html.indexOf("</script>", start)
+        assertTrue("marker=$marker start=$start end=$end", marker >= 0 && start > 0 && end > start)
+        val body = html.substring(start, end).trim()
+        assertTrue("body=[$body]", body.startsWith("["))
+        // Parsed here uncaught: if the platform's JSONObject rejects this text, its own message is
+        // the answer rather than a bare null from pageData.
+        val parsed = org.json.JSONObject("{\"d\":" + body + "}")
+        assertTrue("d missing", parsed.has("d"))
         val data = AppleCatalogue.pageData(html)
         assertNotNull("pageData found no embedded page data", data)
         val header = AppleCatalogue.findHeader(data)
