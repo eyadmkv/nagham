@@ -29,6 +29,8 @@ import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.PlayerSheet
 import com.eyadmkv.nagham.ui.theme.NaghamType
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /** A playlist offered by the add-to-playlist sheet. */
 data class PlaylistChoice(val id: Long, val name: String, val songCount: String, val holds: Boolean)
@@ -57,30 +59,34 @@ fun AddToPlaylistSheet(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         )
         Spacer(Modifier.height(4.dp))
-        playlists.forEach { playlist ->
-            Row(
-                Modifier.fillMaxWidth().height(52.dp).clickable { onToggle(playlist) }.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                    Ic(Ic.queue, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        // The list scrolls: more playlists than fit in the sheet used to push "New playlist"
+        // off the bottom of a fixed-height sheet, where it could not be reached at all.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            playlists.forEach { playlist ->
+                Row(
+                    Modifier.fillMaxWidth().height(52.dp).clickable { onToggle(playlist) }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                        Ic(Ic.queue, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(playlist.name, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            playlist.songCount,
+                            style = NaghamType.listSub,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 1.dp),
+                        )
+                    }
+                    if (playlist.holds) {
+                        Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(playlist.name, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        playlist.songCount,
-                        style = NaghamType.listSub,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 1.dp),
-                    )
-                }
-                if (playlist.holds) {
-                    Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
-                } else {
-                    Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                }
-            }
+        }
         }
         Row(
             Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onNew).padding(horizontal = 16.dp),

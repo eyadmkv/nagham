@@ -161,8 +161,11 @@ fun PlayerScreen(
         onToggleLike = onFavourite,
         onPlayPause = onToggle,
         onNext = onNext,
-        onPrevious = onPrevious,
-        previousRestarts = { false },
+        // BitChord's Previous restarts the track once it has been playing a moment, and only
+        // steps back before that. Nagham's connection always stepped back, so the screen was
+        // told there was nothing to restart and the threshold never applied.
+        onPrevious = { if (state.positionMs > 3_000L) onSeek(0f) else onPrevious() },
+        previousRestarts = { state.positionMs > 3_000L },
         currentPlaybackSong = { song },
         onBlockedControl = {},
         onSeek = { ms -> onSeek(if (state.durationMs > 0L) ms.toFloat() / state.durationMs else 0f) },

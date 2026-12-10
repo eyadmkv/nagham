@@ -79,7 +79,10 @@ fun LyricsSidePanel(
                     lyricsLoadingText
                 },
                 status = lyricsTranslation.status,
-                onStatusClick = { showLyricsProviders = true },
+                // Nagham modification: the provider picker is not wired up - the repository answers with
+                // one lyric set and keeps no per-provider state - so the caption no longer opens a
+                // sheet that could not switch anything.
+                onStatusClick = {},
                 romanizationToggle = {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,
