@@ -961,29 +961,35 @@ class ScreenshotTest {
      */
     @Test
     fun browseArtist() = shot("62-browse-artist") {
+        // The words are the ones a live artist page returns when the request asks for Arabic:
+        // "فنان" as the type line, "الألبومات" and "أغانٍ منفردة وحلقات" as the shelves, and the
+        // header's own numbers. They are YouTube's words, not Nagham's.
         val page = RemotePage(
             songs = listOf(
-                RemoteSong("v1", "\u0645\u0631\u064a\u0643\u0627 \u0648\u062e\u0648\u0641", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 226_000, null),
-                RemoteSong("v2", "\u0644\u0648\u0646\u0627", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 198_000, null),
+                RemoteSong("v1", "مريكا وخوف", "مريم صالح", "لخفة", 226_000, null),
+                RemoteSong("v2", "لونا", "مريم صالح", "لخفة", 198_000, null),
             ),
             browse = emptyList(),
             sections = listOf(
                 RemoteSection(
-                    "Albums",
+                    "الألبومات",
                     listOf(
-                        RemoteBrowse("MPREb_1", "\u0644\u062e\u0641\u0629", "Album", null, BrowseKind.ALBUM),
-                        RemoteBrowse("MPREb_2", "\u0637\u0631\u064a\u0642", "Album", null, BrowseKind.ALBUM),
-                        RemoteBrowse("MPREb_3", "\u062d\u0643\u0627\u064a\u0627\u062a", "Album", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_1", "لخفة", "ألبوم · 2022", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_2", "طريق", "ألبوم · 2024", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_3", "حكايات", "ألبوم · 2019", null, BrowseKind.ALBUM),
                     ),
                 ),
                 RemoteSection(
-                    "Singles & EPs",
+                    "أغانٍ منفردة وحلقات",
                     listOf(
-                        RemoteBrowse("v9", "\u0646\u062c\u0645\u0629", "Single", null, BrowseKind.OTHER),
-                        RemoteBrowse("v10", "\u0645\u062f\u064a\u0646\u0629", "Single", null, BrowseKind.OTHER),
+                        RemoteBrowse("v9", "نجمة", "أغنية · 2023", null, BrowseKind.OTHER),
+                        RemoteBrowse("v10", "مدينة", "أغنية · 2021", null, BrowseKind.OTHER),
                     ),
                 ),
             ),
+            subscriberText = "7.56 مليون",
+            listenersText = "50.9 مليون مشاهد شهريًا",
+            description = "مطربة مصرية، أول ألبوم لها صدر عام 2019، وتغني بالعربية الفصحى والعامية.",
         )
         NaghamScaffold(
             active = Destination.Library,
@@ -998,7 +1004,7 @@ class ScreenshotTest {
                 browseId = "UC_demo",
                 kind = BrowseKind.ARTIST,
                 title = "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d",
-                subtitle = "Artist",
+                subtitle = "فنان",
                 artwork = null,
                 player = player,
                 arabicDigits = true,

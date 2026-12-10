@@ -47,6 +47,16 @@ data class RemotePage(
      * mostly these.
      */
     val sections: List<RemoteSection> = emptyList(),
+    /**
+     * The artist page's own numbers, as YouTube states them in the page header: the channel's
+     * subscribers ("7.56 مليون") and its monthly listeners ("‫50.9 مليون مشاهد شهريًا"). Both
+     * arrive in the language the request asked for, so they are drawn as they come rather than
+     * counted and phrased here.
+     */
+    val subscriberText: String? = null,
+    val listenersText: String? = null,
+    /** The artist's own words about themselves, when the page header carries them. */
+    val description: String? = null,
 )
 
 /**

@@ -117,6 +117,12 @@ fun BrowseScreen(
     var rowList by remember(browseId) { mutableStateOf(initialPage?.browse.orEmpty()) }
     var sectionList by remember(browseId) { mutableStateOf(initialPage?.sections.orEmpty()) }
     var clipUrl by remember(browseId) { mutableStateOf<String?>(null) }
+    // An artist page's numbers and its own words, off the page header. Kept apart from the page
+    // itself because a continuation carries rows and nothing else, so a later page must not wipe
+    // what the first one said.
+    var aboutText by remember(browseId) { mutableStateOf(initialPage?.description) }
+    var subscriberText by remember(browseId) { mutableStateOf(initialPage?.subscriberText) }
+    var listenersText by remember(browseId) { mutableStateOf(initialPage?.listenersText) }
     // Only an artist page has the motion header, and only once the page has titles to prove a
     // same-named Apple artist against. A release page never asks.
     LaunchedEffect(browseId, kind, sectionList.size, songList.size) {
@@ -146,10 +152,16 @@ fun BrowseScreen(
                 rowList = page.browse
                 sectionList = page.sections
                 continuation = page.continuation
+                aboutText = page.description ?: aboutText
+                subscriberText = page.subscriberText ?: subscriberText
+                listenersText = page.listenersText ?: listenersText
             }
             .onFailure { failure = it.toStreamFailure() }
     }
 
+    // BitChord's artist page leads with the newest release in the page's own shelves: the MPRE row
+    // with the greatest year in its second line, and the later row when two agree.
+    val topRelease = if (kind == BrowseKind.ARTIST) sectionList.topRelease() else null
     val listState = rememberLazyListState()
     val totalMs = songList.sumOf { it.durationMs }
     val facts = buildList {
@@ -252,14 +264,24 @@ fun BrowseScreen(
                         // drawn and disabled. It has no spoken label yet: the wording for "add to
                         // library" is not one the owner has chosen, and inventing Arabic here is
                         // the one thing this port does not do.
+                        // BitChord's artist page carries a subscribe control where a release
+                        // carries save. Nagham has no YouTube library to write to, so it is drawn
+                        // in the same disabled style rather than left out: the page keeps
+                        // BitChord's shape without faking an action.
                         CircleActionBtn(
-                            Ic.plus,
+                            if (kind == BrowseKind.ARTIST) Ic.user else Ic.plus,
                             "",
                             onClick = {},
                             enabled = false,
                         )
                     }
                 }
+            }
+        }
+
+        if (topRelease != null) {
+            item(key = "top-release") {
+                TopReleaseCard(item = topRelease, onClick = { onOpenBrowse(topRelease) })
             }
         }
 
@@ -324,6 +346,18 @@ fun BrowseScreen(
                         )
                     },
                     onClick = { onPlayStream(songList, index) },
+                )
+            }
+        }
+
+        if (kind == BrowseKind.ARTIST &&
+            (!aboutText.isNullOrBlank() || !subscriberText.isNullOrBlank() || !listenersText.isNullOrBlank())
+        ) {
+            item(key = "about") {
+                AboutBlock(
+                    text = aboutText,
+                    subscriberText = subscriberText,
+                    listenersText = listenersText,
                 )
             }
         }
@@ -480,4 +514,109 @@ private fun ArtistClip(url: String, modifier: Modifier) {
         },
         modifier = modifier.alpha(if (started) 1f else 0f),
     )
+}
+
+/** "2019" out of a shelf row's second line ("Album · 2019"). */
+private val RELEASE_YEAR = Regex("""\b(19|20)\d{2}\b""")
+
+/**
+ * The release an artist page leads with: the newest album in the page's own shelves. BitChord reads
+ * it the same way, year first and the later row when two agree, so a page without years falls back
+ * to the last album rather than to nothing.
+ */
+private fun List<RemoteSection>.topRelease(): RemoteBrowse? =
+    asSequence()
+        .flatMap { it.items.asSequence() }
+        .filter { it.id.startsWith("MPRE") }
+        .withIndex()
+        .maxWithOrNull(
+            compareBy<IndexedValue<RemoteBrowse>> {
+                RELEASE_YEAR.find(it.value.subtitle)?.value?.toIntOrNull() ?: 0
+            }.thenByDescending { it.index },
+        )?.value
+
+/**
+ * BitChord's artist page card for that release: the sleeve, the shelf's own line above the title,
+ * and a chevron. Tapping it opens the release's page.
+ */
+@Composable
+private fun TopReleaseCard(item: RemoteBrowse, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f))
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(uri = item.thumbnailUrl, size = 88.dp, corner = 10.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            if (item.subtitle.isNotBlank()) {
+                Text(
+                    item.subtitle,
+                    style = NaghamType.albumMetaLine,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                item.title,
+                style = NaghamType.rowTitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Ic(Ic.chevronRight, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant, "")
+    }
+}
+
+/**
+ * The artist's own words, and the numbers the page header states for them.
+ *
+ * BitChord heads this block "About the artist"; Nagham has no such word in its own strings and this
+ * port does not invent Arabic, so the block is drawn without a heading rather than with a made-up
+ * one. The text and both numbers come from YouTube in the language the request asked for.
+ */
+@Composable
+private fun AboutBlock(text: String?, subscriberText: String?, listenersText: String?) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
+        if (!text.isNullOrBlank()) {
+            Text(
+                text,
+                style = NaghamType.body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+            )
+        }
+        if (!subscriberText.isNullOrBlank() || !listenersText.isNullOrBlank()) {
+            Row(
+                Modifier.padding(top = if (text.isNullOrBlank()) 0.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                if (!subscriberText.isNullOrBlank()) {
+                    Text(
+                        subscriberText,
+                        style = NaghamType.albumMetaLine,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                if (!listenersText.isNullOrBlank()) {
+                    Text(
+                        listenersText,
+                        style = NaghamType.albumMetaLine,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        }
+    }
 }

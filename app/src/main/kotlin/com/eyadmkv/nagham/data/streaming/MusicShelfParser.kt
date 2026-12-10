@@ -66,7 +66,17 @@ object MusicShelfParser {
         }
 
         walk(root)
-        return RemotePage(songs.values.toList(), continuation, browse.values.toList(), sections.values.toList())
+        // An artist page keeps its numbers and its own words in the header, not in a row.
+        val header = immersiveHeader(root)
+        return RemotePage(
+            songs = songs.values.toList(),
+            continuation = continuation,
+            browse = browse.values.toList(),
+            sections = sections.values.toList(),
+            subscriberText = header?.let { subscriberCount(it) },
+            listenersText = header?.let { runsText(it["monthlyListenerCount"]) },
+            description = header?.let { runsText(it["description"]) },
+        )
     }
 
     /**
@@ -250,6 +260,43 @@ object MusicShelfParser {
         val width = match.groupValues[1].toIntOrNull() ?: return url
         if (width >= min) return url
         return url.replaceRange(match.range, "=w$min-h$min")
+    }
+
+    /** The artist page's own header, the only place its numbers and its description live. */
+    private fun immersiveHeader(root: JsonObject): JsonObject? {
+        var found: JsonObject? = null
+        fun visit(element: JsonElement?) {
+            if (found != null) return
+            when (element) {
+                is JsonObject -> {
+                    val header = element["musicImmersiveHeaderRenderer"] as? JsonObject
+                    if (header != null) {
+                        found = header
+                        return
+                    }
+                    element.values.forEach { visit(it) }
+                }
+                is JsonArray -> element.forEach { visit(it) }
+                else -> Unit
+            }
+        }
+        visit(root)
+        return found
+    }
+
+    /**
+     * The channel's subscriber count as the page states it. A page the account is not subscribed
+     * to offers a different button than one it is, and the two carry the count under different
+     * keys, so all three are read before giving up.
+     */
+    private fun subscriberCount(header: JsonObject): String? {
+        val button2 = (header["subscriptionButton2"] as? JsonObject)
+            ?.get("subscribeButtonRenderer") as? JsonObject
+        val button1 = (header["subscriptionButton"] as? JsonObject)
+            ?.get("subscribeButtonRenderer") as? JsonObject
+        return runsText(button2?.get("subscriberCountWithSubscribeText"))
+            ?: runsText(button1?.get("longSubscriberCountText"))
+            ?: runsText(button1?.get("shortSubscriberCountText"))
     }
 
     /**
