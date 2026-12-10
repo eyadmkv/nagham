@@ -1,0 +1,103 @@
+<div class="screen np" style="--art:#564129">
+<style>
+/* Now Playing: the shipped player's structure, in this app's language.
+   The sleeve stays full bleed and runs into the surface; the one accent is
+   the play control and the scrubber's fill; the volume bar is quieter than
+   the scrubber so the two do not read as the same control twice. */
+.np{padding:0}
+.np-art{position:absolute;top:0;inset-inline:0;height:432px;overflow:hidden;z-index:0}
+.np-art img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block}
+.np-art::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(21,19,17,0) 0%,rgba(21,19,17,.04) 38%,rgba(21,19,17,.42) 68%,rgba(21,19,17,.82) 86%,var(--surface) 98%)}
+.np::before{content:"";position:absolute;inset:0 0 auto;height:190px;z-index:2;
+  background:linear-gradient(180deg,rgba(12,10,8,.62) 0%,rgba(12,10,8,.34) 22%,rgba(12,10,8,.12) 52%,transparent 100%)}
+.np .status{position:relative;z-index:4;color:#FFF9F0;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.np-top{position:relative;z-index:4;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none}
+.np-top .ibtn{color:#FBF6EF;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.np-src{display:flex;align-items:center;gap:5px;height:28px;padding:0 12px;border-radius:14px;
+  background:rgba(16,14,12,.44);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#F6F1EA;font-size:11px;font-weight:600}
+.np-src svg{width:13px;height:13px}
+.np-body{position:relative;z-index:3;flex:1;display:flex;flex-direction:column;padding:0 22px;min-height:0}
+.np-meta{margin-top:292px;display:flex;align-items:flex-start;gap:10px}
+.np-meta .txt{flex:1;min-width:0}
+.np-title{font-size:25px;font-weight:700;letter-spacing:-.012em;line-height:1.16;display:flex;align-items:center;gap:6px}
+.np-title .go{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
+.np-title .go svg{width:17px;height:17px}
+.np-sub{margin-top:7px;font-size:12.5px;color:var(--on-surface-variant);display:flex;align-items:center;gap:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-sub .dot{opacity:.5}
+.np-fav{width:38px;height:38px;border-radius:19px;flex:none;margin-top:2px;
+  background:color-mix(in srgb,var(--on-surface) 8%,transparent);color:var(--on-surface);
+  display:flex;align-items:center;justify-content:center}
+.np-fav svg{width:19px;height:19px}
+.np-bottom{margin-top:auto;display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
+.np-seek .sl{position:relative;height:22px;display:flex;align-items:center;direction:rtl}
+.np-seek .tr{position:absolute;inset-inline:0;height:6px;border-radius:3px;background:color-mix(in srgb,var(--on-surface) 14%,transparent)}
+.np-seek .ac{position:absolute;inset-inline-start:0;width:32%;height:6px;border-radius:3px;background:var(--primary)}
+.np-seek .th{position:absolute;width:15px;height:15px;border-radius:8px;background:var(--primary);
+  box-shadow:0 2px 8px -1px color-mix(in srgb,var(--primary) 60%,transparent);transform:translateX(50%)}
+.seektimes{display:flex;justify-content:space-between;margin-top:4px;font-size:11px;font-weight:500;
+  color:var(--on-surface-variant);font-variant-numeric:tabular-nums;opacity:.92}
+.np-controls{display:flex;align-items:center;justify-content:space-between;padding:0 10px}
+.np-controls button{border:0;background:none;color:var(--on-surface);padding:0;display:flex;align-items:center;justify-content:center}
+.np-controls .skip{width:52px;height:52px}
+.np-controls .skip svg{width:30px;height:30px;stroke-width:1.7}
+.np-controls .playfab{width:68px;height:68px;border-radius:34px;background:var(--primary);color:var(--on-primary);
+  box-shadow:0 14px 30px -10px color-mix(in srgb,var(--primary) 58%,transparent),0 2px 6px rgba(0,0,0,.35)}
+.np-controls .playfab svg{width:27px;height:27px;stroke-width:2.3;fill:currentColor;stroke:none}
+.np-vol{display:flex;align-items:center;gap:11px;padding:0 4px;color:color-mix(in srgb,var(--on-surface) 58%,transparent)}
+.np-vol svg{width:16px;height:16px;flex:none}
+.np-vol .track{flex:1;height:4px;border-radius:2px;position:relative;background:color-mix(in srgb,var(--on-surface) 10%,transparent)}
+.np-vol .track b{position:absolute;inset-inline-start:0;width:62%;height:4px;border-radius:2px;
+  background:color-mix(in srgb,var(--on-surface) 26%,transparent)}
+.np-actions{position:relative;height:40px;display:flex;align-items:center;justify-content:center}
+.np-actions .q{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);display:flex}
+.np-actions .q button{border:0;background:none;color:var(--on-surface-variant);padding:0;display:flex}
+.np-actions .q svg{width:24px;height:24px}
+.np-out{display:flex;align-items:center;gap:7px;height:40px;padding:0 15px;border-radius:20px;
+  background:color-mix(in srgb,var(--on-surface) 7%,transparent);color:var(--on-surface-variant);
+  font-size:12px;font-weight:600;white-space:nowrap}
+.np-out svg{width:16px;height:16px}
+</style>
+<div class="np-art"><img src="../../art/lekhfa.jpg" alt=""></div>
+{{STATUS}}
+<div class="np-top">
+  <button class="ibtn"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+  <div class="np-src"><svg class="i"><use href="#i-smartphone"/></svg>من جهازك</div>
+  <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+</div>
+<div class="np-body">
+  <div class="np-meta">
+    <div class="txt">
+      <div class="np-title">مزيكا وخوف<span class="go"><svg class="i"><use href="#i-chevron-left"/></svg></span></div>
+      <div class="np-sub"><span>مريم صالح</span><span class="dot">·</span><span>لِخفة</span></div>
+    </div>
+    <button class="np-fav"><svg class="i"><use href="#i-heart"/></svg></button>
+  </div>
+  <div class="np-bottom">
+    <div class="np-seek">
+      <div class="sl">
+        <div class="tr"></div><div class="ac"></div>
+        <div class="th" style="inset-inline-start:32%"></div>
+      </div>
+      <div class="seektimes"><span dir="ltr">١:١٣</span><span dir="ltr">-٢:٣٣</span></div>
+    </div>
+    <div class="np-controls">
+      <button class="skip"><svg class="i"><use href="#i-skip-back"/></svg></button>
+      <button class="playfab"><svg class="i"><use href="#i-pause"/></svg></button>
+      <button class="skip"><svg class="i"><use href="#i-skip-forward"/></svg></button>
+    </div>
+    <div class="np-vol">
+      <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:1.9"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.6 8.4a5.1 5.1 0 0 1 0 7.2"/></svg>
+      <div class="track"><b></b></div>
+      <svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:1.9"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.6 8.4a5.1 5.1 0 0 1 0 7.2"/><path d="M18.6 5.6a9.2 9.2 0 0 1 0 12.8"/></svg>
+    </div>
+    <div class="np-actions">
+      <div class="q"><button><svg class="i"><use href="#i-list-music"/></svg></button></div>
+      <div class="np-out"><svg class="i"><use href="#i-smartphone"/></svg>هذا الهاتف</div>
+    </div>
+  </div>
+</div>
+{{GEST}}
+</div>
