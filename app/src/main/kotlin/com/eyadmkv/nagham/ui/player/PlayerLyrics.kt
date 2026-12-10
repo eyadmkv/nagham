@@ -73,6 +73,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -788,6 +789,16 @@ private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
  * lambda, only the draw phase re-runs each frame. Read in composition, the
  * whole line would recompose sixty times a second.
  */
+/**
+ * Where the lyric clock reads wall time, when something needs to pin it.
+ *
+ * The clock normally runs on [System.nanoTime]: while a track plays the highlight has to keep up
+ * with the vocal between the player's own readings, and only a real clock can do that. A test
+ * that draws one frame of the pane needs the opposite, the same frame every run, so it provides a
+ * fixed value here. Null, the default everywhere the app runs, means the real clock.
+ */
+internal val LocalLyricNanos = staticCompositionLocalOf<(() -> Long)?> { null }
+
 @Composable
 private fun rememberLyricClock(
     trackKey: Any,
@@ -803,9 +814,10 @@ private fun rememberLyricClock(
     // Observe transport state with the reading, not the lifetime of a paused composition branch.
     // Includes stopped seeks/offset changes even when the reported position itself is unchanged.
     val foreground = rememberIsForeground()
-    LaunchedEffect(engine, playhead, isPlaying, active, foreground) {
+    val nanos = LocalLyricNanos.current ?: { System.nanoTime() }
+    LaunchedEffect(engine, playhead, isPlaying, active, foreground, nanos) {
         snapshotFlow { playhead.reading(isPlaying) }.collect { reading ->
-            engine.observe(reading, nanosToMs(System.nanoTime()), active && foreground)?.let {
+            engine.observe(reading, nanosToMs(nanos()), active && foreground)?.let {
                 clock.longValue = it
             }
         }
@@ -823,7 +835,7 @@ private fun rememberLyricClock(
     // One loop for the whole run, reading the playhead itself. Keyed on the
     // reading instead, every reading restarted it, and each restart spent a
     // frame waiting for its first frame time — a hitch twice a second.
-    LaunchedEffect(engine, playhead, isPlaying, active, foreground) {
+    LaunchedEffect(engine, playhead, isPlaying, active, foreground, nanos) {
         if (!isPlaying || !active || !foreground) return@LaunchedEffect
         engine.restart()
         while (true) {
@@ -832,7 +844,7 @@ private fun rememberLyricClock(
                 // time is that clock too wherever it is a vsync stamp, and is
                 // preferred for being evenly spaced; anywhere it is not, the
                 // two are seconds apart and the real clock is used instead.
-                val system = System.nanoTime()
+                val system = nanos()
                 val now = if (abs(system - frameNanos) < SAME_CLOCK_NANOS) frameNanos else system
                 clock.longValue = engine.frame(nanosToMs(now), playhead.reading(isPlaying))
             }

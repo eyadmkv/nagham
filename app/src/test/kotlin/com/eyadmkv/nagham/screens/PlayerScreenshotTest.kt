@@ -42,6 +42,9 @@ import com.eyadmkv.nagham.ui.player.PlayerScreen
 import com.eyadmkv.nagham.ui.Localized
 import com.eyadmkv.nagham.ui.Locales
 import com.eyadmkv.nagham.ui.installNaghamAppUi
+import com.eyadmkv.nagham.data.settings.LastPlayerScreen
+import com.eyadmkv.nagham.data.settings.PlayerSettings
+import com.eyadmkv.nagham.ui.player.LocalLyricNanos
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -150,6 +153,12 @@ class PlayerScreenshotTest {
         ),
     )
 
+    /**
+     * One fixed instant for the lyric clock. Only its constancy matters: the pane steers from the
+     * playhead it was given and holds that reading while the clock does not move.
+     */
+    private val lyricsShotNanos = 0L
+
     private fun shot(
         name: String,
         before: () -> Unit = {},
@@ -205,9 +214,14 @@ class PlayerScreenshotTest {
     }
 
     /**
-     * The lyrics surface that ships. The standalone LyricsScreen is still routed from
-     * MainActivity but nothing navigates to it any more: the words live in the player's own
-     * panel, on the same screen as the transport, so this is the picture the lyrics page needs.
+     * The lyrics surface that ships: the player's own pane, with the words in it.
+     *
+     * This is the picture the lyrics page has to be drawn against, and it needs to be the same
+     * picture every run. While a track plays the highlight is driven by the system clock, so it
+     * keeps up with the vocal between the player's own readings, which means the same tree drawn
+     * twice lands mid-word in two different places. Pinning the lyric clock to one instant fixes
+     * the frame and changes nothing about what the app does: the state is untouched, so this is
+     * still a playing player with the pane open at 74 seconds, part-way through a line.
      */
     @Test
     fun playerLyricsPanel() {
@@ -216,19 +230,21 @@ class PlayerScreenshotTest {
                 "44-player-lyrics",
                 before = { PlayerSettings.setLastPlayerScreen(LastPlayerScreen.LYRICS) },
             ) {
-                PlayerScreen(
-                    state = arabic,
-                    arabicDigits = true,
-                    onClose = {},
-                    onToggle = {},
-                    onNext = {},
-                    onPrevious = {},
-                    onSeek = {},
-                    onShuffle = {},
-                    onRepeat = {},
-                    favourite = true,
-                    lyrics = arabicLyrics,
-                )
+                CompositionLocalProvider(LocalLyricNanos provides { lyricsShotNanos }) {
+                    PlayerScreen(
+                        state = arabic,
+                        arabicDigits = true,
+                        onClose = {},
+                        onToggle = {},
+                        onNext = {},
+                        onPrevious = {},
+                        onSeek = {},
+                        onShuffle = {},
+                        onRepeat = {},
+                        favourite = true,
+                        lyrics = arabicLyrics,
+                    )
+                }
             }
         } finally {
             PlayerSettings.setLastPlayerScreen(LastPlayerScreen.MAIN)
