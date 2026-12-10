@@ -470,6 +470,9 @@ internal fun ArtworkMeshBackdrop(
     var shown by remember { mutableStateOf(mesh) }
     var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
     var fadingToFallback by remember { mutableStateOf(false) }
+    // The opacity the surface was showing when the running fade started. Opaque except when a
+    // new cover arrives during a fade to the fallback.
+    var fadeBase by remember { mutableStateOf(1f) }
     val fade = remember { Animatable(0f) }
     var appliedDirect by remember { mutableStateOf<Pair<Long, QueueEntryIdentity>?>(null) }
     val immediate = directSelection != null && (appliedDirect != directSelection || directStill)
@@ -481,6 +484,7 @@ internal fun ArtworkMeshBackdrop(
             shown = next
             incoming = null
             fadingToFallback = false
+            fadeBase = 1f
             appliedDirect = directSelection
             return@LaunchedEffect
         }
@@ -490,16 +494,26 @@ internal fun ArtworkMeshBackdrop(
         // sending frames faster than the fade runs would never settle at all.
         incoming?.let { shown = it }
         incoming = null
+        // A cover that arrives during a fade to the fallback interrupts it part way: the surface
+        // is showing the old cover at 1 - fade, so the new fade has to start from that blend.
+        // Starting from opaque instead flashed the old cover back to full for a frame.
+        val blendAtStart = if (fadingToFallback) 1f - fade.value else 1f
         fadingToFallback = false
         val current = shown
-        if (next === current) return@LaunchedEffect
+        if (next === current) {
+            fade.snapTo(1f)
+            fadeBase = 1f
+            return@LaunchedEffect
+        }
 
         // Nothing to fade *from* on the first read, and nothing to fade at all
         // when the user has asked for less motion.
         if (current == null || reduceAnimation) {
             shown = next
+            fadeBase = 1f
             return@LaunchedEffect
         }
+        fadeBase = blendAtStart
         incoming = next
         fadingToFallback = next == null
         fade.snapTo(0f)
@@ -507,6 +521,7 @@ internal fun ArtworkMeshBackdrop(
         shown = next
         incoming = null
         fadingToFallback = false
+        fadeBase = 1f
     }
 
     // If a still/frame fade was running, pin the last drawn blend, not its target.
@@ -533,7 +548,8 @@ internal fun ArtworkMeshBackdrop(
             drawn.wasDrawn = true
             // Paint the selected mesh (or the regular fallback) even before the effect settles.
             drawn.base = if (immediate) mesh else shown
-            drawn.baseAlpha = if (!immediate && fadingToFallback) 1f - fade.value else 1f
+            drawn.baseAlpha =
+                if (!immediate && fadingToFallback) (1f - fade.value) * fadeBase else fadeBase
             drawn.overlay = incoming.takeUnless { immediate }
             drawn.alpha = fade.value
             drawn.base?.let { drawMesh(it, seamY, alpha = drawn.baseAlpha) }
