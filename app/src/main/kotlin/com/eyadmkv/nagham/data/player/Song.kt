@@ -1,6 +1,8 @@
 /*
  * Lifted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
  * Modified for Nagham on 2026-12-10: package changed; the fields that belong to BitChord features Nagham does not have (source modules, playlist write-back, downloaded-rendition bookkeeping) are dropped, and every remaining field is filled by SongAdapter from a Nagham Track or a RemoteSong.
+ * Nagham modification: `youTubeThumbnailFallback` below is now what the player's cover request
+ * falls back to when an upgraded YouTube rendition answers 404 (see PlayerState.kt).
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding
  * source ships with every build (docs/RELEASING.md).
  */
