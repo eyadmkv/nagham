@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,11 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.data.canvas.AppleCatalogue
+import com.eyadmkv.nagham.data.canvas.AppleArtistArtRepository
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
 import com.eyadmkv.nagham.data.streaming.RemotePage
 import com.eyadmkv.nagham.data.streaming.RemoteSection
@@ -94,11 +100,31 @@ fun BrowseScreen(
      * A page the caller already holds. The screenshot harness passes one so a render never waits
      * on a request; the app passes nothing and the page is read from [load].
      */
+    /**
+     * The artist's looping clip, when there is one. BitChord's artist header plays Apple Music's
+     * own artist clip over the artwork; this is where that comes from, and it is a parameter so a
+     * render can be handed "no clip" instead of reaching for the network.
+     *
+     * Nothing on the page waits on it: the artwork is already drawn, and the clip only replaces it
+     * once it is playing.
+     */
+    clip: suspend (String, List<String>) -> String? = { name, titles ->
+        AppleArtistArtRepository.clip(name) { titles }
+    },
     initialPage: RemotePage? = null,
 ) {
     var songList by remember(browseId) { mutableStateOf(initialPage?.songs.orEmpty()) }
     var rowList by remember(browseId) { mutableStateOf(initialPage?.browse.orEmpty()) }
     var sectionList by remember(browseId) { mutableStateOf(initialPage?.sections.orEmpty()) }
+    var clipUrl by remember(browseId) { mutableStateOf<String?>(null) }
+    // Only an artist page has the motion header, and only once the page has titles to prove a
+    // same-named Apple artist against. A release page never asks.
+    LaunchedEffect(browseId, kind, sectionList.size, songList.size) {
+        if (kind != BrowseKind.ARTIST || clipUrl != null) return@LaunchedEffect
+        if (title.isBlank() || (sectionList.isEmpty() && songList.isEmpty())) return@LaunchedEffect
+        val titles = AppleCatalogue.titlesOf(RemotePage(songList, null, rowList, sectionList))
+        clipUrl = clip(title, titles)
+    }
     var continuation by remember(browseId) { mutableStateOf(initialPage?.continuation) }
     var busy by remember(browseId) { mutableStateOf(initialPage == null) }
     var loadingMore by remember(browseId) { mutableStateOf(false) }
@@ -158,11 +184,11 @@ fun BrowseScreen(
                 Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Artwork(
+                MotionArtwork(
                     uri = artwork,
+                    clipUrl = clipUrl,
                     size = 224.dp,
                     corner = 8.dp,
-                    placeholderGlyph = 48.dp,
                 )
                 Text(
                     title,
@@ -406,4 +432,52 @@ private fun androidx.compose.foundation.lazy.LazyListScope.shelfItems(
             }
         }
     }
+}
+
+/**
+ * The artist's artwork, with the looping clip over it once the clip is actually playing.
+ *
+ * BitChord's artist header is Apple's artist video behind a still that shows until the video has a
+ * frame. This is the same arrangement without the Canvas machinery: the still is drawn first and
+ * stays underneath, the video fades in on its first rendered frame, and a clip that never loads, or
+ * fails, or is not there at all leaves exactly the still the page already had.
+ */
+@Composable
+private fun MotionArtwork(uri: String?, clipUrl: String?, size: Dp, corner: Dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(corner))) {
+        Artwork(uri = uri, size = size, corner = corner, placeholderGlyph = 48.dp)
+        if (clipUrl != null) {
+            ArtistClip(url = clipUrl, modifier = Modifier.matchParentSize())
+        }
+    }
+}
+
+/**
+ * Apple's artist clip, muted and looping.
+ *
+ * The platform player rather than the app's own ExoPlayer: the clip is an HLS playlist, ExoPlayer
+ * needs its HLS module for that, and a second player for one silent square is not worth a
+ * dependency. Its volume is pinned to zero before it starts, so it can never be heard over the
+ * music, and it is released with the view.
+ */
+@Composable
+private fun ArtistClip(url: String, modifier: Modifier) {
+    var started by remember(url) { mutableStateOf(false) }
+    AndroidView(
+        factory = { context ->
+            android.widget.VideoView(context).apply {
+                setOnPreparedListener { player ->
+                    player.isLooping = true
+                    player.setVolume(0f, 0f)
+                    start()
+                }
+                setOnInfoListener { _, what, _ ->
+                    if (what == android.media.MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) started = true
+                    false
+                }
+                setVideoURI(android.net.Uri.parse(url))
+            }
+        },
+        modifier = modifier.alpha(if (started) 1f else 0f),
+    )
 }

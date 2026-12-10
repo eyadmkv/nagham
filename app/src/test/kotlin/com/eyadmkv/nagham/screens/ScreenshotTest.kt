@@ -1004,6 +1004,9 @@ class ScreenshotTest {
                 arabicDigits = true,
                 load = { _, _ -> Result.success(page) },
                 initialPage = page,
+                // No clip: Apple's artist video needs a network, and this render is the still
+                // the page shows before the clip has a frame.
+                clip = { _, _ -> null },
                 onPlayStream = { _, _ -> },
                 onOpenBrowse = {},
                 onMore = {},
