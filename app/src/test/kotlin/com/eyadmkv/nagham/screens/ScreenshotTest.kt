@@ -26,6 +26,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -789,7 +791,9 @@ class ScreenshotTest {
         com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
         shot("97-text-direction") {
             androidx.compose.foundation.layout.Column(
-                androidx.compose.ui.Modifier.fillMaxSize(),
+                androidx.compose.ui.Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
             ) {
                 val rows = listOf(
                     "52 مليون عملية تشغيل" to "a title that begins with a digit",
@@ -807,6 +811,42 @@ class ScreenshotTest {
                         showDivider = true,
                         onMore = {},
                         onClick = {},
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * The digit-first case on its own, with the direction stated each way: what the style's
+     * Content resolution does with it, and what an explicit Rtl does. The first render showed the
+     * number still at the wrong end of the line, so this says whether the mechanism or the
+     * resolution is at fault.
+     */
+    @Test
+    fun textDirectionDigitFirst() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("96-text-direction-digit-first") {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
+            ) {
+                val line = "52 مليون عملية تشغيل"
+                val cases = listOf(
+                    "Content" to com.eyadmkv.nagham.ui.theme.NaghamType.summary,
+                    "Rtl" to com.eyadmkv.nagham.ui.theme.NaghamType.summary.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Rtl,
+                    ),
+                    "Ltr" to com.eyadmkv.nagham.ui.theme.NaghamType.summary.copy(
+                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
+                    ),
+                )
+                cases.forEach { (name, style) ->
+                    androidx.compose.material3.Text(
+                        text = name + ": " + line,
+                        style = style,
+                        modifier = androidx.compose.ui.Modifier.padding(8.dp),
                     )
                 }
             }
