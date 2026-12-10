@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.ui.graphics.ImageBitmap
@@ -350,6 +356,11 @@ internal fun rememberArtworkColors(
 ): MeshPalette {
     val context = LocalPlatformContext.current
     var palette by remember(imageUrl, clipKey) { mutableStateOf(seed ?: MeshPalette(FallbackColors)) }
+    // A frame palette outranks the still one. Both effects write the same state, so whichever
+    // finished last won: a still decode that landed after a frame replaced the clip's colours
+    // with the sleeve's and left them there, because the frame effect does not run again while
+    // the frame and clip key are unchanged.
+    var framePalette by remember(imageUrl, clipKey) { mutableStateOf<MeshPalette?>(null) }
 
     LaunchedEffect(imageUrl, clipKey) {
         if (imageUrl == null || seed != null) return@LaunchedEffect
@@ -368,9 +379,9 @@ internal fun rememberArtworkColors(
         // threshold because compression noise pushes mean luminance above ~12.
         if (isLikelyBlackFrame(frame)) return@LaunchedEffect
         val colors = withContext(Dispatchers.Default) { paletteOf(frame) }
-        palette = MeshPalette(colors)
+        framePalette = MeshPalette(colors)
     }
-    return palette
+    return framePalette ?: palette
 }
 
 // Keep quantized still palettes ready for ambient handoff, not just their 128px decodes.
@@ -453,7 +464,10 @@ private fun Color.isCloseTo(other: Color): Boolean {
     val a = hsl()
     val b = other.hsl()
     val hueGap = abs(a[0] - b[0]).let { min(it, 360f - it) }
-    return hueGap < 15f && abs(a[2] - b[2]) < 0.12f
+    // Saturation is part of the comparison: a grey and a saturated swatch of any hue share a
+    // hue of zero and often a lightness, so on a mostly grey sleeve with one strong colour the
+    // colour was dropped as a duplicate and the mesh came back four shades of grey.
+    return hueGap < 15f && abs(a[2] - b[2]) < 0.12f && abs(a[1] - b[1]) < 0.25f
 }
 
 /** Fill the empty slots off the art itself, fanning hue and lightness out. */

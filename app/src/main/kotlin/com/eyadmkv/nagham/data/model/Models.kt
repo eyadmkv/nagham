@@ -1,5 +1,7 @@
 package com.eyadmkv.nagham.data.model
 
+import com.eyadmkv.nagham.ui.S
+
 data class Track(
     val id: Long,
     val title: String,
@@ -11,6 +13,11 @@ data class Track(
     val year: Int,
     val path: String,
     val relativePath: String,
+    /**
+     * The volume this file lives on, on API 29 and later: the phone's own storage, or a card's id.
+     * Null below 29, where there is a single external volume.
+     */
+    val volumeName: String? = null,
     val dateAdded: Long,
     val size: Long,
     val mimeType: String,
@@ -61,8 +68,11 @@ fun List<Track>.toAlbums(): List<Album> =
             val first = list.first()
             Album(
                 id = id,
-                title = first.album,
-                artist = first.artist,
+                // The tag, or the placeholder drawn in the locale in use now: a name frozen
+                // into the model at scan time is a name in whatever locale did the scanning,
+                // and it is indistinguishable from a real artist who goes by it.
+                title = first.album.ifBlank { S.s051 },
+                artist = first.artist.ifBlank { S.s195 },
                 year = first.year,
                 trackCount = list.size,
                 durationMs = list.sumOf { it.durationMs },
@@ -73,7 +83,7 @@ fun List<Track>.toAlbums(): List<Album> =
 
 fun List<Track>.toArtists(): List<Artist> =
     groupBy { it.artist }
-        .map { (name, list) -> Artist(name, list.size, list.map { it.albumId }.distinct().size) }
+        .map { (name, list) -> Artist(name.ifBlank { S.s195 }, list.size, list.map { it.albumId }.distinct().size) }
         .sortedBy { it.name.lowercase() }
 
 fun List<Track>.toFolders(): List<Folder> =

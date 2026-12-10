@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.CompositionLocalProvider
@@ -140,6 +146,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -237,6 +244,8 @@ internal const val SEEK_SETTLE_TIMEOUT_MS = 4_000L
 
 private val THUMB_SIZE = 54.dp
 private val HEADER_HEIGHT = 70.dp
+/** Room for the album line under the credits, when the item has one. */
+private val ALBUM_LINE_HEIGHT = 16.dp
 private val ART_TITLE_GAP = 20.dp
 
 /** How much lower the sleeve's foot (stats, Best Part) sits over full-screen art than on the card. */
@@ -857,6 +866,8 @@ fun NowPlayingScreen(
     playedBy: String? = null,
     isPlaying: Boolean,
     isLoading: Boolean,
+    /** The app's Arabic-Indic digit setting, for the scrubber's two times. */
+    arabicDigits: Boolean = false,
     /**
      * The playhead, read only where it is drawn — never here. Passed as the
      * object rather than its value because a value read at this level is a
@@ -2283,6 +2294,7 @@ fun NowPlayingScreen(
                     onOpenQuality = { showVideoQuality = true },
                     scrubber = {
                         PlayerScrubber(
+                            arabicDigits = arabicDigits,
                             shown = shown,
                             durationMs = durationMs,
                             loading = versionAligning || audioVersionSwitching,
@@ -2562,6 +2574,7 @@ fun NowPlayingScreen(
                             },
                             scrubber = {
                                 PlayerScrubber(
+                            arabicDigits = arabicDigits,
                                     shown = shown,
                                     durationMs = durationMs,
                                     loading = versionAligning || audioVersionSwitching,
@@ -2617,7 +2630,13 @@ fun NowPlayingScreen(
                                 lyricsLoadingText
                             },
                             status = lyricsTranslation.status,
-                            onStatusClick = { showLyricsProviders = true },
+                            // Nagham modification: the provider picker is not wired up - the repository answers with
+                            // one lyric set and keeps no per-provider state - so the caption no longer opens a
+                            // sheet that could not switch anything. Null rather than an empty lambda: the line is
+                            // underlined and given a click target only while a handler exists, and a dead underlined
+                            // line reads as a control that does nothing. The provider's own name is the link.
+                            onStatusClick = null,
+                            credit = lyricsTranslation.credit,
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
@@ -4161,7 +4180,10 @@ fun NowPlayingScreen(
                                         constraints.constrainHeight(placeable.height),
                                     ) { placeable.placeRelative(start, 0) }
                                 }
-                                .height(HEADER_HEIGHT)
+                                // One line taller when there is an album to name: two 20sp
+                                // lines and a caption do not fit the header's own height, and
+                                // squeezing them in clipped the artist's descenders.
+                                .height(HEADER_HEIGHT + if (song.albumName.isNullOrBlank()) 0.dp else ALBUM_LINE_HEIGHT)
                                 // Where the dismiss band ends — see its top on the
                                 // artwork above. Taken from the row rather than added up
                                 // from the sleeve so the gap between the two is inside
@@ -4244,6 +4266,22 @@ fun NowPlayingScreen(
                                             startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                             onOpenArtist = onOpenArtist,
                                         )
+                                        // The album, when the item carries one. A stream's
+                                        // provider often does not, and a blank line would read as
+                                        // a value that failed rather than one that was never
+                                        // there, so the line is drawn only when it has text.
+                                        song.albumName?.takeIf { it.isNotBlank() }?.let { album ->
+                                            Text(
+                                                text = album,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = chromeWhite(0.45f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .additiveChrome(LocalPlayerChrome.current),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -4393,7 +4431,11 @@ fun NowPlayingScreen(
                                     RomanizationToggleButton(
                                         state = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                        // Also on whether the host can do the work: this one
+                                        // answers Unavailable to every request, so the toggle is
+                                        // drawn disabled rather than tappable and always failing.
+                                        enabled = translateShown && !lyrics.isNullOrEmpty() &&
+                                            PlayerPlatform.host.canTranslateLyrics,
                                         onClick = lyricsTranslation.toggleRomanization,
                                     )
                                 }
@@ -4406,8 +4448,10 @@ fun NowPlayingScreen(
                                         state = lyricsTranslation.translationState,
                                         showingTranslation = lyricsTranslation.showingTranslation,
                                         // Not tappable on the way out: a disc at 20%
-                                        // opacity is on its way to gone, not a target.
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                        // opacity is on its way to gone, not a target. Nor on a
+                                        // host that cannot translate at all.
+                                        enabled = translateShown && !lyrics.isNullOrEmpty() &&
+                                            PlayerPlatform.host.canTranslateLyrics,
                                         onClick = lyricsTranslation.toggleTranslation,
                                     )
                                 }
@@ -4603,7 +4647,10 @@ fun NowPlayingScreen(
                     if (lyricsOpen) {
                         LyricsStatusWithChange(
                             status = lyricsTranslation.status,
-                            onStatusClick = { showLyricsProviders = true },
+                            // Null rather than an empty lambda, for the reason at the other call site: no
+                            // handler, so no underline and no dead tap target. The credit name is the link.
+                            onStatusClick = null,
+                            credit = lyricsTranslation.credit,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .offset(y = 6.dp)
@@ -4613,6 +4660,7 @@ fun NowPlayingScreen(
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
                     PlayerScrubber(
+                            arabicDigits = arabicDigits,
                         shown = shown,
                         durationMs = durationMs,
                         loading = versionSwitching,

@@ -1,3 +1,10 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package changed. The paths are BitChord's own drawings,
+ * named and shipped by BitChord itself; nothing here is Apple's SF Symbols.
+ * Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.icons
 
 import androidx.compose.ui.graphics.Color

@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.Composable
@@ -179,7 +185,13 @@ internal fun rememberAutoMixAmbient(entry: QueueEntryIdentity?, resolvedUrl: Str
         if (holdsPair && (outgoing || incoming)) history.mixingGeneration = stage.generation
         // The feed can retain a terminal sample across ordinary queue navigation. Consume it
         // once, rather than treating a later visit to either occurrence as part of that mix.
-        if (promoted || stage?.phase == AutoMixVisualPhase.COMPLETED ||
+        // A completion that arrives while the surface still shows the outgoing side is held
+        // open: closing the generation there left ownsSettlement rejecting it, so the prepared
+        // incoming backdrop never settled when the selection moved to it. It is consumed when
+        // the incoming side settles (promoted) or when navigation leaves the pair.
+        val completedWithoutIncoming = stage?.phase == AutoMixVisualPhase.COMPLETED &&
+            outgoing && target != null
+        if (promoted || (stage?.phase == AutoMixVisualPhase.COMPLETED && !completedWithoutIncoming) ||
             stage?.phase == AutoMixVisualPhase.CANCELLED ||
             (holdsPair && entry != null && !outgoing && !incoming)
         ) history.closedGeneration = stage.generation

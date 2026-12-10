@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
@@ -10,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -212,11 +219,11 @@ fun PlayerDrawer(
                 // The ⋯ menu's frost, so the drawers and the menu read as one
                 // material over the player — see [playerMenuSurface].
                 .playerMenuSurface(DRAWER_SHAPE, hazeState)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = {},
-                )
+                // Taps that land on the surface itself are swallowed here so they never reach
+                // the scrim behind it. Consumed as a gesture rather than as an empty click: a
+                // click action with nothing behind it is announced to accessibility services as
+                // something to activate.
+                .pointerInput(Unit) { detectTapGestures { } }
                 // Dragged down to dismiss, like every other sheet in the app.
                 // Upward drag is clamped to zero rather than followed: there is
                 // nothing above the drawer to reveal.

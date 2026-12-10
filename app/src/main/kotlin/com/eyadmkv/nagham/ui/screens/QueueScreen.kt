@@ -44,7 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.data.player.durationMillis
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.EqualiserBars
@@ -63,19 +64,30 @@ import com.eyadmkv.nagham.ui.theme.NaghamType
  */
 @Composable
 fun QueueScreen(
-    current: Track?,
-    upcoming: List<Track>,
-    history: List<Track>,
+    /**
+     * The session's own queue in play order, and where the playing entry sits in it.
+     *
+     * The screen used to be handed "the first five other songs in the library" and an empty
+     * history, which is not the queue: tapping a row replaced the real queue with those five.
+     * What is shown here is what will actually play, and a row jumps the session to its own
+     * position instead of rebuilding the queue around it.
+     */
+    queue: List<Song>,
+    queueIndex: Int,
     player: PlayerUiState,
     arabicDigits: Boolean,
-    onPlay: (List<Track>, Int) -> Unit,
+    onJump: (Int) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit = {},
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
     modifier: Modifier = Modifier,
 ) {
-    val upcomingMs = upcoming.sumOf { it.durationMs }
+    val current = queue.getOrNull(queueIndex)
+    val upcoming = if (queueIndex in queue.indices) queue.drop(queueIndex + 1) else emptyList()
+    val history = if (queueIndex in queue.indices) queue.take(queueIndex) else queue
+    val upcomingStart = queueIndex + 1
+    val upcomingMs = upcoming.sumOf { it.durationMillis() }
     val scope = rememberCoroutineScope()
     val reduceMotion = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
     val pull = remember { Animatable(0f) }
@@ -161,7 +173,7 @@ fun QueueScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Artwork(uri = current.artUri, size = 52.dp, corner = 6.dp, placeholderGlyph = 18.dp)
+                    Artwork(uri = current.thumbnailUrl, size = 52.dp, corner = 6.dp, placeholderGlyph = 18.dp)
                     Column(Modifier.weight(1f)) {
                         Text(
                             S.s265,
@@ -177,7 +189,10 @@ fun QueueScreen(
                             modifier = Modifier.padding(top = 2.dp),
                         )
                         Text(
-                            if (current.artist.isBlank()) current.album else "${current.album} · ${current.artist}",
+                            listOfNotNull(
+                                current.albumName?.takeIf { it.isNotBlank() },
+                                current.artist.takeIf { it.isNotBlank() },
+                            ).joinToString(" · "),
                             style = NaghamType.rowSub,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -205,7 +220,7 @@ fun QueueScreen(
                         GroupRow(
                             title = track.title,
                             subtitle = track.artist,
-                            artUri = track.artUri,
+                            artUri = track.thumbnailUrl,
                             height = 58.dp,
                             artSize = 44.dp,
                             leading = {
@@ -216,10 +231,10 @@ fun QueueScreen(
                                 )
                             },
                             showDivider = index != upcoming.lastIndex,
-                            onClick = { onPlay(upcoming, index) },
+                            onClick = { onJump(upcomingStart + index) },
                             trailing = {
                                 Text(
-                                    formatDuration(track.durationMs, arabicDigits),
+                                    formatDuration(track.durationMillis(), arabicDigits),
                                     style = NaghamType.duration,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -236,14 +251,14 @@ fun QueueScreen(
                         GroupRow(
                             title = track.title,
                             subtitle = track.artist,
-                            artUri = track.artUri,
+                            artUri = track.thumbnailUrl,
                             height = 58.dp,
                             artSize = 44.dp,
                             showDivider = index != history.lastIndex,
-                            onClick = { onPlay(history, index) },
+                            onClick = { onJump(index) },
                             trailing = {
                                 Text(
-                                    formatDuration(track.durationMs, arabicDigits),
+                                    formatDuration(track.durationMillis(), arabicDigits),
                                     style = NaghamType.duration,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )

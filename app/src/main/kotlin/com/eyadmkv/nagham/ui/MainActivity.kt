@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -57,6 +58,8 @@ import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
@@ -103,15 +106,30 @@ private fun NaghamRoot() {
     val playlists by vm.playlists.collectAsState()
     val playlistCounts by vm.playlistCounts.collectAsState()
     val words by vm.lyrics.collectAsState()
+    val wordsLookup by vm.lyricsLookup.collectAsState()
+    // The artist lookup behind a credit line is a request; the player is closed before it runs, so
+    // this scope outlives the tap and the answer still opens the page.
+    val navScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setPermission(granted)
     }
 
+    // Android 8 and 9 need the write permission as well, because a download is published by
+    // writing it into the public Music folder there. Its answer does not change what the library
+    // can read, so it is asked through its own launcher and only where it is needed.
+    val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
         val granted = ContextCompat.checkSelfPermission(context, audioPermission()) == PackageManager.PERMISSION_GRANTED
         vm.setPermission(granted)
         if (!granted) launcher.launch(audioPermission())
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+            val canWrite = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!canWrite) writeLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
         app.playback.connect()
         vm.checkForUpdate()
     }
@@ -126,7 +144,13 @@ private fun NaghamRoot() {
     // Which source another screen asked the search tab for, and the screen's acknowledgement.
     var searchSourceRequest by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var playerSharedAxis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val currentTrack = state.library.tracks.firstOrNull { it.title == player.title }
+    // The track that is playing, found by the id the player itself holds rather than by its
+    // title: two files can share a name, and matching on the title showed the wrong artist,
+    // artwork and favourite star for the second one. A stream's id is a video id and matches no
+    // library row, so it falls back to nothing rather than to a same-titled file.
+    val currentTrack = player.mediaId?.let { id ->
+        state.library.tracks.firstOrNull { it.id.toString() == id }
+    }
     val currentTrackId = currentTrack?.id
     val cycleSort: () -> Unit = {
         vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" })
@@ -259,6 +283,9 @@ private fun NaghamRoot() {
                     },
                     onDownload = { song -> vm.download(song) },
                     onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
+                    // A YouTube album, artist or playlist row opens its page instead of
+                    // searching its own name again, which is what it did on 1.1.0.
+                    onOpenBrowse = { row -> nav.navigate(browseRoute(row)) },
                     onMore = { target ->
                         rowTarget = target
                         nav.navigate("sheet/row")
@@ -274,6 +301,9 @@ private fun NaghamRoot() {
                     state = state,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
+                    onOpenFolder = { name ->
+                        if (name.isNotBlank()) nav.navigate("folder/" + android.net.Uri.encode(name))
+                    },
                     onRescan = { vm.refresh() },
                     onBack = { nav.popBackStack() },
                     topInset = topInset,
@@ -299,6 +329,7 @@ private fun NaghamRoot() {
                     onRescan = { vm.refresh() },
                     onOpenAbout = { nav.navigate("about") },
                     onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
+                    onOpenDownloads = { nav.navigate("downloads") { launchSingleTop = true } },
                     arabicDigits = prefs.arabicIndicDigits,
                     digitsLabel = when (prefs.digits) { "arab" -> S.t_digits_arab; "latn" -> S.t_digits_latn; else -> S.t_digits_auto },
                     onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
@@ -320,7 +351,7 @@ private fun NaghamRoot() {
                     onlineLyrics = prefs.onlineLyrics,
                     onOnlineLyricsChange = { vm.setOnlineLyrics(it) },
                     topInset = topInset,
-                    bottomPadding = 210.dp + bottomInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("album/{id}") { entry ->
@@ -345,6 +376,51 @@ private fun NaghamRoot() {
                         bottomPadding = 152.dp + bottomInset,
                     )
                 }
+            }
+            // The page a YouTube search row opens: BitChord's release page shape read from the
+            // provider by browse id. The header rides in the route so a page restored after
+            // process death still has its title and sleeve while the request is in flight.
+            composable(
+                "browse/{id}?title={title}&sub={sub}&art={art}&kind={kind}",
+                arguments = listOf(
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("sub") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("art") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("kind") { type = NavType.StringType; defaultValue = "OTHER" },
+                ),
+            ) { entry ->
+                val args = entry.arguments
+                val browseId = args?.getString("id").orEmpty()
+                BrowseScreen(
+                    browseId = browseId,
+                    kind = BrowseKind.entries.firstOrNull { it.name == args?.getString("kind") }
+                        ?: BrowseKind.OTHER,
+                    title = args?.getString("title").orEmpty(),
+                    subtitle = args?.getString("sub").orEmpty(),
+                    artwork = args?.getString("art")?.takeIf { it.isNotBlank() },
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    load = { id, token -> app.streaming.browse(id, token) },
+                    onPlayStream = { songs, index ->
+                        // A file on the phone always wins over a stream, the same rule search
+                        // uses: the stream is the fallback, not the first answer.
+                        val song = songs[index]
+                        val local = com.eyadmkv.nagham.data.streaming.LocalFirst.match(song, state.library.tracks)
+                        if (local != null) {
+                            app.playback.play(state.library.tracks, state.library.tracks.indexOf(local))
+                        } else {
+                            app.playback.playStream(songs, index)
+                        }
+                    },
+                    onOpenBrowse = { row -> nav.navigate(browseRoute(row)) },
+                    onMore = { target ->
+                        rowTarget = target
+                        nav.navigate("sheet/row")
+                    },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
             }
             composable("artist/{name}") { entry ->
                 val name = entry.arguments?.getString("name").orEmpty()
@@ -440,8 +516,8 @@ private fun NaghamRoot() {
                         val name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
                         vm.importPlaylist(
                             name = name,
-                            entries = com.eyadmkv.nagham.data.m3u.M3u.read(text),
-                            titles = com.eyadmkv.nagham.data.m3u.M3u.titles(text),
+                            entries = com.eyadmkv.nagham.data.m3u.M3u.readWithTitles(text),
+                            intoPlaylistId = playlist?.id,
                         )
                     }
                 }
@@ -513,7 +589,7 @@ private fun NaghamRoot() {
             // was unreachable and its Start button and station rows had no handlers, so it goes
             // until streaming lands rather than sitting there doing nothing.
             composable("lyrics") {
-                val current = state.library.tracks.firstOrNull { it.title == player.title }
+                val current = state.library.tracks.playingTrack(player)
                 androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
                     vm.loadLyrics(current)
                 }
@@ -552,16 +628,12 @@ private fun NaghamRoot() {
                 )
             }
             composable("queue", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                val current = player.let { st ->
-                    state.library.tracks.firstOrNull { it.title == st.title }
-                }
                 QueueScreen(
-                    current = current,
-                    upcoming = state.library.tracks.filter { it.id != current?.id }.take(5),
-                    history = emptyList(),
+                    queue = player.queue,
+                    queueIndex = player.queueIndex,
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
-                    onPlay = { list, index -> vm.play(list, index) },
+                    onJump = { vm.playbackConnection().jumpToQueueIndex(it) },
                     onClear = { vm.playbackConnection().clearQueue() },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
@@ -700,10 +772,27 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
-            composable("sheet/playlist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+            composable(
+                "sheet/playlist?trackId={trackId}",
+                arguments = listOf(navArgument("trackId") { type = NavType.LongType; defaultValue = 0L }),
+                enterTransition = { sheetIn(prefs.reduceMotion) },
+                popExitTransition = { sheetOut(prefs.reduceMotion) },
+                exitTransition = { androidx.compose.animation.ExitTransition.None },
+            ) { entry ->
+                // The song the sheet acts on: the one the caller named, or the one playing when it
+                // named none. A row sheet names its own track, so the sheet can never add a
+                // different song to the playlist than the one it was opened on.
+                val asked = entry.arguments?.getLong("trackId") ?: 0L
+                val subject = if (asked != 0L) {
+                    state.library.tracks.firstOrNull { it.id == asked }
+                } else {
+                    state.library.tracks.playingTrack(player)
+                }
                 AddToPlaylistSheet(
                     player = player,
-                    trackLine = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist,
+                    trackLine = subject?.let {
+                        if (it.artist.isBlank()) it.title else it.title + " · " + it.artist
+                    }.orEmpty(),
                     playlists = playlists.map { playlist ->
                         PlaylistChoice(
                             id = playlist.id,
@@ -716,21 +805,29 @@ private fun NaghamRoot() {
                         )
                     },
                     onToggle = { choice ->
-                        state.library.tracks.firstOrNull { it.title == player.title }?.let { track ->
-                            vm.addToPlaylist(choice.id, track.id)
-                        }
+                        subject?.let { vm.addTracksToPlaylist(choice.id, listOf(it.id)) }
                         nav.popBackStack()
                     },
                     onNew = {
-                        val playing = state.library.tracks.firstOrNull { it.title == player.title }?.id
-                        nav.navigate("sheet/newplaylist?ids=" + (playing?.toString() ?: ""))
+                        nav.navigate("sheet/newplaylist?ids=" + (subject?.id?.toString() ?: ""))
                     },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )
             }
             composable("sheet/more", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                val cur = state.library.tracks.firstOrNull { it.title == player.title }
+                val cur = state.library.tracks.playingTrack(player)
+                // What the More sheet offers on the item that is playing. A stream can be kept
+                // offline from here, with the same task the search row queues; the player's own
+                // state carries the video id, so nothing is guessed from the title.
+                val tasks by vm.downloadTasks.collectAsState()
+                val playingId = player.mediaId?.takeIf { player.isStream && it.isNotBlank() }
+                val playingDownloaded = playingId != null && tasks.any {
+                    it.id == playingId && it.state == com.eyadmkv.nagham.download.DownloadState.Done
+                }
+                val playingDownloading = playingId != null && tasks.any {
+                    it.id == playingId && it.state != com.eyadmkv.nagham.download.DownloadState.Done
+                }
                 com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
                     player = player,
                     onShare = {
@@ -742,6 +839,18 @@ private fun NaghamRoot() {
                         context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                     },
                     onOpenAlbum = cur?.let { track -> { nav.navigate("album/${track.albumId}") } },
+                    // A stream has no library track to add, so cur is what decides this row.
+                    onAddToPlaylist = cur?.let { track ->
+                        { nav.navigate("sheet/playlist?trackId=${track.id}") }
+                    },
+                    // Already down, or on its way: the sheet offers the way back out instead, and
+                    // nothing at all while the task is still running.
+                    onDownload = playingId?.takeIf { !playingDownloaded && !playingDownloading }?.let { id ->
+                        { vm.download(id, player.title, player.artist) }
+                    },
+                    onRemoveDownload = playingId?.takeIf { playingDownloaded }?.let { id ->
+                        { vm.removeDownload(id) }
+                    },
                     onOpenTimer = { nav.navigate("sheet/timer") },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
@@ -784,6 +893,14 @@ private fun NaghamRoot() {
                                 context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                             },
                         )
+                        if (target.trackId != 0L) {
+                            add(
+                                S.t_add_to_playlist to {
+                                    closeSheet()
+                                    nav.navigate("sheet/playlist?trackId=${target.trackId}")
+                                },
+                            )
+                        }
                         if (target.albumId != 0L) {
                             add(
                                 S.t_go_album to {
@@ -819,13 +936,15 @@ private fun NaghamRoot() {
                 val sleepChoice by vm.playbackConnection().sleep.collectAsState()
                 SleepTimerSheet(
                     player = player,
-                    choices = listOf(
-                        TimerChoice("15", S.s062),
-                        TimerChoice("30", S.s063),
-                        TimerChoice("45", S.s064),
-                        TimerChoice("album", S.s255),
-                        TimerChoice("off", S.s061),
-                    ).map { it.copy(selected = sleepChoice == it.id) },
+                    choices = buildList {
+                        add(TimerChoice("15", S.s062))
+                        add(TimerChoice("30", S.s063))
+                        add(TimerChoice("45", S.s064))
+                        // End of album needs an album. A streamed track has none, so the choice is
+                        // absent rather than a row that cannot end anything.
+                        if (player.album?.isNotBlank() == true) add(TimerChoice("album", S.s255))
+                        add(TimerChoice("off", S.s061))
+                    }.map { it.copy(selected = sleepChoice == it.id) },
                     onSelect = { choice ->
                         vm.playbackConnection().setSleep(if (choice.id == "off" || sleepChoice == choice.id) null else choice.id)
                         nav.popBackStack()
@@ -879,7 +998,13 @@ private fun NaghamRoot() {
                     onShuffle = { vm.playbackConnection().toggleShuffle() },
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
                     onLyrics = { nav.navigate("sheet/lyrics") },
-                    onQueue = { nav.navigate("queue") },
+                    // The lifted queue panel acts on the session's queue by index: a row plays
+                    // that entry, a remove or a move edits the queue the session is holding, and
+                    // clear stops playback and leaves nothing to resume.
+                    onJumpToQueue = { vm.playbackConnection().jumpToQueueIndex(it) },
+                    onRemoveFromQueue = { vm.playbackConnection().removeFromQueue(it) },
+                    onMoveInQueue = { from, to -> vm.playbackConnection().moveInQueue(from, to) },
+                    onClearQueue = { vm.playbackConnection().clearQueue() },
                     // Nagham has no audio-output screen: the session's output follows the phone's
                     // own routing, and nothing in the app picks a device. The chip is drawn and
                     // does nothing until there is somewhere for it to go.
@@ -887,7 +1012,74 @@ private fun NaghamRoot() {
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     onMore = { nav.navigate("sheet/more") },
+                    // BitChord's player closes first and then opens the release, so the page is
+                    // pushed over whatever was under the player and back returns there. A file's
+                    // album id is MediaStore's and opens Nagham's own album screen; a stream's is
+                    // YouTube's browse id and opens the same browse page a search row opens.
+                    onOpenAlbum = { id ->
+                        nav.popBackStack()
+                        val localAlbum = id.toLongOrNull()
+                        if (localAlbum != null) {
+                            nav.navigate("album/" + localAlbum)
+                        } else {
+                            nav.navigate(
+                                browseRouteOf(
+                                    id = id,
+                                    title = player.album ?: player.title,
+                                    sub = player.artist,
+                                    art = player.artUri,
+                                    kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ALBUM,
+                                ),
+                            )
+                        }
+                    },
+                    // A credit with a channel id opens that page straight away. The rest go by
+                    // name, the way BitChord's do: a lookup that opens a page only when the answer
+                    // is that name exactly, and a toast when it is not - a wrong artist's page is
+                    // worse than none. A file on the phone goes to Nagham's own artist screen
+                    // instead, because that is the page the library already has for it.
+                    onOpenArtist = { id, name ->
+                        nav.popBackStack()
+                        if (id != null) {
+                            nav.navigate(
+                                browseRouteOf(
+                                    id = id,
+                                    title = name,
+                                    sub = "",
+                                    art = null,
+                                    kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ARTIST,
+                                ),
+                            )
+                        } else if (!player.isStream && name.isNotBlank()) {
+                            nav.navigate("artist/" + android.net.Uri.encode(name))
+                        } else if (name.isNotBlank()) {
+                            navScope.launch {
+                                val found = app.streaming.findArtistPageId(name).getOrNull()
+                                if (found != null) {
+                                    nav.navigate(
+                                        browseRouteOf(
+                                            id = found,
+                                            title = name,
+                                            sub = "",
+                                            art = null,
+                                            kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ARTIST,
+                                        ),
+                                    )
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        S.s211,
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
+                        }
+                    },
                     lyrics = words,
+                    // The pane ends on a finding when the chain comes back with nothing; without
+                    // this it waits on the placeholder forever, because a null [words] is also
+                    // what it sees while the lookup is still running.
+                    lyricsUnavailable = wordsLookup == LyricsProviderState.NOT_FOUND,
                     topInset = topInset,
                     bottomInset = bottomInset,
                 )
@@ -927,3 +1119,27 @@ private fun sheetOut(reduce: Boolean) =
     if (reduce) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
     else androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(0.85f, 500f, androidx.compose.ui.unit.IntOffset(1, 1))) { it } +
         androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+
+/**
+ * The route for one browse page. Every part of the header is encoded, so an Arabic title, a
+ * slash in a name or a long artwork url cannot break the path or the query.
+ */
+private fun browseRoute(row: com.eyadmkv.nagham.data.streaming.RemoteBrowse): String =
+    browseRouteOf(row.id, row.title, row.subtitle, row.thumbnailUrl, row.kind)
+
+/**
+ * The same route from parts, for a page the player opens: it holds an id and the names it is
+ * already drawing, not a search row.
+ */
+private fun browseRouteOf(
+    id: String,
+    title: String,
+    sub: String,
+    art: String?,
+    kind: com.eyadmkv.nagham.data.streaming.BrowseKind,
+): String =
+    "browse/" + android.net.Uri.encode(id) +
+        "?title=" + android.net.Uri.encode(title) +
+        "&sub=" + android.net.Uri.encode(sub) +
+        "&art=" + android.net.Uri.encode(art.orEmpty()) +
+        "&kind=" + kind.name

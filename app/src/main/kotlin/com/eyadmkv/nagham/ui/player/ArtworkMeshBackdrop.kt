@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -28,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
@@ -91,7 +98,29 @@ import kotlin.random.Random
  * as the old backdrop draws — would be thirty-six full-screen radial gradients.
  */
 @Immutable
-class ArtworkMesh internal constructor(internal val image: ImageBitmap)
+class ArtworkMesh internal constructor(internal val image: ImageBitmap) {
+    /**
+     * How bright this mesh is on average: 0 for a black sleeve, 1 for a white one.
+     *
+     * The scrim under the player's text is sized from this rather than fixed. A fixed pair of
+     * alphas has to be as heavy as the brightest sleeve it will ever meet, and at the values
+     * that suit a dark sleeve it left white text on a white one; measuring the mesh is what
+     * lets a dark sleeve stay dark and a bright one get the scrim it needs. Read once per mesh,
+     * off a [MESH_TEX]-sized texture, and never in a loop that draws.
+     */
+    internal val luminance: Float by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val pixels = image.toPixelMap()
+        var sum = 0.0
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val colour = pixels[x, y]
+                sum += (0.2126 * colour.red + 0.7152 * colour.green + 0.0722 * colour.blue).toDouble()
+            }
+        }
+        val count = pixels.width * pixels.height
+        if (count == 0) 0f else (sum / count).toFloat()
+    }
+}
 
 /**
  * One pre-blurred bitmap for the full-cover player backdrop.
@@ -250,8 +279,13 @@ internal fun FullArtworkBlurBackdrop(
                     ?: listOfNotNull((cachedFullArtworkBlur(mix.outgoingUrl)
                         ?: image.takeIf { currentIsOutgoing })?.let { it to 1f })
             }
-            held.forEach { (bitmap, opacity) ->
-                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = opacity })
+            // Two translucent layers over FallbackBackdrop let the dark fallback through at the
+            // midpoint of a cover-to-cover fade, which dips the landscape player's brightness.
+            // The older layer stays opaque under the one fading in. A fade to the fallback is
+            // unaffected: then there is only the one layer and it keeps its animated alpha.
+            held.forEachIndexed { index, (bitmap, opacity) ->
+                val layerAlpha = if (index < held.lastIndex) 1f else opacity
+                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = layerAlpha })
             }
             mix.prepared?.blur?.let {
                 FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { alpha = mix.ease() })
@@ -338,6 +372,10 @@ internal fun rememberArtworkMesh(
     var mesh by remember(imageUrl, clipKey) {
         mutableStateOf(seed ?: clipMeshFor(clipKey) ?: imageUrl?.let(meshCache::get))
     }
+    // Once a valid frame has published a mesh it owns the backdrop for this clip. The still
+    // decode that lands afterwards is older information and used to replace the clip's colours
+    // with the sleeve's until another frame arrived.
+    var frameOwnsMesh by remember(imageUrl, clipKey) { mutableStateOf(false) }
 
     LaunchedEffect(imageUrl, artPx, clipKey) {
         if (imageUrl == null || mesh != null) return@LaunchedEffect
@@ -354,7 +392,7 @@ internal fun rememberArtworkMesh(
             val bitmap = (result as? SuccessResult)?.image?.toImageBitmap()
             if (bitmap != null) {
                 val found = cacheStillMesh(imageUrl, bitmap)
-                if (found != null) mesh = found
+                if (found != null && !frameOwnsMesh) mesh = found
                 // A cover that decoded but had no mesh in it — see [meshOf] —
                 // is an answer, not a failure. Asking again gets the same one.
                 return@LaunchedEffect
@@ -372,6 +410,7 @@ internal fun rememberArtworkMesh(
             if (isLikelyBlackFrame(frame)) null else meshOf(frame, imageUrl?.hashCode() ?: 0)
         } ?: return@LaunchedEffect
         mesh = found
+        frameOwnsMesh = true
         if (clipKey != null) lastClipMesh = ClipMesh(clipKey, found)
     }
     return mesh
@@ -431,6 +470,9 @@ internal fun ArtworkMeshBackdrop(
     var shown by remember { mutableStateOf(mesh) }
     var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
     var fadingToFallback by remember { mutableStateOf(false) }
+    // The opacity the surface was showing when the running fade started. Opaque except when a
+    // new cover arrives during a fade to the fallback.
+    var fadeBase by remember { mutableStateOf(1f) }
     val fade = remember { Animatable(0f) }
     var appliedDirect by remember { mutableStateOf<Pair<Long, QueueEntryIdentity>?>(null) }
     val immediate = directSelection != null && (appliedDirect != directSelection || directStill)
@@ -442,6 +484,7 @@ internal fun ArtworkMeshBackdrop(
             shown = next
             incoming = null
             fadingToFallback = false
+            fadeBase = 1f
             appliedDirect = directSelection
             return@LaunchedEffect
         }
@@ -451,16 +494,26 @@ internal fun ArtworkMeshBackdrop(
         // sending frames faster than the fade runs would never settle at all.
         incoming?.let { shown = it }
         incoming = null
+        // A cover that arrives during a fade to the fallback interrupts it part way: the surface
+        // is showing the old cover at 1 - fade, so the new fade has to start from that blend.
+        // Starting from opaque instead flashed the old cover back to full for a frame.
+        val blendAtStart = if (fadingToFallback) 1f - fade.value else 1f
         fadingToFallback = false
         val current = shown
-        if (next === current) return@LaunchedEffect
+        if (next === current) {
+            fade.snapTo(1f)
+            fadeBase = 1f
+            return@LaunchedEffect
+        }
 
         // Nothing to fade *from* on the first read, and nothing to fade at all
         // when the user has asked for less motion.
         if (current == null || reduceAnimation) {
             shown = next
+            fadeBase = 1f
             return@LaunchedEffect
         }
+        fadeBase = blendAtStart
         incoming = next
         fadingToFallback = next == null
         fade.snapTo(0f)
@@ -468,6 +521,7 @@ internal fun ArtworkMeshBackdrop(
         shown = next
         incoming = null
         fadingToFallback = false
+        fadeBase = 1f
     }
 
     // If a still/frame fade was running, pin the last drawn blend, not its target.
@@ -494,7 +548,8 @@ internal fun ArtworkMeshBackdrop(
             drawn.wasDrawn = true
             // Paint the selected mesh (or the regular fallback) even before the effect settles.
             drawn.base = if (immediate) mesh else shown
-            drawn.baseAlpha = if (!immediate && fadingToFallback) 1f - fade.value else 1f
+            drawn.baseAlpha =
+                if (!immediate && fadingToFallback) (1f - fade.value) * fadeBase else fadeBase
             drawn.overlay = incoming.takeUnless { immediate }
             drawn.alpha = fade.value
             drawn.base?.let { drawMesh(it, seamY, alpha = drawn.baseAlpha) }
@@ -505,11 +560,27 @@ internal fun ArtworkMeshBackdrop(
         // more. The old backdrop needed a heavier one because it lightened
         // every colour it drew to a fixed band; these are the sleeve's own,
         // and a sleeve that ends dark should leave a dark screen.
+        //
+        // "Bright" is the drawn mesh's own mean, so those two values still hold
+        // for a dark sleeve and only a bright one gets more. At a fixed
+        // 0.06/0.30 a white sleeve left the track title white on white, which
+        // is the case a single pair of alphas cannot cover and the case this
+        // is measured for. During a fade the brighter of the two meshes sets
+        // it, so the text never dips under a cover on its way out.
+        val brightness = if (outgoing != null && mix != null) {
+            maxOf(
+                outgoing.base?.luminance ?: 0f,
+                outgoing.overlay?.luminance ?: 0f,
+                mix.prepared?.mesh?.luminance ?: 0f,
+            )
+        } else {
+            maxOf(drawn.base?.luminance ?: 0f, drawn.overlay?.luminance ?: 0f)
+        }
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.Black.copy(alpha = 0.06f),
-                    Color.Black.copy(alpha = 0.30f),
+                    Color.Black.copy(alpha = 0.06f + 0.50f * brightness),
+                    Color.Black.copy(alpha = 0.30f + 0.40f * brightness),
                 ),
             ),
         )

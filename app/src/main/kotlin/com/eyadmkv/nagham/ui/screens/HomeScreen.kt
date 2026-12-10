@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import com.eyadmkv.nagham.data.model.Album
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
+import com.eyadmkv.nagham.ui.playingTrack
 import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.CollapsingTitle
 import com.eyadmkv.nagham.ui.components.EditorialCard
@@ -68,9 +70,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val library = state.library
-    val recents = remember(library, player.title) {
+    val recents = remember(library, player.mediaId) {
         val sorted = library.tracks.sortedByDescending { it.dateAdded }
-        val current = sorted.firstOrNull { it.title == player.title }
+        val current = sorted.playingTrack(player)
         if (current != null) listOf(current) + sorted.filter { it.id != current.id } else sorted
     }.take(5)
 
@@ -143,7 +145,7 @@ fun HomeScreen(
         } else {
             GroupedList {
                 recents.forEachIndexed { index, track ->
-                    val playing = player.title == track.title && player.title.isNotEmpty()
+                    val playing = track.isThePlayingTrack(player)
                     GroupRow(
                         title = track.title,
                         subtitle = "${track.artist} · ${formatDuration(track.durationMs, arabicDigits)}",

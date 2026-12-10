@@ -14,6 +14,14 @@ import java.security.MessageDigest
  */
 class ArtworkCache(private val dir: File) {
 
+    // Two workers for a whole result page, and one request per url however many rows ask for it.
+    // This used to start a raw Thread per cover with nothing tracking what was already running, so
+    // a page of results was sixty threads fetching, and a cover in flight was fetched again.
+    private val workers = java.util.concurrent.Executors.newFixedThreadPool(2) { runnable ->
+        Thread(runnable, "nagham-artwork").apply { isDaemon = true }
+    }
+    private val inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     /** The file this url is cached in, whether or not it exists yet. */
     fun fileFor(url: String): File = File(dir, key(url))
 
@@ -31,30 +39,39 @@ class ArtworkCache(private val dir: File) {
     fun prefetch(url: String?) {
         if (url.isNullOrBlank() || !url.startsWith("http", ignoreCase = true)) return
         if (cachedFile(url) != null) return
-        val target = fileFor(url)
-        Thread {
-            runCatching {
-                val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 10_000
-                    readTimeout = 15_000
-                    instanceFollowRedirects = true
-                }
-                try {
-                    if (connection.responseCode !in 200..299) return@runCatching
-                    val bytes = connection.inputStream.use { it.readBytes() }
-                    if (bytes.isEmpty()) return@runCatching
-                    target.parentFile?.mkdirs()
-                    val temp = File(target.path + ".part")
-                    temp.writeBytes(bytes)
-                    if (!temp.renameTo(target)) {
-                        target.writeBytes(bytes)
-                        temp.delete()
-                    }
-                } finally {
-                    connection.disconnect()
-                }
+        if (!inFlight.add(url)) return
+        workers.execute {
+            try {
+                download(url)
+            } finally {
+                inFlight.remove(url)
             }
-        }.start()
+        }
+    }
+
+    private fun download(url: String) {
+        val target = fileFor(url)
+        runCatching {
+            val connection = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 15_000
+                instanceFollowRedirects = true
+            }
+            try {
+                if (connection.responseCode !in 200..299) return@runCatching
+                val bytes = connection.inputStream.use { it.readBytes() }
+                if (bytes.isEmpty()) return@runCatching
+                target.parentFile?.mkdirs()
+                val temp = File(target.path + ".part")
+                temp.writeBytes(bytes)
+                if (!temp.renameTo(target)) {
+                    target.writeBytes(bytes)
+                    temp.delete()
+                }
+            } finally {
+                connection.disconnect()
+            }
+        }
     }
 
     /** A stable name per url: the same picture is never downloaded twice under two names. */

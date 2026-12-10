@@ -67,6 +67,9 @@ val SearchGutter: Dp = 16.dp
 /** Where a row's divider starts: clear of the 52dp artwork and the 16dp gap before it. */
 val SearchDividerInset: Dp = 84.dp
 
+/** The album row's number column: BitChord's own 24dp, so a numbered row reads the same. */
+private val TrackNumberWidth: Dp = 24.dp
+
 /** A row's trailing padding: narrower than the gutter, because the overflow hangs into it. */
 private val RowTrailing: Dp = 8.dp
 
@@ -255,6 +258,11 @@ fun SearchResultRow(
     failed: Boolean = false,
     /** The row is opening: its duration gives way to a spinner, so the row does not jump. */
     pending: Boolean = false,
+    /**
+     * An album page's track number, drawn where a song row draws its sleeve, as BitChord does.
+     * Null everywhere else, which is every other list in the app.
+     */
+    number: String? = null,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -266,8 +274,29 @@ fun SearchResultRow(
                 .padding(start = SearchGutter, end = 0.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(uri = artwork, size = 52.dp, corner = 6.dp)
-            Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
+            if (number == null) {
+                Artwork(uri = artwork, size = 52.dp, corner = 6.dp)
+            } else {
+                // The number column is BitChord's 24dp, centred in the sleeve's height so the
+                // rows stay level, and the row that is playing shows the equaliser in its place.
+                Box(Modifier.size(width = TrackNumberWidth, height = 52.dp), contentAlignment = Alignment.Center) {
+                    if (playing) {
+                        EqualiserBars()
+                    } else {
+                        Text(
+                            text = number,
+                            style = NaghamType.searchRowTitle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = if (number == null) 14.dp else SearchGutter, end = 8.dp),
+            ) {
                 Text(
                     text = title,
                     style = NaghamType.searchRowTitle,
@@ -305,7 +334,7 @@ fun SearchResultRow(
             // every separator in the app, and it stops where the text starts.
             Box(
                 Modifier
-                    .padding(start = SearchDividerInset, end = SearchGutter)
+                    .padding(start = if (number == null) SearchDividerInset else SearchGutter + TrackNumberWidth + SearchGutter, end = SearchGutter)
                     .fillMaxWidth()
                     .height(1.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),

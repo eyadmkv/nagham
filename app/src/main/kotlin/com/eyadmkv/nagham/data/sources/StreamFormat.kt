@@ -1,3 +1,10 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package changed, and the doc below is Nagham's own account
+ * of what a source reports. Every field and every function is BitChord's.
+ * Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.data.sources
 
 import java.util.Locale

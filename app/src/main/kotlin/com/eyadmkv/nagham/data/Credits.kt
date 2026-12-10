@@ -30,6 +30,11 @@ object Credits {
                 // Their queue and auto-skip rules, adapted file by file: each adapted file keeps
                 // their header and says "modified for Nagham". The note names the commit we read.
                 Credit("Metrolist", S.t_metrolist_note, "GPL-3.0", "github.com/MetrolistGroup/Metrolist"),
+                // The player and the screens that come with it were copied out whole rather than
+                // adapted: Now Playing, the lyrics pane, the queue sheet, the audio output sheet
+                // and the song menu. Their composable bodies are unmodified, so the credit names
+                // the commit the copy was taken from.
+                Credit("BitChord", S.t_bitchord_note, "GPL-3.0", "github.com/kushagrasinghx/BitChord"),
             ),
         ),
         CreditGroup(

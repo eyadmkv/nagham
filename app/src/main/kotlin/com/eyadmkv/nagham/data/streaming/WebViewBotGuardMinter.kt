@@ -137,6 +137,9 @@ class WebViewBotGuardMinter(private val context: Context) : PoTokenMinter {
     private fun destroy() {
         val web = view ?: return
         view = null
+        // Whoever is waiting is told the page is gone. Nulling the deferred first left that awaiter
+        // with nothing to complete it, so it sat until its 20 s timeout on every teardown.
+        ready?.completeExceptionally(IllegalStateException(failure ?: "attestation stopped"))
         ready = null
         main.post {
             runCatching {

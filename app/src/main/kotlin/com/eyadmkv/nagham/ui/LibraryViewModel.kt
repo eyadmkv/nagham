@@ -72,6 +72,17 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private val _lyrics = MutableStateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?>(null)
     val lyrics: StateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?> = _lyrics
 
+    /**
+     * How far the lookup for the track on screen has got.
+     *
+     * [lyrics] on its own cannot say: it is null both while the words are still coming and when
+     * the chain has finished and found none. The player's pane draws those two differently — a
+     * placeholder while it waits, and a plain "no lyrics for this track" once it knows — so it
+     * needs the difference, and this is where it is kept.
+     */
+    private val _lyricsLookup = MutableStateFlow(LyricsProviderState.NOT_FETCHED)
+    val lyricsLookup: StateFlow<LyricsProviderState> = _lyricsLookup
+
     private var lyricsTrackId: Long? = null
 
     /** The words for [track], from the file first and the chain after it. */
@@ -79,11 +90,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         if (track == null) {
             lyricsTrackId = null
             _lyrics.value = null
+            _lyricsLookup.value = LyricsProviderState.NOT_FETCHED
             return
         }
         if (lyricsTrackId == track.id && _lyrics.value != null) return
         lyricsTrackId = track.id
         _lyrics.value = null
+        _lyricsLookup.value = LyricsProviderState.FETCHING
         viewModelScope.launch {
             // A failed cache read or write must not take the process with it: the player opens
             // this lookup every time it is shown, so an error would crash it on every open.
@@ -92,7 +105,14 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 null
             }
-            if (lyricsTrackId == track.id) _lyrics.value = found
+            if (lyricsTrackId == track.id) {
+                // A set with no lines is a miss, not a find: there is nothing to draw from it, and
+                // holding it as found would leave the pane's placeholder up for good.
+                val usable = found?.takeIf { it.lines.isNotEmpty() }
+                _lyrics.value = usable
+                _lyricsLookup.value =
+                    if (usable == null) LyricsProviderState.NOT_FOUND else LyricsProviderState.FOUND
+            }
         }
     }
 
@@ -237,30 +257,39 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     /**
-     * Builds a playlist from an imported `.m3u8`: entries match by absolute path first, then by
-     * the "artist - title" the file carried, so a file moved to another device still lands.
+     * Adds an imported `.m3u8` to a playlist: the one the person is looking at when [intoPlaylistId]
+     * names one, a new one otherwise. Entries match by absolute path first, then by the
+     * "artist - title" their `#EXTINF` line carried, then by the tail of a path, so a file written
+     * on another device with relative paths still lands.
      */
-    fun importPlaylist(name: String, entries: List<String>, titles: List<String>) = viewModelScope.launch {
+    fun importPlaylist(
+        name: String,
+        entries: List<Pair<String, String?>>,
+        intoPlaylistId: Long? = null,
+    ) = viewModelScope.launch {
         val library = _state.value.library.tracks
         val byPath = library.associateBy { it.path }
         val byName = library.associateBy { it.artist + " - " + it.title }
-        val picked = entries.mapNotNull { entry ->
-            byPath[entry] ?: byName[entry] ?: library.firstOrNull { it.path.endsWith("/" + entry) }
-        }.ifEmpty {
-            titles.mapNotNull { byName[it] }
+        val picked = entries.mapNotNull { (entry, title) ->
+            byPath[entry]
+                ?: title?.let { byName[it] }
+                ?: library.firstOrNull { it.path.endsWith("/" + entry) }
         }.distinctBy { it.id }
+        if (picked.isEmpty()) return@launch
         val dao = app.database.dao()
         // One transaction: the playlist only becomes visible once every imported track is in,
-        // so a later append can never be overwritten by the rest of the import.
+        // and an append can never be overwritten by the rest of the import.
         app.database.withTransaction {
-            val id = dao.upsertPlaylist(
-                com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { S.s200 }),
-            )
+            val id = intoPlaylistId?.takeIf { dao.playlistExists(it) > 0 }
+                ?: dao.upsertPlaylist(
+                    com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { S.s200 }),
+                )
+            var next = dao.lastPosition(id) + 1
             dao.upsertPlaylistTracks(
-                picked.mapIndexed { index, track ->
+                picked.map { track ->
                     com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
                         playlistId = id,
-                        position = index,
+                        position = next++,
                         trackId = track.id,
                     )
                 },
@@ -294,8 +323,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         }
     }
 
-    fun removeFromPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {
-        app.database.dao().removeTrack(playlistId, trackId)
+    fun removeFromPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {        app.database.dao().removeTrack(playlistId, trackId)
     }
 
     fun deletePlaylist(id: Long) = viewModelScope.launch {
@@ -362,18 +390,27 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
 
     /** Queues [song] for offline use and starts draining. The task id is the video id. */
     fun download(song: com.eyadmkv.nagham.data.streaming.RemoteSong) {
+        download(song.videoId, song.title, song.artist)
+    }
+
+    /**
+     * The same, for a caller that only has the player's own state: the player keeps the video id
+     * and the two lines it draws, which is everything a download is named and looked up by.
+     */
+    fun download(videoId: String, title: String, artist: String) {
+        if (videoId.isBlank()) return
         val dir = java.io.File(
             app.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: app.filesDir,
             "Nagham",
         )
         downloads.enqueue(
             com.eyadmkv.nagham.download.DownloadTask(
-                id = song.videoId,
-                title = song.title,
-                artist = song.artist,
+                id = videoId,
+                title = title,
+                artist = artist,
                 // The video id keeps the path unique: two uploads can share a title and an
                 // artist, and the second one must not land on the first one's file.
-                targetPath = java.io.File(dir, fileName(song) + "-" + song.videoId + ".m4a").path,
+                targetPath = java.io.File(dir, fileName(artist, title, videoId) + "-" + videoId + ".m4a").path,
             ),
         )
         publishDownloads()
@@ -398,6 +435,19 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
      */
     fun removeDownload(id: String) {
         val task = downloads.task(id) ?: return
+        val published = task.publishedUri
+        if (published != null) {
+            // Published into the media collection: deleting the row deletes the file, and the
+            // private path it was staged at is long gone.
+            val removed = runCatching {
+                app.contentResolver.delete(android.net.Uri.parse(published), null, null) > 0
+            }.getOrDefault(false)
+            if (!removed) return
+            downloads.remove(id)
+            publishDownloads()
+            refresh()
+            return
+        }
         if (task.state == com.eyadmkv.nagham.download.DownloadState.Done) {
             val file = java.io.File(task.targetPath)
             // Downloads made before the path carried the video id can share a file. The file is
@@ -431,10 +481,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private fun drain() {
         if (draining) return
         draining = true
+        var finished = false
         viewModelScope.launch {
             try {
+                val publisher = com.eyadmkv.nagham.download.DownloadPublisher(app)
                 val worker = com.eyadmkv.nagham.download.DownloadWorker(
                     queue = downloads,
+                    publish = { task, file -> publisher.publish(task, file) },
                     fetch = { task, sink ->
                         app.streaming.download(task.id, sink) { written, total ->
                             if (total > 0L) {
@@ -455,11 +508,17 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                         }
                     }
                     publishDownloads()
+                    if (outcomes.any { it is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Done }) {
+                        // The file is in the media collection now; the library is a MediaStore
+                        // query, so it only shows up after a scan.
+                        finished = true
+                    }
                     val again = outcomes.any {
                         it is com.eyadmkv.nagham.download.DownloadWorker.Outcome.Failed && it.retrying
                     }
                     if (!again) break
                 }
+                if (finished) refresh()
             } finally {
                 draining = false
                 publishDownloads()
@@ -468,12 +527,15 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     /** A file name a filesystem will take: the two names, no separators, bounded length. */
-    private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String {
-        val raw = listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" - ")
+    private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String =
+        fileName(song.artist, song.title, song.videoId)
+
+    private fun fileName(artist: String, title: String, videoId: String): String {
+        val raw = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - ")
         // 60 characters, not 120: Arabic is two bytes a letter in UTF-8, and the id and the
         // temporary suffix have to fit inside the 255-byte limit on a file name as well.
         return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(60)
-            .ifBlank { song.videoId }
+            .ifBlank { videoId }
     }
 
     class Factory(private val app: NaghamApp) : ViewModelProvider.Factory {

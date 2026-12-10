@@ -654,16 +654,28 @@ fun CircleActionBtn(
     modifier: Modifier = Modifier,
     size: Dp = 52.dp,
     glyph: Dp = 22.dp,
+    /**
+     * Shown but not offered: the hairline and the glyph sit back, and the press does nothing.
+     * A browse page's save control is drawn this way, which is how BitChord draws it for a
+     * person who cannot save - rather than leaving a hole beside Play.
+     */
+    enabled: Boolean = true,
 ) {
+    val ink = if (enabled) MaterialTheme.colorScheme.onSurface
+    else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .clickable(onClick = onClick),
+            .border(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 1f else 0.5f),
+                CircleShape,
+            )
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Ic(id, glyph, MaterialTheme.colorScheme.onSurface, contentDescription)
+        Ic(id, glyph, ink, contentDescription)
     }
 }
 

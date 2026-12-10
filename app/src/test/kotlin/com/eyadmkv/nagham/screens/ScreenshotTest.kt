@@ -41,9 +41,16 @@ import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
+import com.eyadmkv.nagham.ui.S
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.components.NaghamSwitch
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.data.streaming.RemoteBrowse
+import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSection
+import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -84,10 +91,6 @@ import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
 import com.eyadmkv.nagham.NaghamApp
-import com.eyadmkv.nagham.data.streaming.BrowseKind
-import com.eyadmkv.nagham.data.streaming.RemoteBrowse
-import com.eyadmkv.nagham.data.streaming.RemotePage
-import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -232,6 +235,9 @@ class ScreenshotTest {
         drawSystemChrome(bitmap)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // A full-screen frame is ~10 MB. The suite draws dozens of them in one JVM, so each one
+        // goes back as soon as it is on disk instead of waiting for the collector.
+        bitmap.recycle()
         drawn += name
     }
 
@@ -427,6 +433,130 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * The foot of Home, at the padding the app actually passes (152dp plus the 22dp inset), with
+     * the floating chrome over it. The question this answers is whether the last row ends above
+     * the capsule or under it.
+     */
+    @Test
+    fun homeBottomRow() = shot("55-home-bottom") {
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            HomeScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onPlayAlbum = {},
+                onOpenLibrary = {},
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+                scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
+            )
+        }
+    }
+
+    /** The foot of Settings, at the padding the app passes (152dp plus the 22dp inset). */
+    @Test
+    fun settingsBottomRow() = shot("56-settings-bottom") {
+        val prefs = Prefs()
+        // The line the app draws, built the way MainActivity builds it: the build's version name
+        // through the digit setting. The debug suffix is dropped because a release build carries
+        // no versionNameSuffix, and a render reading "1.1.1-debug" would be a lie about the
+        // screen he is going to see.
+        val version = com.eyadmkv.nagham.BuildConfig.VERSION_NAME.removeSuffix("-debug")
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            SettingsScreen(
+                prefs = prefs,
+                state = state,
+                onBack = {},
+                onRescan = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+                versionLabel = S.t_version_label(
+                    if (prefs.arabicIndicDigits) com.eyadmkv.nagham.ui.arabicDigits(version) else version,
+                ),
+                scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
+            )
+        }
+    }
+
+    /**
+     * The same artist page, opened at its foot: the artist's own words and the header's numbers,
+     * which sit under the songs. Scrolled rather than reordered, so what is rendered is the page
+     * he will get, only further down.
+     */
+    @Test
+    fun browseArtistAbout() = shot("63-browse-artist-about") {
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "\u0645\u0631\u064a\u0643\u0627 \u0648\u062e\u0648\u0641", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 226_000, null),
+            ),
+            browse = emptyList(),
+            sections = listOf(
+                RemoteSection(
+                    "\u0627\u0644\u0623\u0644\u0628\u0648\u0645\u0627\u062a",
+                    listOf(
+                        RemoteBrowse("MPREb_2", "\u0637\u0631\u064a\u0642", "\u0623\u0644\u0628\u0648\u0645 \u00b7 2024", null, BrowseKind.ALBUM),
+                    ),
+                ),
+            ),
+            subscriberText = "7.56 \u0645\u0644\u064a\u0648\u0646",
+            listenersText = "50.9 \u0645\u0644\u064a\u0648\u0646 \u0645\u0634\u0627\u0647\u062f \u0634\u0647\u0631\u064a\u064b\u0627",
+            description = "\u0645\u0637\u0631\u0628\u0629 \u0645\u0635\u0631\u064a\u0629\u060c \u0623\u0648\u0644 \u0623\u0644\u0628\u0648\u0645 \u0644\u0647\u0627 \u0635\u062f\u0631 \u0639\u0627\u0645 2019\u060c \u0648\u062a\u063a\u0646\u064a \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0627\u0644\u0641\u0635\u062d\u0649 \u0648\u0627\u0644\u0639\u0627\u0645\u064a\u0629.",
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "UC_demo_about",
+                kind = BrowseKind.ARTIST,
+                title = "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d",
+                subtitle = "\u0641\u0646\u0627\u0646",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                clip = { _, _ -> null },
+                // Remembered, and an index the page actually has: a state rebuilt every frame put
+                // the list back at the top, and an index past the end is dropped rather than
+                // clamped. Item 5 is the song row, so the block under it is on screen.
+                listState = androidx.compose.runtime.remember {
+                    androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 5)
+                },
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
     @Test
     fun library() = shot("02-library") {
         NaghamScaffold(
@@ -472,6 +602,7 @@ class ScreenshotTest {
                 onPlayStream = { _, _ -> },
                 onDownload = {},
                 onOpenAlbum = {},
+                onOpenBrowse = {},
                 onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
@@ -512,6 +643,7 @@ class ScreenshotTest {
                         onPlayStream = { _, _ -> },
                         onDownload = {},
                         onOpenAlbum = {},
+                onOpenBrowse = {},
                         onMore = {},
                         topInset = 26.dp,
                         bottomPadding = 174.dp,
@@ -549,6 +681,7 @@ class ScreenshotTest {
                 onPlayStream = { _, _ -> },
                 onDownload = {},
                 onOpenAlbum = {},
+                onOpenBrowse = {},
                 onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
@@ -746,8 +879,9 @@ class ScreenshotTest {
         rule.setContent {
             NaghamTheme(dynamic = false) {
                 QueueScreen(
-                    current = tracks[0], upcoming = tracks.drop(1), history = listOf(tracks[2]),
-                    player = player, arabicDigits = true, onPlay = { _, _ -> }, onClear = {},
+                    queue = tracks.map { com.eyadmkv.nagham.data.player.SongAdapter.fromTrack(it) },
+                    queueIndex = 0,
+                    player = player, arabicDigits = true, onJump = { }, onClear = {},
                     onClose = { closed++ }, topInset = 0.dp, bottomPadding = 40.dp,
                 )
             }
@@ -825,12 +959,14 @@ class ScreenshotTest {
     }
 
     @Test
-    fun nowPlaying() = shot("06-now-playing") {
+    fun nowPlaying(): Unit {
         // The player reads its host for settings, volume and artwork; without it the screen has
-        // nothing to draw from when this test runs on its own.
+        // nothing to draw from when this test runs on its own. Installed before the content is
+        // composed rather than inside it, so the screenshot never depends on another test having
+        // installed the hosts first, and composing does not do the installing.
         installNaghamPlayerHost(rule.activity.applicationContext)
         installNaghamAppUi()
-        PlayerScreen(
+        shot("06-now-playing") { PlayerScreen(
             state = playerScreenState(player, SongAdapter.fromTrack(tracks.first())),
             arabicDigits = true,
             onClose = {},
@@ -843,6 +979,7 @@ class ScreenshotTest {
             topInset = 26.dp,
             bottomInset = 22.dp,
         )
+        }
     }
 
     @Test
@@ -869,6 +1006,123 @@ class ScreenshotTest {
                 player = player,
                 arabicDigits = true,
                 onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+
+    /**
+     * An artist page: the header, then YouTube's own titled shelves, then the top songs - the order
+     * BitChord's artist page uses. The sections are handed in, so the render shows what the page
+     * draws and never waits on a request.
+     */
+    @Test
+    fun browseArtist() = shot("62-browse-artist") {
+        // The words are the ones a live artist page returns when the request asks for Arabic:
+        // "فنان" as the type line, "الألبومات" and "أغانٍ منفردة وحلقات" as the shelves, and the
+        // header's own numbers. They are YouTube's words, not Nagham's.
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "مريكا وخوف", "مريم صالح", "لخفة", 226_000, null),
+                RemoteSong("v2", "لونا", "مريم صالح", "لخفة", 198_000, null),
+            ),
+            browse = emptyList(),
+            sections = listOf(
+                RemoteSection(
+                    "الألبومات",
+                    listOf(
+                        RemoteBrowse("MPREb_1", "لخفة", "ألبوم · 2022", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_2", "طريق", "ألبوم · 2024", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_3", "حكايات", "ألبوم · 2019", null, BrowseKind.ALBUM),
+                    ),
+                ),
+                RemoteSection(
+                    "أغانٍ منفردة وحلقات",
+                    listOf(
+                        RemoteBrowse("v9", "نجمة", "أغنية · 2023", null, BrowseKind.OTHER),
+                        RemoteBrowse("v10", "مدينة", "أغنية · 2021", null, BrowseKind.OTHER),
+                    ),
+                ),
+            ),
+            subscriberText = "7.56 مليون",
+            listenersText = "50.9 مليون مشاهد شهريًا",
+            description = "مطربة مصرية، أول ألبوم لها صدر عام 2019، وتغني بالعربية الفصحى والعامية.",
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "UC_demo",
+                kind = BrowseKind.ARTIST,
+                title = "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d",
+                subtitle = "فنان",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                // No clip: Apple's artist video needs a network, and this render is the still
+                // the page shows before the clip has a frame.
+                clip = { _, _ -> null },
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    /**
+     * The page a YouTube row opens: the tapped row as the header, the page's songs under it and
+     * the page's own albums below. The page is handed in rather than fetched, so the render never
+     * waits on a request - the app reads it through streaming.browse instead.
+     */
+    @Test
+    fun browse() = shot("61-browse") {
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "مريكا وخوف", "مريم صالح", "لخفة", 226_000, null),
+                RemoteSong("v2", "لونا", "مريم صالح", "لخفة", 198_000, null),
+                RemoteSong("v3", "سهران", "مريم صالح", "لخفة", 244_000, null),
+            ),
+            browse = listOf(
+                RemoteBrowse("MPREb_other", "أغانٍ أخرى", "ألبوم", null, BrowseKind.ALBUM),
+            ),
+            continuation = null,
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "MPREb_demo",
+                kind = BrowseKind.ALBUM,
+                title = "لخفة",
+                subtitle = "مريم صالح",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
@@ -939,12 +1193,11 @@ class ScreenshotTest {
             showBar = false,
         ) {
             QueueScreen(
-                current = tracks[0],
-                upcoming = tracks.drop(1),
-                history = listOf(tracks[2]),
+                queue = tracks.map { com.eyadmkv.nagham.data.player.SongAdapter.fromTrack(it) },
+                queueIndex = 0,
                 player = player,
                 arabicDigits = true,
-                onPlay = { _, _ -> },
+                onJump = { },
                 onClear = {},
                 topInset = 26.dp,
                 bottomPadding = 40.dp,
@@ -1410,6 +1663,7 @@ class ScreenshotTest {
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "40-collapsed.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
         drawn += "40-collapsed"
     }
 /** The Downloads screen lists queue tasks, so a render needs the same shape the queue holds. */

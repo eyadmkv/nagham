@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.animation.AnimatedContent
@@ -113,6 +119,13 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -124,6 +137,7 @@ import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eyadmkv.nagham.playback.PlaybackPosition
@@ -534,6 +548,12 @@ private data class TranslationParticle(
 )
 
 /**
+ * The provider whose lyrics are on screen, and the page its terms ask to be linked to wherever
+ * its words are shown. [name] is what the status line already calls it.
+ */
+internal data class LyricsCredit(val name: String, val url: String)
+
+/**
  * Source/status caption, with the provider chooser hung off the caption itself.
  *
  * The provider's name is the one line here that names something the reader can
@@ -549,15 +569,50 @@ internal fun LyricsStatusWithChange(
     status: String,
     /** Present when [status] names something the reader can switch away from. */
     onStatusClick: (() -> Unit)? = null,
+    /**
+     * The provider the credit is owed to. Its name becomes the one part of the line that is a
+     * link, because several providers' terms require a link wherever their words appear; the
+     * rest of the line still opens the chooser.
+     */
+    credit: LyricsCredit? = null,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    val uriHandler = LocalUriHandler.current
+    val linked = remember(status, credit) {
+        if (credit == null) {
+            null
+        } else {
+            val index = status.indexOf(credit.name)
+            if (index < 0) {
+                null
+            } else {
+                buildAnnotatedString {
+                    append(status.substring(0, index))
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = credit.url,
+                            styles = TextLinkStyles(
+                                style = SpanStyle(textDecoration = TextDecoration.Underline),
+                            ),
+                            linkInteractionListener = {
+                                // A device with no browser to open leaves the credit as text
+                                // rather than taking the player down with it.
+                                runCatching { uriHandler.openUri(credit.url) }
+                            },
+                        ),
+                    ) { append(credit.name) }
+                    append(status.substring(index + credit.name.length))
+                }
+            }
+        }
+    }
     Row(
         modifier = modifier.additiveChrome(LocalPlayerChrome.current),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = status,
+            text = linked ?: AnnotatedString(status),
             style = MaterialTheme.typography.titleMedium,
             color = chromeWhite(0.55f),
             textDecoration = if (onStatusClick != null) TextDecoration.Underline else null,
@@ -606,17 +661,21 @@ internal fun CurrentLyricStrip(
     // Compute the active lyric text so we can determine RTL direction at the
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    // A timestamp of 0:00 is a timestamp: a file whose first line starts at zero is synced, and
+    // that is the case this check used to miss, drawing the whole lyric as plain text instead.
+    // Keyed on the track as well as the lines: two tracks can carry identical lyric lines, and a
+    // `lines` key alone then kept the previous track's line index and RTL decision.
+    val isSynced = remember(trackKey, lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     var stripRtl by remember { mutableStateOf(false) }
     var activeText by remember { mutableStateOf("") }
     if (isSynced) {
         val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-        val index by remember(lines) {
+        val index by remember(trackKey, lines) {
             derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
         }
         val current = lines.getOrNull(index)
         val instrumental = current == null || current.isGap
-        val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
+        val firstSung = remember(trackKey, lines) { lines.indexOfFirst { !it.isGap } }
         val intro = instrumental && firstSung >= 0 && index < firstSung
         val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
         val introLine = remember(trackKey) { introLines.random() }
@@ -1036,9 +1095,13 @@ private fun ContentDrawScope.glowGrown(
             word.sampleInto(char - span.first, positionMs, growth)
             if (growth.bloom <= 0.01f) continue
             val visualLine = layout.getLineForOffset(char)
-            // Row-aware, for the same reason the sweep is; see [xOn].
-            val from = layout.xOn(char, visualLine, inset)
-            val to = layout.xOn(char + 1, visualLine, inset)
+            // Row-aware, for the same reason the sweep is; see [xOn]. xOn answers in reading
+            // order, so on an RTL row the later character is the smaller x: the box is the pair
+            // the right way round, and without this every letter of an Arabic line was skipped.
+            val a = layout.xOn(char, visualLine, inset)
+            val b = layout.xOn(char + 1, visualLine, inset)
+            val from = minOf(a, b)
+            val to = maxOf(a, b)
             if (to <= from) continue
             val dx = growth.shift * em
             val dy = -growth.rise * peak * fall
@@ -1109,7 +1172,10 @@ private fun ContentDrawScope.riseWith(
         val top = layout.getLineTop(visualLine) + inset
         val bottom = layout.getLineBottom(visualLine) + inset
         var at = lineStart
-        var edge = layout.getLineLeft(visualLine) + inset
+        // The row is walked from the side it starts on: an RTL row begins at its right edge and
+        // moves left, so the flat run before the first risen word is measured from there.
+        val rtlRow = layout.lineIsRtl(visualLine)
+        var edge = if (rtlRow) layout.getLineRight(visualLine) + inset else layout.getLineLeft(visualLine) + inset
         for (index in line.words.indices) {
             val span = line.wordSpans[index]
             val start = maxOf(span.first, lineStart)
@@ -1125,14 +1191,18 @@ private fun ContentDrawScope.riseWith(
             // A word with nothing happening to it is left to the flat run,
             // which is the whole of the line for all but a syllable of it.
             if (held == null && lift <= 0.01f) continue
-            val from = layout.xOn(start, visualLine, inset)
-            val to = layout.xOn(end, visualLine, inset)
+            // xOn answers in reading order, so the two ends of an RTL word arrive the other way
+            // round; the band itself is always a left-to-right box.
+            val a = layout.xOn(start, visualLine, inset)
+            val b = layout.xOn(end, visualLine, inset)
+            val from = minOf(a, b)
+            val to = maxOf(a, b)
             // Nothing to cut. Left where it is rather than stepped over, so the
             // flat run still has it and the row keeps its words.
             if (to <= from) continue
             // Everything between the last risen word and this one is flat, and
             // goes down in a single piece however many words that spans.
-            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            if (start > at) sliceRisen(minOf(edge, from), top, maxOf(edge, from), bottom, 0f)
             if (held != null) {
                 growEach(
                     layout, held, line, positionMs, visualLine,
@@ -1144,10 +1214,11 @@ private fun ContentDrawScope.riseWith(
                 sliceRisen(from, top - peak, to, bottom, -lift * peak)
             }
             at = end
-            edge = to
+            edge = if (rtlRow) from else to
         }
         if (at < lineEnd) {
-            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+            val rest = if (rtlRow) layout.getLineLeft(visualLine) + inset else layout.getLineRight(visualLine) + inset
+            sliceRisen(minOf(edge, rest), top, maxOf(edge, rest), bottom, 0f)
         }
     }
 }
@@ -1193,8 +1264,12 @@ private fun ContentDrawScope.growEach(
     val middle = (top + bottom) / 2f
     for (char in start until end) {
         word.sampleInto(char - first, positionMs, growth)
-        val from = layout.xOn(char, visualLine, inset)
-        val to = layout.xOn(char + 1, visualLine, inset)
+        // The pair the right way round, as in [glowGrown]: on an RTL row the later character
+        // sits further left, and the letter was skipped instead of swollen.
+        val a = layout.xOn(char, visualLine, inset)
+        val b = layout.xOn(char + 1, visualLine, inset)
+        val from = minOf(a, b)
+        val to = maxOf(a, b)
         if (to <= from) continue
         val dx = growth.shift * em
         val dy = -growth.rise * peak * fall
@@ -1240,14 +1315,19 @@ private fun ContentDrawScope.growEach(
  * need special handling because getLineLeft / getLineRight return physical
  * bounding-box edges (always left ≤ right), not paragraph-direction edges.
  */
+private fun TextLayoutResult.lineIsRtl(visualLine: Int): Boolean {
+    val lineStart = getLineStart(visualLine)
+    return getParagraphDirection(lineStart.coerceIn(0, (layoutInput.text.length - 1).coerceAtLeast(0))) ==
+        androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
+}
+
 private fun TextLayoutResult.xOn(offset: Int, visualLine: Int, inset: Float): Float {
     val lineStart = getLineStart(visualLine)
     val lineEndVisible = getLineEnd(visualLine, visibleEnd = true)
     val lineLeft = getLineLeft(visualLine) + inset
     val lineRight = getLineRight(visualLine) + inset
 
-    val rtl = getParagraphDirection(lineStart.coerceIn(0, (layoutInput.text.length - 1).coerceAtLeast(0))) ==
-              androidx.compose.ui.text.style.ResolvedTextDirection.Rtl
+    val rtl = lineIsRtl(visualLine)
 
     return when {
         offset <= lineStart -> if (rtl) lineRight else lineLeft
@@ -1772,6 +1852,13 @@ internal fun rememberPlayerControlsOnScroll(
                 }
                 return Offset.Zero
             }
+
+            // A gesture's travel belongs to that gesture. Two short drags that each stop short of
+            // the slop used to add up and move the chrome on the second one.
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                travel = 0f
+                return Velocity.Zero
+            }
         }
     }
 }
@@ -1830,13 +1917,15 @@ internal fun LyricsPanel(
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    // Keyed on the track as well as the lines: the next track can carry identical lines, and with
+    // a `lines` key alone the panel kept the previous track's index, focus and scroll position.
+    val isSynced = remember(trackKey, lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     // Only a song that actually names a second voice is laid out as one. A
     // single-voice song has every line on the left already, so splitting the
     // panel into lanes for it would just be a narrower panel.
-    val duet = remember(lines) { lines.any { it.alignment == LyricAlignment.End } }
+    val duet = remember(trackKey, lines) { lines.any { it.alignment == LyricAlignment.End } }
 
-    val activeRows by remember(lines, isSynced) {
+    val activeRows by remember(trackKey, lines, isSynced) {
         derivedStateOf {
             if (!isSynced) emptyList() else activeLyricRows(lines, clock.longValue)
         }
@@ -1851,7 +1940,7 @@ internal fun LyricsPanel(
     //
     // Kept apart from [scrollLine] on purpose: this leads, and the sweep must
     // not. Everything lit by the clock still goes through the real one.
-    val leadLine by remember(lines, isSynced) {
+    val leadLine by remember(trackKey, lines, isSynced) {
         derivedStateOf {
             if (!isSynced) {
                 -1
@@ -1876,6 +1965,8 @@ internal fun LyricsPanel(
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
     var browsingByDrag by remember { mutableStateOf(false) }
+    // A new track is not the one the reader was scrolling through: hand the panel back to the song.
+    LaunchedEffect(trackKey) { browsingByDrag = false }
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
@@ -2827,7 +2918,7 @@ private fun CurrentLyricLine(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     // One line box whatever the script: left to the font, a Devanagari or
     // Gurmukhi line is taller than a Latin one and the credits and artwork
     // above this strip shift up and down as lines change language.
@@ -3099,6 +3190,8 @@ internal class LyricsTranslationUi(
     val reduceMotion: Boolean,
     /** The line naming the lyrics' source, or what the translation is doing. */
     val status: String,
+    /** The provider to credit with a link, when the line is naming one. */
+    val credit: LyricsCredit? = null,
     val toggleTranslation: () -> Unit,
     val toggleRomanization: () -> Unit,
 )
@@ -3324,6 +3417,7 @@ internal fun rememberLyricsTranslation(
         transition = translationTransition,
         reduceMotion = reduceTranslationMotion,
         status = status,
+        credit = lyricsSource?.creditUrl?.let { LyricsCredit(lyricsSource.label, "https://$it") },
         toggleTranslation = toggleTranslation,
         toggleRomanization = toggleRomanization,
     )

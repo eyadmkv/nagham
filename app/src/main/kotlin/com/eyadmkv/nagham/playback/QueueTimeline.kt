@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.playback
 
 import com.eyadmkv.nagham.data.model.PlaybackSourceType
@@ -112,9 +118,19 @@ object QueueTimeline {
         currentIndex: Int,
         tappedSong: Song,
         source: QueueSource,
-    ): List<Song> =
-        listOf(tappedSong.from(source).asQueueEntry(QueueTier.CONTEXT)) +
-            upcomingUserQueue(currentTimeline, currentIndex)
+    ): List<Song> {
+        val upcoming = upcomingUserQueue(currentTimeline, currentIndex)
+        val tapped = tappedSong.from(source).asQueueEntry(QueueTier.CONTEXT)
+        // A tapped song that already sits in the preserved manual queue keeps its entry id through
+        // asQueueEntry, so both rows would answer to one identity and a removal by occurrence could
+        // hit the wrong one. The row that starts playing is a second occurrence: give it its own id.
+        val entry = if (upcoming.any { it.queueEntryId != null && it.queueEntryId == tapped.queueEntryId }) {
+            tapped.copy(queueEntryId = UUID.randomUUID().toString())
+        } else {
+            tapped
+        }
+        return listOf(entry) + upcoming
+    }
 
     /**
      * Constructs a single-song playback timeline for Listen Together mode:

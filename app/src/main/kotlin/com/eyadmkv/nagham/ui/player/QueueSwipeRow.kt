@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.animation.core.Animatable
@@ -218,8 +224,16 @@ internal fun QueueSwipeRow(
             .onSizeChanged { width = it.width.toFloat() }
             .semantics {
                 customActions = buildList {
-                    if (enabled) add(accessibilityAction(removeLabel, QueueSwipeAction.REMOVE))
-                    if (enabled) add(accessibilityAction(queueLabel, QueueSwipeAction.QUEUE))
+                    // Only what this row can actually do. Both actions were offered whenever the
+                    // row was enabled, so TalkBack announced Remove on a row the queue could not
+                    // remove and Play next on a queue with no move callback - and choosing one did
+                    // nothing at all, which reads as a broken screen rather than an absent action.
+                    if (enabled && canCommit(track, QueueSwipeAction.REMOVE)) {
+                        add(accessibilityAction(removeLabel, QueueSwipeAction.REMOVE))
+                    }
+                    if (enabled && canCommit(track, QueueSwipeAction.QUEUE)) {
+                        add(accessibilityAction(queueLabel, QueueSwipeAction.QUEUE))
+                    }
                 }
             }
             .pointerInput(track.key, enabled, committing, ltr) {

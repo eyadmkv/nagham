@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
@@ -83,7 +84,18 @@ fun LibraryScreen(
             else -> library.tracks.sortedBy { it.title }
         }
     }
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // One scroll position per tab: a single state carried the Songs offset into Albums, so
+    // switching tabs landed halfway down a list the person had not scrolled.
+    val songsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val albumsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val artistsState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val foldersState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = when (tab) {
+        LibTab.Songs -> songsState
+        LibTab.Albums -> albumsState
+        LibTab.Artists -> artistsState
+        LibTab.Folders -> foldersState
+    }
     val collapse = if (listState.firstVisibleItemIndex > 0) 1f
         else (listState.firstVisibleItemScrollOffset / 150f).coerceIn(0f, 1f)
 
@@ -141,7 +153,7 @@ fun LibraryScreen(
                 item {
                     GroupedList {
                         tracks.forEachIndexed { index, track ->
-                            val playing = player.title == track.title && player.title.isNotEmpty()
+                            val playing = track.isThePlayingTrack(player)
                             GroupRow(
                                 title = track.title,
                                 subtitle = track.artist,

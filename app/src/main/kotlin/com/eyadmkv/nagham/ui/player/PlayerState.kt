@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import kotlinx.coroutines.flow.first
@@ -30,6 +36,7 @@ import com.eyadmkv.nagham.data.canvas.CanvasSource
 import com.eyadmkv.nagham.data.model.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA
 import com.eyadmkv.nagham.data.model.Song
 import com.eyadmkv.nagham.data.player.artworkAt
+import com.eyadmkv.nagham.data.player.youTubeThumbnailFallback
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -119,6 +126,13 @@ internal class PlayerArtwork(
     private val holdOver: MemoryCache.Key? = null,
 ) {
     /**
+     * The copy every YouTube video has, when [url] is one of their thumbnails asked for a larger
+     * rendition than the video owns: a retry asks for this instead of the URL that just failed.
+     * See [youTubeThumbnailFallback].
+     */
+    private val fallbackUrl: String? = url?.let(::youTubeThumbnailFallback)
+
+    /**
      * Whether the cover is on screen. Keyed on the artwork rather than on the
      * track, because that is what it actually describes and because only Coil
      * can set it back to true.
@@ -187,7 +201,11 @@ internal class PlayerArtwork(
      */
     val request: ImageRequest by derivedStateOf {
         val attempt = attempt
-        playerCoverRequest(context, url)
+        // The first go is the cover itself, every go after it the copy every video has. A
+        // thumbnail upgraded to `maxresdefault` is a 404 for old and low-resolution uploads, so
+        // re-requesting that same URL was a retry that could only fail the same way, and those
+        // tracks ended up with no cover at all.
+        playerCoverRequest(context, if (attempt == 0) url else fallbackUrl ?: url)
             // Not part of the cache key, so the AutoMix prepared cover still shares it.
             .placeholderMemoryCacheKey(holdOver)
             // What makes a retry a new request as far as Coil's model comparison

@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.Composable
@@ -260,9 +266,15 @@ internal fun rememberAutoMixCanvasPair(
                     val tracks = pair.start(state, currentEntry, artworkGate) ?: return@collect
                     active = tracks
                     sealed = false
-                    val index = state.incoming.armedIndex
-                    val song = currentQueue.getOrNull(index)?.takeIf {
-                        coverOccurrence(it, currentQueue, index) == tracks.incoming && !showsMusicVideo(it)
+                    // The armed index is the index at arming time, not a live one: a queue edit
+                    // before the first sample of this generation pointed it at another song, the
+                    // collector returned here, and the later samples of the generation never look
+                    // again - so the incoming Canvas was dropped even with a clip cached. The
+                    // occurrence the mix named is found in the live queue instead.
+                    val song = currentQueue.indices.firstNotNullOfOrNull { index ->
+                        currentQueue[index].takeIf {
+                            coverOccurrence(it, currentQueue, index) == tracks.incoming && !showsMusicVideo(it)
+                        }
                     } ?: return@collect
                     resolve = launch {
                         val clip = try {
@@ -278,7 +290,12 @@ internal fun rememberAutoMixCanvasPair(
                             ?.nowPlayingRendition(fullWindow) ?: return@launch
                         if (sealed || active !== tracks || !tracks.beforeIncomingDeadline(feed.value)) return@launch
                         tracks.incomingClip = tracks.pinnedClip?.takeIf { it.url == clip.url } ?: clip
-                        if (clip.url == tracks.pinnedClip?.url) tracks.incomingReady = true
+                        // A shared clip means the incoming surface is drawing the outgoing one's
+                        // Canvas: if that surface has stopped, the clip is no longer live and
+                        // sealing on it took a dead surface into the dissolve.
+                        if (clip.url == tracks.pinnedClip?.url && tracks.outgoingReady) {
+                            tracks.incomingReady = true
+                        }
                     }
                 }
                 val tracks = active ?: return@collect

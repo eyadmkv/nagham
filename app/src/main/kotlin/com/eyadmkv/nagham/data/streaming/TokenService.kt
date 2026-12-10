@@ -47,6 +47,11 @@ class TokenService(
     private val renewalSkewMs: Long = 5L * 60L * 1000L,
     /** After a failed mint, wait this long before trying the WebView again. */
     private val failureCooldownMs: Long = 60_000L,
+    /**
+     * How many tokens are remembered. One per track, because a token is minted for the video it
+     * plays, and a long queue would otherwise hold one for every track in it for six hours.
+     */
+    private val maxCached: Int = 8,
 ) {
 
     private class Cached(val token: RawPoToken, val expiresAtMs: Long)
@@ -124,6 +129,12 @@ class TokenService(
         mutex.withLock {
             failedUntilMs = 0L
             cache["$visitorData|$videoId"] = Cached(minted, started + tokenLifetimeMs)
+            if (cache.size > maxCached) {
+                cache.entries
+                    .sortedBy { it.value.expiresAtMs }
+                    .take(cache.size - maxCached)
+                    .forEach { cache.remove(it.key) }
+            }
         }
         return Result.success(minted)
     }

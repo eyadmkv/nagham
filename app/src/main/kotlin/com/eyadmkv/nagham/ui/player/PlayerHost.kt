@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.Composable
@@ -125,6 +131,17 @@ interface PlayerHost {
 
     /** The Listen Together party this device is in, as the player draws it. */
     val party: StateFlow<PartyUi>
+
+    /**
+     * Whether this host can translate or romanize lyrics at all.
+     *
+     * Declared so the player can draw the two toggles in the state that is true of the host it is
+     * running on: a host that always answers [LyricsTranslationResult.Unavailable] must not offer a
+     * control that can only fail. It exists for a host that can do the work, not to claim this one
+     * can.
+     */
+    val canTranslateLyrics: Boolean
+        get() = false
 
     suspend fun translateLyrics(
         trackId: String,

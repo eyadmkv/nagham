@@ -40,6 +40,12 @@ data class DownloadTask(
     val bytes: Long = 0L,
     val totalBytes: Long = 0L,
     val error: String? = null,
+    /**
+     * Where the finished file lives in the media collection, once it has been published there.
+     * Null on a task that has not finished, and on one that finished but could not be added to
+     * the library - the audio is still on the device in that case, under [targetPath].
+     */
+    val publishedUri: String? = null,
 ) {
     /** The temporary file this task writes into before it is validated and renamed. */
     val tempPath: String get() = targetPath + TEMP_SUFFIX
@@ -168,6 +174,23 @@ class DownloadQueue(
         val retrying = fail(task, error)
         persist()
         return retrying
+    }
+
+    /** The media collection's uri for a finished download: where the library will find it. */
+    fun onPublished(id: String, uri: String) {
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(publishedUri = uri, error = null)
+        persist()
+    }
+
+    /**
+     * A download that finished but could not be added to the library. The audio is on the device
+     * and the row says so, rather than the app reporting a success nobody can see.
+     */
+    fun onNotInLibrary(id: String) {
+        val task = tasks[id] ?: return
+        tasks[id] = task.copy(error = "saved on this device, not added to the library")
+        persist()
     }
 
     /** The person removed it, or the file is gone: forget it entirely. */

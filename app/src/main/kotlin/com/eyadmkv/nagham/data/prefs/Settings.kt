@@ -23,7 +23,7 @@ data class Prefs(
     val palette: String = "auto",
     val customAccent: Int = 0xFF29A383.toInt(),
     val onlineLyrics: Boolean = false,
-    /** Streaming is off until the owner turns it on: the app is a local player by default. */
+    /** On by default, as the app has shipped: the switch in Settings turns streaming off. */
     val streaming: Boolean = true,
     /** "high" asks for the best audio the extractor offers; "auto" lets it pick. */
     val audioQuality: String = "high",

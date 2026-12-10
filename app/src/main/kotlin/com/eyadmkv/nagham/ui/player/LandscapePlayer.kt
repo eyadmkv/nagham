@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import dev.chrisbanes.haze.HazeState
@@ -549,7 +555,12 @@ internal fun LandscapeLyricsPane(
     /** Shown in place of the sheet while there are no lines to draw. */
     placeholder: String,
     status: String,
-    onStatusClick: () -> Unit,
+    credit: LyricsCredit? = null,
+    /**
+     * Nagham modification: nullable, because the line is only a control while a handler exists.
+     * With none the caption is plain text and the provider's name carries the only link.
+     */
+    onStatusClick: (() -> Unit)? = null,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below. */
@@ -606,6 +617,7 @@ internal fun LandscapeLyricsPane(
                 LyricsStatusWithChange(
                     status = status,
                     onStatusClick = onStatusClick,
+                    credit = credit,
                 )
             }
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }

@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.unit.Dp
-import com.eyadmkv.nagham.ui.player.rememberIsForeground
+import com.eyadmkv.nagham.ui.rememberIsForeground
 import kotlinx.coroutines.flow.first
 
 /**

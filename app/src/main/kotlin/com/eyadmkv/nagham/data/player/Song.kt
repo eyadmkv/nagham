@@ -1,6 +1,8 @@
 /*
  * Lifted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
  * Modified for Nagham on 2026-12-10: package changed; the fields that belong to BitChord features Nagham does not have (source modules, playlist write-back, downloaded-rendition bookkeeping) are dropped, and every remaining field is filled by SongAdapter from a Nagham Track or a RemoteSong.
+ * Nagham modification: `youTubeThumbnailFallback` below is now what the player's cover request
+ * falls back to when an upgraded YouTube rendition answers 404 (see PlayerState.kt).
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding
  * source ships with every build (docs/RELEASING.md).
  */
@@ -236,7 +238,10 @@ private fun withRendition(url: String, match: MatchResult, rendition: String): S
     (url.substring(0, match.range.first) + "/" + rendition + "." + match.groupValues[2] +
         url.substring(match.range.last + 1)).substringBefore('?')
 
-private val SIZE_HINT = Regex("w\\d+-h\\d+")
+// The negative lookahead is the point: a component like `w12-h34A` is not a size hint, and
+// rewriting its `w12-h34` half left a broken path behind. A hint is only a hint when the whole
+// component is one.
+private val SIZE_HINT = Regex("w\\d+-h\\d+(?![\\w])")
 private val PARAM_SIZE_HINT = Regex("=s\\d+")
 
 /** Artwork for a list row, one value for every row so they share a cache entry. */

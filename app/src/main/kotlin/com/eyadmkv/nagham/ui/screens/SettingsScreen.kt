@@ -69,9 +69,14 @@ fun SettingsScreen(
     onRescan: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
+    /** Handed in by the screenshot test so the foot of the screen can be drawn, not guessed at. */
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onResumeChange: (Boolean) -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenFolders: () -> Unit = {},
+    /** The downloads list. Reachable from here because it is the one place a person looks for
+     * something the app kept for them, and nothing else in the app pointed at the screen. */
+    onOpenDownloads: () -> Unit = {},
     arabicDigits: Boolean = true,
     onToggleDigits: () -> Unit = {},
     digitsLabel: String = S.t_digits_auto,
@@ -104,7 +109,7 @@ fun SettingsScreen(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = topInset),
     ) {
         Text(
@@ -145,6 +150,8 @@ fun SettingsScreen(
                 value = folders(state.library.folders.size, arabicDigits),
                 onClick = onOpenFolders,
             )
+            RowDivider()
+            SettingsRow(Ic.download, S.s097, onClick = onOpenDownloads)
             RowDivider()
             SettingsRow(Ic.arrowUpDown, S.s150, value = sortLabel, onClick = onCycleSort)
             RowDivider()

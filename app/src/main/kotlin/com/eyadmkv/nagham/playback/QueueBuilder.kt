@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.playback
 
 import com.eyadmkv.nagham.data.model.Song
@@ -55,29 +61,42 @@ object QueueBuilder {
         val ordered = when {
             preferVideos && videosOnly.size >= MIN_VIDEO_STATION -> videosOnly
             preferVideos -> candidates
-            else -> songsOnly.ifEmpty { candidates }
+            else -> songsOnly
         }
 
-        for (candidate in ordered) {
-            if (out.size >= limit) break
-            if (taken.any { isSameRecording(it, candidate) }) continue
-
-            val artists = artistSet(candidate.artist)
-            val key = artists.minOrNull()
-            if (key != null) {
-                val cap = if (artists.any { it in seedArtists }) {
-                    SEED_ARTIST_LIMIT
-                } else {
-                    PER_ARTIST_LIMIT
+        fun fill(source: List<Song>): Int {
+            var duplicates = 0
+            for (candidate in source) {
+                if (out.size >= limit) break
+                if (taken.any { isSameRecording(it, candidate) }) {
+                    duplicates++
+                    continue
                 }
-                val played = perArtist[key] ?: 0
-                if (played >= cap) continue
-                perArtist[key] = played + 1
-            }
 
-            taken += candidate
-            out += candidate
+                val artists = artistSet(candidate.artist)
+                if (artists.isNotEmpty()) {
+                    // Every credited artist carries the track, so every one of them spends a slot.
+                    // Keying the cap on the alphabetically first credit let a guest verse — and a
+                    // whole run of tracks that shared only their last credit — past it.
+                    val atCap = artists.any { artist ->
+                        val cap = if (artist in seedArtists) SEED_ARTIST_LIMIT else PER_ARTIST_LIMIT
+                        (perArtist[artist] ?: 0) >= cap
+                    }
+                    if (atCap) continue
+                    for (artist in artists) perArtist[artist] = (perArtist[artist] ?: 0) + 1
+                }
+
+                taken += candidate
+                out += candidate
+            }
+            return duplicates
         }
+
+        val duplicates = fill(ordered)
+        // The catalogue cut is the preference, not a rule. When every song in the batch is a
+        // duplicate of something already queued, the mix would come back empty while the videos
+        // for those same tracks sat unconsidered, so they get their turn.
+        if (out.isEmpty() && ordered !== candidates && duplicates == ordered.size) fill(candidates)
         return out
     }
 
@@ -99,8 +118,9 @@ object QueueBuilder {
 
     /**
      * `Kesariya (From "Brahmastra") | Official Video` and `Kesariya` are one
-     * recording as far as a queue is concerned. Remix and cover markers are
-     * deliberately left in — those really are different tracks.
+     * recording as far as a queue is concerned. A bracket that names a version
+     * (remix, live, cover, sped up…) is kept, because that really is a
+     * different track; every other bracket is noise and goes.
      */
     fun normalisedTitle(raw: String): String = raw.lowercase(Locale.ROOT)
         .substringBefore(" | ")
@@ -120,7 +140,7 @@ object QueueBuilder {
     private val NOISE = Regex(
         """\((?:official|lyric|lyrics|lyrical|audio|video|visuali[sz]er|full song|hd|4k)[^)]*\)""" +
             """|\(from[^)]*\)""" +
-            """|\[[^]]*]""" +
+            """|\[(?![^]]*(?:remix|mix|cover|live|acoustic|instrumental|karaoke|reprise|remaster|sped up|slowed|extended|demo|edit))[^]]*]""" +
             """|\b(?:official (?:video|audio|music video)|lyrical video|full video|4k video)\b""",
         RegexOption.IGNORE_CASE,
     )

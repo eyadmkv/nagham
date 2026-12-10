@@ -1,3 +1,9 @@
+/*
+ * Adapted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.Composable
@@ -29,6 +35,10 @@ internal object AutoMixRevealClock {
         if (now == 0L || state == null || !state.mixActive || state.artworkWindow == null) return sampled
         val at = maxOf(sampled, state.artworkProgressAt(now))
         if (state.generation != shownGeneration) {
+            // A draw still carrying the previous generation's state is late, not new: starting
+            // over on it would reset the guard and let the next real frame move the mask
+            // backwards, which is what a cover change looked like as a stutter.
+            if (state.generation < shownGeneration) return shown
             shownGeneration = state.generation
             shown = 0f
         }

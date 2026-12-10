@@ -1,3 +1,9 @@
+/*
+ * Adapted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.foundation.layout.Box
@@ -79,7 +85,12 @@ fun LyricsSidePanel(
                     lyricsLoadingText
                 },
                 status = lyricsTranslation.status,
-                onStatusClick = { showLyricsProviders = true },
+                // Nagham modification: the provider picker is not wired up - the repository answers with
+                // one lyric set and keeps no per-provider state - so the caption no longer opens a
+                // sheet that could not switch anything. Null rather than an empty lambda: the line only
+                // carries an underline and a tap target while a handler exists. The credit name is the link.
+                onStatusClick = null,
+                credit = lyricsTranslation.credit,
                 romanizationToggle = {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,

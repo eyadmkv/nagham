@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.playback
 
 import kotlin.math.abs
@@ -106,9 +112,16 @@ class EqCurve(
     companion object {
         val FLAT = of(FloatArray(EqLayout.SLOTS), FloatArray(EqLayout.SLOTS) { 0.707f })
 
-        /** Builds a curve and works out the attenuation it needs. */
+        /**
+         * Builds a curve and works out the attenuation it needs.
+         *
+         * The arrays are copied: keeping the caller's arrays let a write through the returned
+         * properties, or through the array the caller still holds, change the gains a curve is
+         * drawn from while its preamp stayed at what the old gains needed. That is the same
+         * shared instance for [FLAT], so copying the inputs is not enough on its own.
+         */
         fun of(gainsDb: FloatArray, qs: FloatArray): EqCurve =
-            EqCurve(gainsDb, qs, preampFor(gainsDb, qs))
+            EqCurve(gainsDb.copyOf(), qs.copyOf(), preampFor(gainsDb, qs))
     }
 }
 

@@ -85,7 +85,12 @@ class InnerTubeStreamClient(
         }
     }
 
-    private val innerTube: InnerTube = InnerTube(httpClient = http)
+    // Every title on a page is YouTube's own words. Asked for in English, a page comes back with
+    // "Albums" and "Artist" printed on an Arabic screen; the language of the request is what fixes
+    // that, not a translation on this side. The app speaks Arabic, so it asks for Arabic.
+    private val innerTube: InnerTube = InnerTube(httpClient = http).apply {
+        locale = com.metrolist.innertubex.models.YouTubeLocale(gl = "EG", hl = "ar")
+    }
 
     private val configStore: RemotePlayerConfigStore = RemotePlayerConfigStore(
         httpClient = http,

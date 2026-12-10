@@ -9,6 +9,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.data.player.SongAdapter
 import com.eyadmkv.nagham.data.prefs.Settings
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
@@ -30,8 +32,35 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val title: String = "",
     val artist: String = "",
+    /**
+     * The item's album title, when the item carries one. The media item has always had it
+     * (`setAlbumTitle`); the state dropped it on the way to the player, so the album was never
+     * drawn even for a track that had one. Null means the item carries none - a stream's provider
+     * often does not - and the player draws no album line at all.
+     */
+    val album: String? = null,
+    /**
+     * The release's own id: MediaStore's album id for a file, YouTube's browse id for a stream.
+     * The album line under the title is drawn from [album], which is a name; this is what lets a
+     * tap on it open the release the track actually came from.
+     */
+    val albumId: String? = null,
+    /**
+     * The artist's own id, when the item carries one. Streams usually carry none - the provider's
+     * rows do not always link a channel - so the artist line falls back to a lookup by name, which
+     * is what BitChord's player does with a credit that has no id behind it.
+     */
+    val artistId: String? = null,
     val artUri: String? = null,
     val positionMs: Long = 0L,
+    /**
+     * When [positionMs] was read, on `System.nanoTime()`'s clock.
+     *
+     * The playhead and the moment it was true are read together here, because this is the only
+     * place that reads it. A consumer that assumed the sample was taken when it arrived ran the
+     * lyrics ahead of the audio by however long the state took to reach it.
+     */
+    val sampledAtNanos: Long = 0L,
     val durationMs: Long = 0L,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
@@ -39,8 +68,23 @@ data class PlayerUiState(
     val repeat: Int = 0,
     /** The item came from YouTube Music rather than from a file on the phone. */
     val isStream: Boolean = false,
+    /**
+     * The queue entry's own id: the video id for a stream, the MediaStore id for a file. It is what
+     * the player screen hands a menu that acts on the item, so a menu never has to guess the track
+     * back out of its title.
+     */
+    val mediaId: String? = null,
     /** Why the current item will not play, while it will not play. */
     val failure: StreamFailure? = null,
+    /**
+     * The session's queue in play order, as the player draws it.
+     *
+     * Read back from the session on every publish rather than kept alongside it, so what the queue
+     * panel lists is what will actually play.
+     */
+    val queue: List<Song> = emptyList(),
+    /** Where the playing entry sits in [queue]. */
+    val queueIndex: Int = 0,
 ) {
     val progress: Float
         get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -62,9 +106,13 @@ class PlaybackConnection(private val context: Context, private val settings: Set
             if (!isPlaying) checkpoint(force = true)
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            // "End of album": pause as soon as the queue moves to a different album.
+            // "End of album": pause as soon as the queue moves to a different album. Both sides
+            // are checked for a blank album: a streamed item carries none, and an empty string on
+            // either side used to read as a change, so the timer fired on the first transition
+            // rather than at the end of anything.
             val album = sleepAlbum
-            if (album != null && mediaItem != null && mediaItem.mediaMetadata.albumTitle?.toString() != album) {
+            val next = mediaItem?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() }
+            if (album != null && next != null && next != album) {
                 sleepAlbum = null
                 _sleep.value = null
                 controller?.pause()
@@ -116,21 +164,32 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     private fun publish() {
         val c = controller ?: return
         val item = c.currentMediaItem
+        val positionMs = c.currentPosition.coerceAtLeast(0L)
+        val sampledAtNanos = System.nanoTime()
         _state.update {
             PlayerUiState(
                 connected = true,
                 isPlaying = c.isPlaying,
                 title = item?.mediaMetadata?.title?.toString() ?: "",
                 artist = item?.mediaMetadata?.artist?.toString() ?: "",
+                album = item?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() },
+                albumId = item?.mediaMetadata?.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID),
+                artistId = item?.mediaMetadata?.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID),
                 artUri = item?.mediaMetadata?.artworkUri?.toString(),
-                positionMs = c.currentPosition.coerceAtLeast(0L),
+                positionMs = positionMs,
+                sampledAtNanos = sampledAtNanos,
                 durationMs = c.duration.coerceAtLeast(0L),
                 hasNext = c.hasNextMediaItem(),
                 hasPrevious = c.hasPreviousMediaItem(),
                 shuffle = c.shuffleModeEnabled,
                 repeat = c.repeatMode,
                 isStream = item?.localConfiguration?.uri?.scheme == StreamingRepository.SCHEME,
+                mediaId = item?.mediaId,
                 failure = PlaybackFailure.current,
+                queue = (0 until c.mediaItemCount).map { SongAdapter.fromMediaItem(c.getMediaItemAt(it)) },
+                queueIndex = c.currentMediaItemIndex,
             )
         }
     }
@@ -140,13 +199,21 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         val items = tracks.map { track ->
             MediaItem.Builder()
                 .setMediaId(track.id.toString())
-                .setUri("content://media/external/audio/media/${track.id}")
+                .setUri(com.eyadmkv.nagham.data.media.MediaStoreRepository.trackUri(track))
                 .setMediaMetadata(
                     MediaMetadata.Builder()
                         .setTitle(track.title)
                         .setArtist(track.artist)
                         .setAlbumTitle(track.album)
                         .setArtworkUri(android.net.Uri.parse(track.artUri))
+                        .setExtras(
+                            android.os.Bundle().apply {
+                                putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                    track.albumId.toString(),
+                                )
+                            },
+                        )
                         .build(),
                 )
                 .build()
@@ -176,6 +243,19 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                         .apply {
                             val local = artwork.uriFor(song.thumbnailUrl)
                             if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                            // The album line on a streamed track opens the release this row
+                            // named. A row on an album page names no album of its own, so there is
+                            // nothing to carry and the line stays as it was.
+                            song.albumId?.let {
+                                setExtras(
+                                    android.os.Bundle().apply {
+                                        putString(
+                                            com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                            it,
+                                        )
+                                    },
+                                )
+                            }
                         }
                         .build(),
                 )
@@ -204,6 +284,33 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         queueStore.clear()
         lastSavedPositionMs = -1L
         orderBeforeShuffle = emptyList()
+    }
+
+    /** Play the queue entry at [index], from its start. */
+    fun jumpToQueueIndex(index: Int) {
+        val c = controller ?: return
+        if (index in 0 until c.mediaItemCount) c.seekTo(index, 0L)
+    }
+
+    /**
+     * Drop the entry at [index] from the queue.
+     *
+     * The snapshot is written straight away rather than at the next checkpoint, so a queue edited
+     * and then killed does not come back holding the row that was removed.
+     */
+    fun removeFromQueue(index: Int) {
+        val c = controller ?: return
+        if (index !in 0 until c.mediaItemCount) return
+        c.removeMediaItem(index)
+        checkpoint(force = true)
+    }
+
+    /** Move the entry at [from] to [to]; what is playing keeps playing. */
+    fun moveInQueue(from: Int, to: Int) {
+        val c = controller ?: return
+        if (from !in 0 until c.mediaItemCount || to !in 0 until c.mediaItemCount) return
+        c.moveMediaItem(from, to)
+        checkpoint(force = true)
     }
 
     fun next() = controller?.seekToNextMediaItem()
@@ -319,6 +426,10 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 artist = meta.artist?.toString() ?: "",
                 album = meta.albumTitle?.toString() ?: "",
                 artworkUri = meta.artworkUri?.toString(),
+                albumId = meta.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID),
+                artistId = meta.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID),
             )
         }
         return QueueSnapshot(
@@ -383,6 +494,20 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                         .apply {
                             val local = artwork.uriFor(entry.artworkUri)
                             if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                            val ids = android.os.Bundle()
+                            entry.albumId?.let {
+                                ids.putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                    it,
+                                )
+                            }
+                            entry.artistId?.let {
+                                ids.putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID,
+                                    it,
+                                )
+                            }
+                            if (!ids.isEmpty) setExtras(ids)
                         }
                         .build(),
                 )
@@ -421,7 +546,10 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         }
         sleepStore.edit().clear().apply()
         if (choice == "album") {
+            // Nothing to end when the item has no album - a stream, or an untagged file - so no
+            // timer is armed rather than one that fires on the next track.
             sleepAlbum = controller?.currentMediaItem?.mediaMetadata?.albumTitle?.toString()
+                ?.takeIf { it.isNotBlank() }
         }
     }
 

@@ -1,3 +1,9 @@
+/*
+ * Adapted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.data.lyrics.pane
 
 /** `ttm:agent` types, as both TTML and LyricsPlus name them. */
@@ -45,8 +51,8 @@ internal fun lineAlignments(
     var rightward = 0
     var placed = 0
 
-    val sides = singers.map { singer ->
-        if (singer.isNullOrEmpty()) return@map LyricAlignment.Start
+    val placedSides = singers.map { singer ->
+        if (singer.isNullOrEmpty()) return@map LyricAlignment.Start to false
         // Apple's two reserved ids carry no declaration of their own.
         val type = types[singer] ?: when (singer) {
             GROUP_AGENT -> GROUP
@@ -54,7 +60,10 @@ internal fun lineAlignments(
             else -> PERSON
         }
         placed += 1
-        if (type == GROUP) return@map LyricAlignment.Start
+        // A group line is not one singer's line, so it keeps Start in both passes: the flip below
+        // is there to put the two speakers on opposite sides, and moving the group to End with them
+        // is what left it at the wrong side of the pane.
+        if (type == GROUP) return@map LyricAlignment.Start to false
 
         when {
             lastVoice == null -> left = type != OTHER
@@ -63,11 +72,16 @@ internal fun lineAlignments(
         lastVoice = singer
 
         if (!left) rightward += 1
-        if (left) LyricAlignment.Start else LyricAlignment.End
+        (if (left) LyricAlignment.Start else LyricAlignment.End) to true
     }
+    val sides = placedSides.map { it.first }
 
     if (placed == 0 || rightward.toFloat() / placed < MOSTLY_RIGHT) return sides
-    return sides.map {
-        if (it == LyricAlignment.Start) LyricAlignment.End else LyricAlignment.Start
+    return placedSides.map { (side, flippable) ->
+        when {
+            !flippable -> side
+            side == LyricAlignment.Start -> LyricAlignment.End
+            else -> LyricAlignment.Start
+        }
     }
 }

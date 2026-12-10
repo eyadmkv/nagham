@@ -248,7 +248,8 @@ content is scrolled beneath them:
 
 Frost is never used on cards, list rows, chips or buttons. On Android the implementation is
 `Modifier.blur()` on a backdrop layer (or `RenderEffect` on API 31+), with a flat
-`surface` fill at 92% on older versions where blur is unavailable. With reduce-transparency
+`surface` fill at 92% on older versions where blur is unavailable. This build is that case: it
+draws no blur, so the chrome is filled solid rather than at the translucent values above. With reduce-transparency
 or reduce-motion on, frosted surfaces become opaque.
 
 ## 8. Components
@@ -818,7 +819,9 @@ over content that actually scrolls under the surface, or it proves nothing.
 
 ### 19.1 The setting
 
-Settings → المظهر → **الشفافية**, a switch, on by default.
+Settings → المظهر → **الشفافية**, a switch, on by default. **Not in this build:** the shipped
+Settings screen has no such row and the chrome is solid, because there is no backdrop blur yet for
+the switch to control (see `ui/components/Frost.kt`). The row ships with the blur.
 
 | Surface | On | Off |
 | --- | --- | --- |

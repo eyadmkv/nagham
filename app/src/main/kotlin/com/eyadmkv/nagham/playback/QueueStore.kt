@@ -19,6 +19,13 @@ data class QueueItem(
     val artist: String = "",
     val album: String = "",
     val artworkUri: String? = null,
+    /**
+     * The release's own id and the artist's, when the item had them. Saved with the queue so the
+     * album and artist lines in the player still open something after a restart; a snapshot
+     * written before these existed simply loads with both null.
+     */
+    val albumId: String? = null,
+    val artistId: String? = null,
 )
 
 @Serializable

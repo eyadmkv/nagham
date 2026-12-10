@@ -22,16 +22,33 @@ object LrcParser {
             if (line.isEmpty()) return@forEach
             val stamps = lineStamp.findAll(line).toList()
             if (stamps.isEmpty()) return@forEach
+            // A stamp with nothing after it is the source marking silence, not a line to throw
+            // away: the pane draws a blank row for it, and dropping it left the silence between
+            // two verses with nothing to draw. A file of nothing but stamps is still a file with
+            // no lyrics - see the trim below.
             val body = line.substring(stamps.last().range.last + 1).trim()
-            if (body.isEmpty()) return@forEach
             stamps.forEach { stamp -> entries += millis(stamp.groupValues) to body }
         }
         val ordered = entries.sortedBy { it.first }
         val lines = ordered.mapIndexed { index, (start, body) ->
-            val end = ordered.getOrNull(index + 1)?.first ?: (start + estimate(body))
-            LyricLine(startMs = start, endMs = end, text = stripWords(body), words = words(body))
+            val words = words(body)
+            // A word-synced line ends with its last word, not with the next line's stamp. The
+            // silence in between is the gap the pane draws a row for, and ending the line at the
+            // next start made every such gap measure zero.
+            val end = words.lastOrNull()?.endMs
+                ?: ordered.getOrNull(index + 1)?.first
+                ?: (start + estimate(body))
+            LyricLine(startMs = start, endMs = end, text = stripWords(body), words = words)
         }
-        return Lyrics(source = source, lines = lines, offsetMs = offset(text))
+        // Silence before the first words and after the last is not a gap inside the song, and a
+        // file whose stamps carry no words at all has no lines rather than a page of blank rows.
+        val firstSung = lines.indexOfFirst { it.text.isNotEmpty() }
+        val sung = if (firstSung < 0) {
+            emptyList()
+        } else {
+            lines.subList(firstSung, lines.indexOfLast { it.text.isNotEmpty() } + 1).toList()
+        }
+        return Lyrics(source = source, lines = sung, offsetMs = offset(text))
     }
 
     private fun millis(groups: List<String>): Long {

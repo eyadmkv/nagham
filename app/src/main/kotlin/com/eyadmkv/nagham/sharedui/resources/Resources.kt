@@ -193,17 +193,75 @@ private fun naghamString(key: String): String? = when (key) {
     "more" -> S.s123
     "cancel" -> S.s058
     "queue" -> S.s198
-    "play" -> S.s117
-    "pause" -> S.s117
+    "play" -> S.s152
+    "pause" -> S.s065
     "share" -> S.t_share
     "audio_output" -> S.t_audio_output
     "audio_output_playing" -> S.t_audio_output
-    "lyrics_by" -> S.s117
-    "no_lyrics_for_track", "no_lyrics_found", "lyrics_not_available" -> S.s117
+    "lyrics_by" -> S.s118
+    "no_lyrics_for_track" -> S.s214
+    "no_lyrics_found", "lyrics_not_available" -> S.s210
     "clear_search" -> S.s058
     "clear" -> S.s058
-    "this_phone", "personal_phone" -> S.t_audio_output
+    // The player's own controls and captions, mapped to the wording Nagham already has. Only the
+    // features Nagham actually ships are here: the rest of the copied screens' keys stay on
+    // [pending] on purpose, because their controls render disabled and an English label on a
+    // disabled control is the honest state of a feature that does not exist.
+    "drag_to_reorder" -> S.s074
+    "queue_add_to_playlist" -> S.s047
+    "queue_download" -> S.s163
+    "queue_close_selection", "close_lyrics" -> S.s058
+    "previously_played" -> S.s038
+    "autoplay" -> S.s095
+    "choose_lyrics_provider" -> S.s234
+    "open_lyrics" -> S.s117
+    "search" -> S.s088
+    "search_hint" -> S.t_search_hint
+    "like" -> S.s046
+    "widget_next" -> S.s090
+    "widget_previous" -> S.s108
+    // Nagham has one output, the phone, and the row that names it is the device's own row: it
+    // carries no name of its own, so this wording is what the caption shows. It used to share
+    // t_audio_output with the account's phone, which made the caption read "إخراج الصوت".
+    "this_phone" -> S.t_this_phone
+    "personal_phone" -> S.t_audio_output
     "failed" -> S.s265
+    // The queue's own actions and the player's state labels. "mixing" stays on [pending]: that is
+    // BitChord's AutoMix, which Nagham does not ship.
+    "queue_selected_count" -> S.queue_selected_count
+    "queue_select_all" -> S.queue_select_all
+    "queue_selection_remove" -> S.queue_selection_remove
+    "add_to_queue" -> S.add_to_queue
+    "play_next" -> S.play_next
+    "remove_from_queue" -> S.remove_from_queue
+    "up_next" -> S.up_next
+    "next_in_queue" -> S.next_in_queue
+    "queue_add_all_to_playlist" -> S.queue_add_all_to_playlist
+    "repeat_off" -> S.repeat_off
+    "repeat_one" -> S.repeat_one
+    "repeat_all" -> S.repeat_all
+    "shuffle_on" -> S.shuffle_on
+    "shuffle_off" -> S.shuffle_off
+    "autoplay_on" -> S.autoplay_on
+    "autoplay_off" -> S.autoplay_off
+    "lossless" -> S.lossless
+    "hi_res_lossless" -> S.hi_res_lossless
+    "high_quality" -> S.high_quality
+    "mono" -> S.mono
+    "stereo" -> S.stereo
+    "playing_from" -> S.playing_from
+    "instrumental" -> S.instrumental
+    "audio_pipeline" -> S.audio_pipeline
+    "lyrics_offset" -> S.lyrics_offset
+    "lyrics_offset_description" -> S.lyrics_offset_description
+    "lyrics_offset_reset" -> S.lyrics_offset_reset
+    "decrease_lyrics_offset" -> S.decrease_lyrics_offset
+    "increase_lyrics_offset" -> S.increase_lyrics_offset
+    "lyrics_provider_current" -> S.lyrics_provider_current
+    "lyrics_provider_fetching" -> S.lyrics_provider_fetching
+    "lyrics_provider_found" -> S.lyrics_provider_found
+    "lyrics_provider_not_fetched" -> S.lyrics_provider_not_fetched
+    "lyrics_provider_not_found" -> S.lyrics_provider_not_found
     else -> null
 }
 
@@ -246,5 +304,21 @@ fun stringArrayResource(vararg keys: String): List<String> = keys.flatMap { key 
 @Composable
 fun stringResource(key: String, vararg args: Any): String {
     val text = stringResource(key)
-    return if (args.isEmpty()) text else runCatching { String.format(text, *args) }.getOrDefault(text)
+    if (args.isEmpty()) return text
+    // A key with no Nagham wording resolves through [pending], whose label carries no
+    // placeholder: String.format then returned the label alone and the value vanished, which is
+    // how the player's origin caption lost the name it was asked for. Appending keeps the value
+    // whatever the label turns out to be.
+    val formatted = if (text.contains('%')) {
+        runCatching { String.format(text, *args) }.getOrDefault(text)
+    } else {
+        (listOf(text) + args.map { it.toString() }).joinToString(" ")
+    }
+    // String.format always prints Latin digits, whatever the app's setting is, so the one number
+    // in the player that would ignore it - a queue count, a track number - is converted here.
+    return if (com.eyadmkv.nagham.ui.LocalArabicDigits.current) {
+        com.eyadmkv.nagham.ui.arabicDigits(formatted)
+    } else {
+        formatted
+    }
 }

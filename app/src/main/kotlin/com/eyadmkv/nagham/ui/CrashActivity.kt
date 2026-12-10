@@ -376,6 +376,16 @@ class CrashActivity : Activity() {
         }
     }
 
+    /**
+     * The report has been read, so it stops being "the last crash": nothing else ever deleted
+     * the file, which is why About offered the same crash forever. It stays on disk while the
+     * screen is up, so Share has something to send.
+     */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (isFinishing) CrashLog.clear(this)
+    }
+
     private fun restart() {
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         if (launch != null) {

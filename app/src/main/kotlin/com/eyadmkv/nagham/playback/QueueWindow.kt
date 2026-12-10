@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.playback
 
 import kotlin.random.Random
@@ -297,7 +303,15 @@ class QueueWindow(
         }
         if (count <= 0 || logicalOrder.isEmpty()) return emptyList()
 
-        val result = ArrayList<QueueWindowEntry>(count)
+        // Sized from what this window can return, not from what was asked for: a caller passing a
+        // huge count over a short window allocated the whole request up front and then filled one
+        // entry of it.
+        val capacity = if (repeatAll) {
+            minOf(count, logicalOrder.size)
+        } else {
+            minOf(count, (logicalOrder.size - fromPos).coerceAtLeast(0))
+        }
+        val result = ArrayList<QueueWindowEntry>(capacity)
         var cycle = activeCycleId
         var orderForCycle = logicalOrder
         var position = fromPos
@@ -505,10 +519,22 @@ class QueueWindow(
             return true
         }
 
-        if (activeCycleId == Long.MAX_VALUE || entry.cycleId != activeCycleId + 1L) return false
-        val nextOrder = plannedOrder(entry.cycleId)
+        if (activeCycleId == Long.MAX_VALUE || entry.cycleId <= activeCycleId) return false
+        // Only a cycle that was looked ahead and kept can be committed. Building the plan here let a
+        // caller commit an entry it never read, moving the window into a cycle nobody asked for.
+        val nextOrder = plannedCycles[entry.cycleId] ?: return false
         val position = nextOrder.indexOf(entry.canonicalIndex)
         if (position < 0) return false
+        if (entry.cycleId != activeCycleId + 1L) {
+            // Look-ahead skips a cycle whose every occurrence was excluded, so the entry it does
+            // hand back can sit two or more cycles ahead. That entry is still the one the caller
+            // read and must commit; a cycle holding a single occurrence the caller could have got
+            // is not skippable, so an arbitrary future entry is still rejected.
+            for (skipped in (activeCycleId + 1) until entry.cycleId) {
+                val skippedOrder = plannedCycles[skipped] ?: return false
+                if (skippedOrder.any { QueueWindowEntry(it, skipped) !in excludedEntries }) return false
+            }
+        }
         selectPlannedCycle(entry.cycleId, nextOrder, position)
         return true
     }

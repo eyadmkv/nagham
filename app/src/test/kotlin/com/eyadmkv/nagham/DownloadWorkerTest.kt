@@ -80,6 +80,37 @@ class DownloadWorkerTest {
     }
 
     @Test
+    fun aPublishedDownloadKeepsItsUriAndLetsGoOfThePrivateCopy() {
+        val (queue, task) = queueWith()
+        val worker = DownloadWorker(
+            queue,
+            fetch = { _, file -> file.writeBytes(ftyp()) },
+            publish = { _, _ -> "content://media/external/audio/media/42" },
+        )
+        assertTrue(worker.drain().single() is DownloadWorker.Outcome.Done)
+        assertEquals(
+            "content://media/external/audio/media/42",
+            queue.task(task.id)?.publishedUri,
+        )
+        // The bytes live in the media collection now; a second private copy would be a second
+        // file the library does not know about and removal would not delete.
+        assertFalse(File(task.targetPath).exists())
+        assertEquals(DownloadState.Done, queue.task(task.id)?.state)
+        assertEquals(null, queue.task(task.id)?.error)
+    }
+
+    @Test
+    fun aDownloadThatCannotBePublishedSaysSoAndKeepsItsFile() {
+        val (queue, task) = queueWith()
+        val worker = DownloadWorker(queue, fetch = { _, file -> file.writeBytes(ftyp()) })
+        assertTrue(worker.drain().single() is DownloadWorker.Outcome.Done)
+        assertTrue(File(task.targetPath).exists())
+        assertEquals(null, queue.task(task.id)?.publishedUri)
+        // Done but honest: the song is on the device and the library will not list it.
+        assertTrue(queue.task(task.id)?.error?.isNotBlank() == true)
+    }
+
+    @Test
     fun anEmptyBodyIsNotAudio() {
         val (queue, task) = queueWith()
         val worker = DownloadWorker(queue, fetch = { _, file -> file.writeBytes(ByteArray(0)) })

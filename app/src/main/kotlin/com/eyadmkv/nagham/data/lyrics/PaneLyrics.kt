@@ -47,7 +47,12 @@ fun Lyrics.asPaneLines(): List<PaneLine> {
             timeMs = start,
             text = line.text,
             words = line.words.map { word ->
-                PaneWord(startMs = word.startMs + shift, endMs = word.endMs + shift, text = word.text)
+                PaneWord(
+                    startMs = word.startMs + shift,
+                    endMs = word.endMs + shift,
+                    text = word.text,
+                    startChar = word.startChar,
+                )
             },
             sungUntilMs = end.takeIf { it > start },
             // No translation track on Nagham, so no sub-line under the original.

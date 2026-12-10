@@ -38,6 +38,19 @@ class M3uTest {
     }
 
     @Test
+    fun aRelativeEntryKeepsTheTitleBesideIt() {
+        // What another player writes: a path that means nothing here, and the name above it.
+        val file = "#EXTM3U\n#EXTINF:200,عمرو دياب - سهران\nسهران.mp3\n#EXTINF:180,Someone - Else\nElse.mp3\n"
+        assertEquals(
+            listOf(
+                "سهران.mp3" to "عمرو دياب - سهران",
+                "Else.mp3" to "Someone - Else",
+            ),
+            M3u.readWithTitles(file),
+        )
+    }
+
+    @Test
     fun roundTrips() {
         val tracks = listOf(
             track(1, "أ", "ب", "/x/a.flac", 60_000),

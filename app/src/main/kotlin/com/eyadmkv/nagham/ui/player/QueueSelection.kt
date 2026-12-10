@@ -1,3 +1,9 @@
+/*
+ * Adapted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
@@ -37,7 +43,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,8 +67,15 @@ enum class QueueBulkAction { PLAYLIST, DOWNLOAD }
 internal val QueueTracks.rows: List<QueueTrack>
     get() = history + user + context + autoplay
 
+/**
+ * What one row is selected as.
+ *
+ * The entry id when the queue has one, and otherwise the row's own position: falling back to the
+ * song's key meant two queued copies of the same song shared one selection key, so ticking the
+ * second one also ticked the first, and a bulk action then acted on a row nobody touched.
+ */
 private val QueueTrack.selectionKey: String
-    get() = uniqueEntryId?.let { "entry:$it" } ?: key
+    get() = uniqueEntryId?.let { "entry:$it" } ?: "row:$timelineIndex:$key"
 
 private fun selectedQueueEntryIdentities(
     selected: List<QueueTrack>,
@@ -137,6 +152,9 @@ internal fun QueueSelectionBar(
     hazeState: HazeState,
 ) {
     val scope = rememberCoroutineScope()
+    // The newest rows the queue has drawn, read after a suspend call returns: the `rows` captured at
+    // composition is a frame old by then and cannot say whether a removal happened.
+    val currentRows by rememberUpdatedState(rows)
     AnimatedVisibility(
         visible = selection.active,
         enter = if (reduceAnimation) EnterTransition.None else
@@ -149,7 +167,9 @@ internal fun QueueSelectionBar(
         val enabled = selected.isNotEmpty() && !selection.busy
         // One action at a time; a selection closed or restarted meanwhile is left alone.
         fun run(block: suspend () -> Boolean) {
-            if (!enabled || !selection.active) return
+            // Read live, not the `enabled` captured at composition: two taps in one frame both saw
+            // enabled = true and both launched, so a bulk action ran twice over the same rows.
+            if (!selection.active || selection.busy || selection.selected(rows).isEmpty()) return
             val generation = selection.generation
             selection.busy = true
             scope.launch {
@@ -177,7 +197,22 @@ internal fun QueueSelectionBar(
                 }
                 BulkActionButton(Icons.Rounded.Delete, stringResource(Res.string.queue_selection_remove), enabled) {
                     val identities = selectedQueueEntryIdentities(selected, timeline)
-                    run { onRemoveSelected(identities); true }
+                    run {
+                        onRemoveSelected(identities)
+                        // One frame, so the queue's new state reaches this composition before it
+                        // is read; reading straight after the call would see the rows as they were.
+                        withFrameNanos { }
+                        // The queue itself is the confirmation. Rows still queued after the call
+                        // were not removed, so their ticks stay instead of the bar closing over a
+                        // removal that never happened.
+                        val remaining = selection.selected(currentRows)
+                        if (remaining.isEmpty()) {
+                            selection.clear()
+                        } else {
+                            selection.retain(currentRows)
+                        }
+                        false
+                    }
                 }
                 BulkActionButton(BitChordIcons.Download, stringResource(Res.string.queue_download), enabled) {
                     run { onAction(songs, QueueBulkAction.DOWNLOAD) }

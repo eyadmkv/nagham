@@ -35,6 +35,12 @@ data class PlayerScreenState(
     val song: Song? = null,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
+    /**
+     * When [positionMs] was true, on the same clock [PlaybackPosition.report] takes. The session
+     * samples the playhead on its own tick, so a consumer that stamps the sample on arrival is
+     * behind it by however long the state took to travel.
+     */
+    val sampledAtNanos: Long = 0L,
     val durationMs: Long = 0L,
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
@@ -47,6 +53,10 @@ data class PlayerScreenState(
     val failureText: String? = null,
     /** When the sleep timer fires, in `System.currentTimeMillis()`, or null when none is set. */
     val sleepTimerEndsAtMs: Long? = null,
+    /** The session's queue in play order, as the player's rows. */
+    val queue: List<Song> = emptyList(),
+    /** Where the playing entry sits in [queue]. */
+    val queueIndex: Int = 0,
 ) {
     val title: String get() = song?.title.orEmpty()
     val artist: String get() = song?.artist.orEmpty()
@@ -78,12 +88,18 @@ fun playerScreenState(
         videoId = "",
         title = player.title,
         artist = player.artist,
+        // Without this the album was null on every item the queue had not been read back for,
+        // which is exactly the moment after a restore the fallback exists for.
+        albumName = player.album,
+        albumId = player.albumId,
+        artistId = player.artistId,
         thumbnailUrl = player.artUri,
     )
     return PlayerScreenState(
         song = track,
         isPlaying = player.isPlaying,
         positionMs = player.positionMs,
+        sampledAtNanos = player.sampledAtNanos,
         durationMs = player.durationMs,
         hasNext = player.hasNext,
         hasPrevious = player.hasPrevious,
@@ -92,5 +108,7 @@ fun playerScreenState(
         isStream = player.isStream,
         failureText = failureText,
         sleepTimerEndsAtMs = sleepTimerEndsAtMs,
+        queue = player.queue,
+        queueIndex = player.queueIndex,
     )
 }

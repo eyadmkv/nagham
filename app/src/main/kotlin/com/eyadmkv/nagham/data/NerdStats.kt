@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.data
 
 import com.eyadmkv.nagham.data.sources.SourceTrackKeys
@@ -188,8 +194,13 @@ object NerdStats {
         if (hz < 1_000_000) null
         else java.math.BigDecimal(hz).movePointLeft(6).stripTrailingZeros().toPlainString() + " MHz"
 
+    /**
+     * Only JOC is Atmos. E-AC-3 on its own is Dolby Digital Plus, which every Atmos track is carried
+     * in and which plenty of tracks are carried in without any Atmos objects at all - so matching
+     * the plain codec lit the Atmos badge over ordinary 5.1.
+     */
     fun isDolbyAtmosMime(mimeType: String?): Boolean =
-        mimeType != null && (mimeType.endsWith("eac3-joc") || mimeType.endsWith("eac3"))
+        mimeType != null && mimeType.endsWith("eac3-joc")
 
     fun isRawPcm(mimeType: String?): Boolean =
         mimeType != null && (mimeType == "audio/raw" || mimeType.endsWith("wav", ignoreCase = true) || mimeType == "audio/x-wav")
@@ -257,7 +268,11 @@ object NerdStats {
     fun publish(snapshot: Snapshot, expectedGeneration: Long): Boolean {
         if (expectedGeneration != currentGeneration) return false
         val active = activeMediaId
-        if (active != null && snapshot.mediaId != null && snapshot.mediaId != active) return false
+        // A snapshot that cannot name its track is refused once one is active. The null check that
+        // used to stand here let an unnamed snapshot through after a track change, which is the
+        // case the generation cannot cover: a build that started before the change carries the old
+        // generation only if it read it before the change.
+        if (active != null && snapshot.mediaId != active) return false
         current.value = snapshot
         return true
     }
@@ -366,12 +381,18 @@ object NerdStats {
      */
     fun sourceBitrate(mediaId: String?, measuredKbps: () -> Int?): Pair<Int, TelemetryProvenance>? {
         val declared = declaredFormat(mediaId)
+        // Lossless first: a FLAC that declares 900 kbps is stating a compressed size, not a bitrate
+        // worth drawing, and returning it is what the paragraph above says must not happen.
+        if (declared?.isLossless == true) return null
         declared?.takeUnless { it.kbpsInferred }?.kbps
             ?.let { return it to TelemetryProvenance.AUTHORITATIVE }
-        if (declared?.isLossless == true) return null
         if (declared != null) {
             measuredKbps()?.let { return it to TelemetryProvenance.MEASURED }
             declared.kbps?.let { return it to TelemetryProvenance.DERIVED }
+            // A declared stream that states no bitrate has none to report. Falling through here
+            // read the YouTube pick for the track, which describes the stream this one replaced -
+            // the "160 kbps" over a FLAC the paragraph above describes.
+            return null
         }
         pickedBitrateKbps(mediaId)?.let { return it to TelemetryProvenance.AUTHORITATIVE }
         return measuredKbps()?.let { it to TelemetryProvenance.MEASURED }

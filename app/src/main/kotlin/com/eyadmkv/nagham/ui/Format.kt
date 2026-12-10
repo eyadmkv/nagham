@@ -12,9 +12,32 @@ fun arabicDigits(input: String): String = buildString {
     }
 }
 
+/**
+ * The app's Arabic-Indic digit setting, as the player sees it.
+ *
+ * The copied player formats numbers deep inside composables that take no parameters from the
+ * app, so the setting reaches them here: PlayerScreen provides it once for the whole screen and
+ * the shared string formatter reads it. The scrubber takes it as a parameter instead, because
+ * that call site is the app's own.
+ */
+val LocalArabicDigits = androidx.compose.runtime.compositionLocalOf { true }
+
 /** `٫` for the decimal and `٬` for thousands (COPY.md rule 8). */
 fun arabicSeparators(input: String): String =
     input.replace('.', '٫').replace(',', '٬')
+
+/**
+ * A number that arrived inside a string someone else wrote, drawn in this app's digits.
+ *
+ * YouTube states an artist's counts and a release's year inside its own sentence ("7.56 مليون",
+ * "ألبوم · 2024") and sends Latin digits for them even when the request asked for Arabic.
+ * COPY.md rule 1 puts Arabic-Indic digits everywhere in this interface, and rule 8 wants `٫` for
+ * the decimal, so the digits are converted where the string is drawn. The words stay YouTube's;
+ * only the numerals change, and the setting turns them back to Latin as it does for every other
+ * number in the app.
+ */
+fun providerDigits(input: String, arabic: Boolean = true): String =
+    if (arabic) arabicDigits(arabicSeparators(input)) else input
 
 /**
  * Times are `م:ثث` with the seconds zero-padded, and hours appear only past 60 minutes
@@ -33,6 +56,21 @@ fun formatDuration(ms: Long, arabic: Boolean = true): String {
 fun formatRemaining(ms: Long, arabic: Boolean = true): String =
     "-" + formatDuration(ms, arabic)
 
+/**
+ * Times read left to right. A number with a colon in it is one run and the bidi algorithm already
+ * keeps it in order inside an Arabic paragraph, so a bare duration needs nothing; what does need
+ * it is a time carrying a sign, because the minus is a neutral that takes the paragraph's own
+ * direction and lands after the digits ("2:32-"). The scrubber's remaining time is drawn with this.
+ */
+val TimeDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+
+/**
+ * [this] style laid out left to right, for a Text that draws nothing but a time. Compose's Text
+ * takes no textDirection argument, so the direction rides on the style.
+ */
+fun androidx.compose.ui.text.TextStyle.ltr(): androidx.compose.ui.text.TextStyle =
+    copy(textDirection = TimeDirection)
+
 fun formatCount(n: Int, arabic: Boolean = true): String =
     if (arabic) arabicDigits(n.toString()) else n.toString()
 
@@ -43,8 +81,10 @@ fun formatCount(n: Long, arabic: Boolean = true): String =
 fun songs(count: Int, arabic: Boolean = true): String {
     val n = formatCount(count, arabic)
     if (Localized.isEnglish) return if (count == 1) "$n song" else "$n songs"
-    return when {
-        count in 3..10 -> "$n أغانٍ"
+    return when (count) {
+        1 -> "$n أغنية"
+        2 -> "$n أغنيتان"
+        in 3..10 -> "$n أغانٍ"
         else -> "$n أغنية"
     }
 }

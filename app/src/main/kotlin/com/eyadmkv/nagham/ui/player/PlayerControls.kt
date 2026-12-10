@@ -1,5 +1,14 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, its data calls wired to
+ * Nagham's own, and the remaining time laid out left to right so its minus stays in front of the
+ * digits instead of drawing after them as "2:32-" (see ui/Format.kt TimeDirection). Nagham is
+ * GPL-3.0 as well, so this file stays under that licence and the corresponding source ships with
+ * every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
+import com.eyadmkv.nagham.ui.ltr
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
@@ -138,6 +147,7 @@ import com.eyadmkv.nagham.playback.AutoMixVisualPhase
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
+import com.eyadmkv.nagham.ui.formatDuration
 
 /**
  * How long the shuffle glyph ignores further taps after one lands.
@@ -220,6 +230,8 @@ internal fun PlayerScrubber(
      */
     shown: () -> Float,
     durationMs: Long,
+    /** The app's Arabic-Indic digit setting: the two times follow it like every other screen. */
+    arabicDigits: Boolean = false,
     /** A version switch's wait, drawn along the bar — see [ThinSlider.loading]. */
     loading: Boolean,
     /** An analysed Automix handoff, drawn as a travelling sheen. */
@@ -273,17 +285,17 @@ internal fun PlayerScrubber(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatTime((shown * durationMs).toLong()),
+                    text = formatDuration((shown * durationMs).toLong(), arabicDigits),
                     style = MaterialTheme.typography.labelMedium,
                     color = timeColor,
                 )
                 Text(
                     text = if (showTotalDuration && totalDuration != null) {
-                        formatTime(totalDuration)
+                        formatDuration(totalDuration, arabicDigits)
                     } else {
-                        "-" + formatTime(durationMs - (shown * durationMs).toLong())
+                        "-" + formatDuration(durationMs - (shown * durationMs).toLong(), arabicDigits)
                     },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.ltr(),
                     color = timeColor,
                 )
             }
@@ -2116,12 +2128,6 @@ internal fun Modifier.bleedHorizontally(gutter: Dp): Modifier = layout { measura
     }
 }
 
-private fun formatTime(ms: Long): String {
-    if (ms <= 0) return "0:00"
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(ms)
-    val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % 60
-    return "%d:%02d".format(Locale.ROOT, minutes, seconds)
-}
 
 /**
  * The gap between the two timestamps under the seek bar: just the "Lossless"

@@ -6,6 +6,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.eyadmkv.nagham.NaghamApp
+import com.eyadmkv.nagham.data.NerdStats
+import com.eyadmkv.nagham.data.TelemetryProvenance
 
 /**
  * One ExoPlayer and one MediaSession, owned by the service so playback survives the UI
@@ -53,6 +55,9 @@ class PlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 PlaybackFailure.clear()
+                // The measured figures describe one stream; the queue moving on drops them rather
+                // than showing the last track's codec over this one.
+                NerdStats.onTrackTransition(mediaItem?.mediaId)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -61,6 +66,63 @@ class PlaybackService : MediaSessionService() {
 
             override fun onEvents(player: androidx.media3.common.Player, events: androidx.media3.common.Player.Events) {
                 autoSkip.onPosition(player.currentPosition, player.isPlaying)
+            }
+        })
+        // What the decoder is actually being fed, for "stats for nerds".
+        //
+        // Nothing else writes it: `NerdStats.current` had no writer at all, so the stats sheet the
+        // player draws from it sat empty and the Lossless / Hi-Res labels had nothing to decide
+        // on. The audio renderer is the only place the real format appears - what a source claimed
+        // it would serve is recorded separately, by the resolver - so this is where it is read.
+        player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+            override fun onAudioInputFormatChanged(
+                eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                format: androidx.media3.common.Format,
+                decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+            ) {
+                // Read before anything below: a track change between these reads and the publish
+                // would otherwise land the previous track's figures over the new one, which is
+                // what the generation is for.
+                val generation = NerdStats.currentGeneration
+                val mediaId = player.currentMediaItem?.mediaId
+                val rate = format.sampleRate.takeIf { it > 0 }
+                val channels = format.channelCount.takeIf { it > 0 }
+                val kbps = format.bitrate.takeIf { it > 0 }?.let { it / 1000 }
+                val bitDepth = when (format.pcmEncoding) {
+                    androidx.media3.common.C.ENCODING_PCM_8BIT -> 8
+                    androidx.media3.common.C.ENCODING_PCM_16BIT -> 16
+                    androidx.media3.common.C.ENCODING_PCM_24BIT -> 24
+                    androidx.media3.common.C.ENCODING_PCM_32BIT,
+                    androidx.media3.common.C.ENCODING_PCM_FLOAT,
+                    -> 32
+                    // Anything else is a container the renderer did not state a depth for, and an
+                    // absent measurement is not a figure: the labels are decided without it.
+                    else -> null
+                }
+                NerdStats.publish(
+                    NerdStats.Snapshot(
+                        mimeType = format.sampleMimeType,
+                        bitrateKbps = kbps,
+                        sampleRateHz = rate,
+                        channels = channels,
+                        bitDepth = bitDepth,
+                        claimed = NerdStats.declaredFormat(mediaId),
+                        sourceName = NerdStats.sourceFor(mediaId),
+                        bitrateProvenance = if (kbps != null) {
+                            TelemetryProvenance.MEASURED
+                        } else {
+                            TelemetryProvenance.UNKNOWN
+                        },
+                        // True PCM throughput, never the encoded rate: sampleRate * depth * channels.
+                        pcmDataRateKbps = if (rate != null && bitDepth != null && channels != null) {
+                            (rate.toLong() * bitDepth * channels / 1000L).toInt()
+                        } else {
+                            null
+                        },
+                        mediaId = mediaId,
+                    ),
+                    expectedGeneration = generation,
+                )
             }
         })
         session = MediaSession.Builder(this, player).build()
@@ -105,6 +167,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        // Everything measured describes the player being destroyed here, and the process outlives
+        // it: a service standing back up would otherwise inherit the last session's figures.
+        NerdStats.forgetLastSession()
         session?.run {
             player.release()
             release()

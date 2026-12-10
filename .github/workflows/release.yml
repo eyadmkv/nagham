@@ -85,8 +85,10 @@ jobs:
       - name: Archive the corresponding source
         run: |
           tag="${{ steps.version.outputs.tag }}"
+          # The tag, not HEAD: the build checked out refs/tags/$tag, and the source attached
+          # to a release has to be the source of the APK beside it.
           git archive --format=tar.gz --prefix="nagham-$tag/" \
-            -o "nagham-$tag-source.tar.gz" HEAD
+            -o "nagham-$tag-source.tar.gz" "refs/tags/$tag"
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2

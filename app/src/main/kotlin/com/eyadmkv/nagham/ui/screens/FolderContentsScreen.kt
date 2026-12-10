@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
@@ -129,7 +130,7 @@ fun FolderContentsScreen(
                 }
             }
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                val playing = player.title == track.title && player.title.isNotEmpty()
+                val playing = track.isThePlayingTrack(player)
                 Column(Modifier.fillMaxWidth().clickable { onPlay(tracks, index) }) {
                     Row(
                         Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp),

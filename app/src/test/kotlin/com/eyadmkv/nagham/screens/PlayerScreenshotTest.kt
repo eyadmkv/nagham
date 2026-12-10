@@ -5,9 +5,13 @@
 package com.eyadmkv.nagham.screens
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -16,12 +20,30 @@ import com.eyadmkv.nagham.data.lyrics.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricWord
 import com.eyadmkv.nagham.data.lyrics.Lyrics
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
+import com.eyadmkv.nagham.data.lyrics.asPaneLines
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import com.eyadmkv.nagham.data.player.PlaybackPosition
 import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.ui.player.LandscapeLyricsPane
+import com.eyadmkv.nagham.ui.player.LyricsCredit
+import com.eyadmkv.nagham.ui.player.LyricsStatusWithChange
+import com.eyadmkv.nagham.ui.player.SyncedLyricsPanel
+import com.eyadmkv.nagham.ui.player.artworkMeshColors
 import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.Localized
+import com.eyadmkv.nagham.ui.Locales
 import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -128,6 +150,11 @@ class PlayerScreenshotTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
         repeat(6) { rule.mainClock.advanceTimeBy(200) }
+        capture(name)
+    }
+
+    /** Draws what is on screen now. The caller owns the clock, so this is the frame it shows. */
+    private fun capture(name: String) {
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread {
@@ -141,6 +168,9 @@ class PlayerScreenshotTest {
         println("SHOT $name " + view.width + "x" + view.height)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // A full-screen frame is ~10 MB. The suite draws dozens of them in one JVM, so each one
+        // goes back as soon as it is on disk instead of waiting for the collector.
+        bitmap.recycle()
     }
 
     @Test
@@ -180,10 +210,294 @@ class PlayerScreenshotTest {
         }
     }
 
+    /**
+     * The pane with nothing to show, which is the state 1.1.0 could not reach: the chain came back
+     * empty, the flag stayed false, and the pane waited on its placeholder for good. This is what a
+     * track with no lyrics anywhere looks like now: the status line says so in words, and the pane
+     * body stops asking to be waited on.
+     */
     @Test
-    fun playerLatin() = shot("42-player-en") {
+    fun lyricsNone() = shot("57-lyrics-none") {
         PlayerScreen(
-            state = latin,
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = null,
+            lyricsUnavailable = true,
+        )
+    }
+
+    /** The same words credited to a provider whose terms require a link: lrc.red. */
+    private val creditedLyrics = arabicLyrics.copy(source = LyricsSource.LrcRed)
+
+    @Test
+    fun playerArabicCredit() = shot("44-player-ar-credit") {
+        PlayerScreen(
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = creditedLyrics,
+        )
+    }
+
+    /** The landscape column carries the same credit line, so it is rendered too. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun playerArabicCreditLandscape() = shot("45-player-ar-credit-landscape") {
+        PlayerScreen(
+            state = arabic,
+            arabicDigits = true,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+            favourite = true,
+            lyrics = creditedLyrics,
+        )
+    }
+
+    /**
+     * The pane itself, a word-timed Arabic line held in the middle of its second word.
+     *
+     * This is the case an RTL row used to lose: the swell on the held word and the bloom behind it
+     * are drawn from boxes built between a word's two ends, and on an RTL row the later character
+     * has the smaller x, so every box came out inverted and was skipped.
+     */
+    @Test
+    fun lyricsHoldArabic() = shot("46-lyrics-hold-ar") {
+        val position = PlaybackPosition().apply { report(74_200, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = arabicLyrics.asPaneLines(),
+                    trackKey = "local:1",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
+    }
+
+    /** The same line laid out left to right, to show nothing regressed on that side. */
+    @Test
+    fun lyricsHoldLtr() = shot("47-lyrics-hold-ltr") {
+        val position = PlaybackPosition().apply { report(74_200, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = arabicLyrics.asPaneLines(),
+                    trackKey = "local:1",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
+    }
+
+    /**
+     * The credit line on its own, which is the composable both layouts draw.
+     *
+     * The player's portrait strip and its plain landscape player do not draw the status line at
+     * all: it lives in the lyrics pane, so a render of the closed player cannot show it. This is
+     * that line, with the provider's name as the only underlined part and nothing else changed.
+     */
+    @Test
+    fun lyricsCreditLine() = shot("48-lyrics-credit-line") {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            LyricsStatusWithChange(
+                status = "الكلمات من lrc.red",
+                onStatusClick = null,
+                credit = LyricsCredit("lrc.red", "https://lrc.red"),
+            )
+        }
+    }
+
+    /** The landscape column the credit actually appears in, drawn as the player draws it. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun landscapeColumnCredit() = shot("49-landscape-column-credit") {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            LandscapeLyricsPane(
+                hasLyrics = true,
+                placeholder = "",
+                status = "الكلمات من lrc.red",
+                credit = LyricsCredit("lrc.red", "https://lrc.red"),
+                onStatusClick = null,
+                romanizationToggle = {},
+                translationToggle = {},
+                panel = { m ->
+                    Box(m) {
+                        Text(
+                            "بنمشي ورا اللي فات",
+                            color = Color.White,
+                            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /** A word-timed Latin line held mid-word: the left-to-right case, where nothing may change. */
+    private val latinTimedLyrics = Lyrics(
+        source = LyricsSource.LrcRed,
+        lines = listOf(
+            LyricLine(
+                startMs = 122_000,
+                endMs = 126_000,
+                text = "Headlights on an empty road",
+                words = listOf(
+                    LyricWord("Headlights", 122_000, 123_100),
+                    LyricWord("on", 123_100, 123_600),
+                    LyricWord("an", 123_600, 124_000),
+                    LyricWord("empty", 124_000, 125_000),
+                    LyricWord("road", 125_000, 126_000),
+                ),
+            ),
+            LyricLine(startMs = 127_000, endMs = 131_000, text = "The night keeps its own time"),
+        ),
+    )
+
+    @Test
+    fun lyricsHoldLatin() = shot("50-lyrics-hold-latin") {
+        val position = PlaybackPosition().apply { report(124_600, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = latinTimedLyrics.asPaneLines(),
+                    trackKey = "local:2",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun playerLatin() {
+        // The name says en, so the UI has to be English. arabicDigits = false only changes the
+        // numerals: the locale still defaulted to Arabic, so this rendered Arabic labels in an RTL
+        // layout under Latin metadata.
+        val previous = Localized.locale
+        Localized.locale = Locales.EN
+        try {
+            shot("42-player-en") {
+                PlayerScreen(
+                    state = latin,
+                    arabicDigits = false,
+                    onClose = {},
+                    onToggle = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onSeek = {},
+                    onShuffle = {},
+                    onRepeat = {},
+                    lyrics = latinLyrics,
+                )
+            }
+        } finally {
+            Localized.locale = previous
+        }
+    }
+
+    // ---- artwork: a sleeve that is mostly grey with one strong colour ----
+
+    /** A cover the test draws, so its palette is known rather than found. */
+    private fun drawnCover(name: String, base: Int, patch: Int? = null): String {
+        val dir = File("build/covers").apply { mkdirs() }
+        val file = File(dir, "$name.png")
+        val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(base)
+        if (patch != null) {
+            for (x in 300 until 470) for (y in 60 until 230) bitmap.setPixel(x, y, patch)
+        }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return file.absoluteFile.toURI().toString()
+    }
+
+    private fun songFrom(title: String, artist: String, album: String, coverUri: String) = Song(
+        videoId = "local:1",
+        title = title,
+        artist = artist,
+        thumbnailUrl = coverUri,
+        durationText = "4:12",
+        albumName = album,
+    )
+
+    private fun playingState(coverUri: String) = PlayerScreenState(
+        song = songFrom("Midnight Drive", "The Long Way Home", "Night Roads", coverUri),
+        isPlaying = true,
+        positionMs = 128_000,
+        durationMs = 252_000,
+        hasNext = true,
+        hasPrevious = true,
+    )
+
+    private fun coloursOf(coverUri: String): List<Color> {
+        val bitmap = BitmapFactory.decodeFile(File(java.net.URI(coverUri)).absolutePath)
+        return artworkMeshColors(bitmap.asImageBitmap())
+    }
+
+    private fun List<Color>.saturated(): Int = count { colour ->
+        val most = maxOf(colour.red, colour.green, colour.blue)
+        val least = minOf(colour.red, colour.green, colour.blue)
+        most > 0f && (most - least) / most > 0.45f
+    }
+
+    private fun coloursText(colours: List<Color>): String = colours.joinToString {
+        "#%02X%02X%02X".format((it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt())
+    }
+
+    /**
+     * 0046: on a sleeve that is mostly grey with one strong colour, the colour was dropped as a
+     * duplicate of the grey it shares a hue with, and the mesh came back four shades of grey.
+     *
+     * The plain grey sleeve is the control. If the palette pipeline did not run in this harness at
+     * all, it would answer the stock fallback colours, which are saturated, and this fails rather
+     * than passing quietly.
+     */
+    @Test
+    fun aGreySleeveKeepsItsOneStrongColour() {
+        val greys = coloursOf(drawnCover("grey", 0xFF9A9A9A.toInt()))
+        val withRed = coloursOf(drawnCover("grey-red", 0xFF9A9A9A.toInt(), 0xFFD2202A.toInt()))
+        println("PALETTE grey = " + coloursText(greys))
+        println("PALETTE grey-red = " + coloursText(withRed))
+        assertThat(greys.saturated()).isEqualTo(0)
+        assertThat(withRed.saturated()).isAtLeast(1)
+    }
+
+    /** What that sleeve looks like under the player: the mesh drawn from its own colours. */
+    @Test
+    fun greySleeveMesh() = shot("51-mesh-grey-one-colour") {
+        PlayerScreen(
+            state = playingState(drawnCover("grey-red", 0xFF9A9A9A.toInt(), 0xFFD2202A.toInt())),
             arabicDigits = false,
             onClose = {},
             onToggle = {},
@@ -192,7 +506,105 @@ class PlayerScreenshotTest {
             onSeek = {},
             onShuffle = {},
             onRepeat = {},
-            lyrics = latinLyrics,
+        )
+    }
+
+    /**
+     * 0049 and 0050: the landscape player between two covers whose palettes differ.
+     *
+     * A skip fades the old cover out, and because the new sleeve is not decoded yet the mesh goes
+     * to the dark fallback before the new one arrives. That is the window 0050 is about (a cover
+     * landing mid-fade used to flash the old one back to full) and the one 0049 is about for the
+     * blur layers. Frames are captured across the whole window because the decode is real work on
+     * a background thread, not clock time.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun landscapeFadeBetweenTwoCovers() {
+        val warm = drawnCover("warm", 0xFF8E3B2E.toInt())
+        val cool = drawnCover("cool", 0xFF1B3A8A.toInt())
+        installNaghamPlayerHost(rule.activity.applicationContext)
+        installNaghamAppUi()
+        rule.mainClock.autoAdvance = false
+        var state by mutableStateOf(playingState(warm))
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                PlayerScreen(
+                    state = state,
+                    arabicDigits = false,
+                    onClose = {},
+                    onToggle = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onSeek = {},
+                    onShuffle = {},
+                    onRepeat = {},
+                )
+            }
+        }
+        repeat(10) { rule.mainClock.advanceTimeBy(200) }
+        capture("52-fade-00-before")
+        rule.runOnUiThread { state = playingState(cool) }
+        for (frame in 1..12) {
+            repeat(2) { rule.mainClock.advanceTimeBy(100) }
+            capture("52-fade-%02d".format(frame))
+        }
+    }
+
+    /**
+     * The player's ... sheet for a streamed track, which is the case in the report: share it,
+     * keep it offline, the sleep timer. No album row, because a stream has no album screen to go
+     * to yet and the sheet never lists an action that goes nowhere. The header names the song, so
+     * there is no "More" row inside the More sheet.
+     */
+    @Test
+    fun playerMenuStream() = shot("53-player-menu-stream") {
+        com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
+            player = com.eyadmkv.nagham.playback.PlayerUiState(
+                connected = true,
+                isPlaying = true,
+                title = "El Khat Dah Khaty",
+                artist = "Cairokee",
+                album = "El Khat Dah Khaty",
+                artUri = art("sahran"),
+                isStream = true,
+                mediaId = "24117RN76G",
+            ),
+            onShare = {},
+            onOpenAlbum = null,
+            onOpenTimer = {},
+            onDownload = {},
+            onClose = {},
+        )
+    }
+
+    /**
+     * The same sheet for a file on the phone, where "Go to album" is a real row: it opens
+     * Nagham's album screen for the track's own albumId. The handler here is a placeholder
+     * because a render cannot navigate; the row is the one the app draws.
+     */
+    @Test
+    fun playerMenuLocal() = shot("54-player-menu-local") {
+        com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
+            player = com.eyadmkv.nagham.playback.PlayerUiState(
+                connected = true,
+                isPlaying = true,
+                title = "Midnight Drive",
+                artist = "The Long Way Home",
+                album = "Night Roads",
+                artUri = art("sahran"),
+                isStream = false,
+                mediaId = "1",
+            ),
+            onShare = {},
+            // What the app passes for a library track: a local file has a playlist entry behind
+            // it, so the row is there. Left out, the render would show a shorter sheet than the
+            // one a person opens.
+            onAddToPlaylist = {},
+            onOpenAlbum = {},
+            onOpenTimer = {},
+            onRemoveDownload = {},
+            onClose = {},
         )
     }
 }

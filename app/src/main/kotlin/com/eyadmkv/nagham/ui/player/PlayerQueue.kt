@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.ui.player
 
 import com.eyadmkv.nagham.ui.components.trackArtSize
@@ -1243,7 +1249,9 @@ private fun InlineQueueRow(
         }
         when {
             selectionChecked != null -> Spacer(Modifier.width(24.dp))
-            !preview -> handle()
+            // Only the LTR row draws its handle here; an RTL row already drew one before the
+            // artwork, and two drag controls on one row is one too many.
+            !preview && ltr -> handle()
         }
     }
 }

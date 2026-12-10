@@ -1,3 +1,9 @@
+/*
+ * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
+ * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
+ * corresponding source ships with every build (docs/RELEASING.md).
+ */
 package com.eyadmkv.nagham.data.canvas
 
 import kotlinx.serialization.json.Json
@@ -76,15 +82,31 @@ object SpotifyCanvasQuery {
             val reason = errors.joinToString("; ").ifBlank { "no data" }
             return Answer.Failed(reason, staleHash = errors.any { it.contains("PersistedQueryNotFound", ignoreCase = true) })
         }
-        val canvas = (data["trackUnion"] as? JsonObject)?.get("canvas") as? JsonObject
+        val track = data["trackUnion"] as? JsonObject
+        if (track == null) {
+            // A null trackUnion with errors attached is the lookup failing, not a track without a
+            // canvas: reporting it as "no canvas" cached the absence and stopped the older route
+            // being tried for a track that was never read.
+            if (errors.isNotEmpty()) {
+                return Answer.Failed(
+                    errors.joinToString("; "),
+                    staleHash = errors.any { it.contains("PersistedQueryNotFound", ignoreCase = true) },
+                )
+            }
+            return Answer.NoCanvas("trackUnion null")
+        }
+        val canvas = track["canvas"] as? JsonObject
             ?: return Answer.NoCanvas("canvas null")
         // The web player itself plays video canvases from `fileId` through its own video player
         // and only reads `url` for images and GIFs, so a video canvas can come back without the
         // plain MP4 URL this client expects. Describe it rather than collapse it into "none".
         val detail = "type=${canvas.text("type")} fileId=${canvas.text("fileId")} url=${canvas.text("url")}"
         val url = canvas.text("url")?.takeIf { it.startsWith("https://") } ?: return Answer.NoCanvas(detail)
-        // Some canvases are still images; this plays video only.
-        if (!VIDEO_URL.containsMatchIn(url)) return Answer.NoCanvas(detail)
+        // Some canvases are still images; this plays video only. Asked of the path alone: a
+        // `?name=clip.mp4` in the query made a .jpg read as a video.
+        if (!VIDEO_URL.containsMatchIn(url.substringBefore('?').substringBefore('#'))) {
+            return Answer.NoCanvas(detail)
+        }
         return Answer.Found(url, canvas.text("type"))
     }
 
@@ -121,16 +143,23 @@ object SpotifyCanvasQuery {
     ) {
         @Volatile private var hash: String? = null
         @Volatile private var checkedAt = 0L
+        /** Whether the last look-up came back empty, so the short interval applies to it. */
+        @Volatile private var lastLookUpFailed = false
 
         @Synchronized
         fun canvasHash(forceRefresh: Boolean = false): String {
             val current = hash
             val age = now() - checkedAt
-            if (!forceRefresh && checkedAt != 0L && age < (if (current != null) FOUND_TTL_MS else MISSED_TTL_MS)) {
+            // A refresh that failed leaves the old hash in place, but it is not a hash that was
+            // just confirmed: retrying on the short interval is what finds the live one again
+            // instead of serving a stale hash for the rest of the long one.
+            val confirmed = current != null && !lastLookUpFailed
+            if (!forceRefresh && checkedAt != 0L && age < (if (confirmed) FOUND_TTL_MS else MISSED_TTL_MS)) {
                 return current ?: KNOWN_CANVAS_HASH
             }
             checkedAt = now()
             val found = lookUp()
+            lastLookUpFailed = found == null
             if (found != null) hash = found
             return hash ?: KNOWN_CANVAS_HASH
         }

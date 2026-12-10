@@ -83,10 +83,13 @@ internal fun Modifier.revealLyricsControlsOnTap(
                     event.changes.size > 1
                 ) {
                     dragged = true
-                } else if (change.positionChange() != Offset.Zero) {
+                } else if (!dragged && change.positionChange() != Offset.Zero) {
                     // Still a tap as far as this is concerned, so hold the list
                     // still rather than let it read the wobble as the start of a
-                    // scroll it would then own.
+                    // scroll it would then own. Once the finger has travelled past
+                    // the slop it is a drag for good: a finger coming back toward
+                    // where it started is still scrolling, and consuming that
+                    // movement took the scroll away from the list.
                     change.consume()
                 }
                 if (!change.pressed) {

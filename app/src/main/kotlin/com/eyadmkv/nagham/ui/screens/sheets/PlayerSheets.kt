@@ -29,6 +29,8 @@ import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.PlayerSheet
 import com.eyadmkv.nagham.ui.theme.NaghamType
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /** A playlist offered by the add-to-playlist sheet. */
 data class PlaylistChoice(val id: Long, val name: String, val songCount: String, val holds: Boolean)
@@ -57,30 +59,34 @@ fun AddToPlaylistSheet(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         )
         Spacer(Modifier.height(4.dp))
-        playlists.forEach { playlist ->
-            Row(
-                Modifier.fillMaxWidth().height(52.dp).clickable { onToggle(playlist) }.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
-                    Ic(Ic.queue, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        // The list scrolls: more playlists than fit in the sheet used to push "New playlist"
+        // off the bottom of a fixed-height sheet, where it could not be reached at all.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            playlists.forEach { playlist ->
+                Row(
+                    Modifier.fillMaxWidth().height(52.dp).clickable { onToggle(playlist) }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(Modifier.size(34.dp), contentAlignment = Alignment.Center) {
+                        Ic(Ic.queue, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(playlist.name, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            playlist.songCount,
+                            style = NaghamType.listSub,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 1.dp),
+                        )
+                    }
+                    if (playlist.holds) {
+                        Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
+                    } else {
+                        Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                    }
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(playlist.name, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        playlist.songCount,
-                        style = NaghamType.listSub,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 1.dp),
-                    )
-                }
-                if (playlist.holds) {
-                    Ic(Ic.check, 20.dp, MaterialTheme.colorScheme.primary)
-                } else {
-                    Ic(Ic.chevronLeft, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
-                }
-            }
+        }
         }
         Row(
             Modifier.fillMaxWidth().height(52.dp).clickable(onClick = onNew).padding(horizontal = 16.dp),
@@ -212,28 +218,54 @@ fun LanguageSheet(
 
 
 /**
- * The overflow menu behind the ellipsis every screen carries. Two actions that exist today:
- * share what is playing, and jump to its album. Nothing is listed that does not work.
+ * The overflow menu behind the ellipsis. Titled with the song it acts on, as the ported player's
+ * menu is, rather than with "More": a row naming the sheet inside the sheet says nothing about
+ * what the actions below it will touch.
+ *
+ * Every action here is one Nagham already implements, wired to the same code the row sheet uses:
+ * share what is playing, keep it offline (or delete what was kept), open its album, and the sleep
+ * timer. Nothing is listed that does not work, and nothing is listed twice.
  */
 @Composable
 fun MoreSheet(
     player: PlayerUiState,
     onShare: () -> Unit,
+    /**
+     * Adding the song to a playlist. Null when there is no library track behind it to add, which
+     * is the case for a stream: a playlist holds files, so the row is absent rather than dead.
+     */
+    onAddToPlaylist: (() -> Unit)? = null,
     onOpenAlbum: (() -> Unit)?,
     /**
      * The sleep timer. The old player had it on its clock button; the ported player's transport
      * has no such button, so the sheet is where it stays reachable.
      */
     onOpenTimer: (() -> Unit)? = null,
+    /**
+     * Keeping the track offline, and undoing it. Only offered for a stream, and only once the
+     * caller knows whether this one is already down: the player screen is where a person decides
+     * they want a song, so the action belongs beside Share rather than only on a search row.
+     */
+    onDownload: (() -> Unit)? = null,
+    onRemoveDownload: (() -> Unit)? = null,
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
     val rows = buildList<Pair<String, () -> Unit>> {
         add(S.t_share to onShare)
+        if (onAddToPlaylist != null) add(S.t_add_to_playlist to onAddToPlaylist)
+        if (onDownload != null) add(S.t_download_song() to onDownload)
+        if (onRemoveDownload != null) add(S.t_search_remove_download to onRemoveDownload)
         if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)
         if (onOpenTimer != null) add(S.t_sleep_timer to onOpenTimer)
     }
-    PlayerSheet(title = S.s123, player = player, onClose = onClose, sheetHeight = (96 + rows.size * 52).dp, topInset = topInset) {
+    PlayerSheet(
+        title = player.title.ifBlank { S.s123 },
+        player = player,
+        onClose = onClose,
+        sheetHeight = (96 + rows.size * 52).dp,
+        topInset = topInset,
+    ) {
         Spacer(Modifier.height(2.dp))
         rows.forEach { (label, action) ->
             Row(

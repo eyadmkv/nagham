@@ -4,8 +4,10 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.TransferListener
+import com.eyadmkv.nagham.NaghamApp
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import java.io.IOException
 
@@ -24,10 +26,23 @@ import java.io.IOException
  */
 class StreamingDataSourceFactory(
     private val repository: StreamingRepository,
-    private val upstream: DataSource.Factory = DefaultHttpDataSource.Factory()
-        .setConnectTimeoutMs(15_000)
-        .setReadTimeoutMs(20_000)
-        .setAllowCrossProtocolRedirects(true),
+    /**
+     * The upstream everything that is not ours is handed to.
+     *
+     * It has to be a [DefaultDataSource], not a plain http one: a local track is played from a
+     * `content://media/...` uri, which [DefaultHttpDataSource] cannot open at all — it builds a
+     * URL from the uri and a content scheme has no protocol. With the http source here, every
+     * file on the phone failed to open with an IO error the moment the player asked for it, which
+     * is the loading arc that never becomes a pause button. [DefaultDataSource] resolves
+     * content, file and asset uris itself and hands http to the same tuned http source as before.
+     */
+    private val upstream: DataSource.Factory = DefaultDataSource.Factory(
+        NaghamApp.instance,
+        DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
+            .setAllowCrossProtocolRedirects(true),
+    ),
 ) : DataSource.Factory {
 
     override fun createDataSource(): DataSource = SwitchingDataSource(repository, upstream)

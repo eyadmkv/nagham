@@ -20,11 +20,21 @@ object TtmlParser {
             val start = time(attributes, begin) ?: return@forEach
             val finish = time(attributes, end) ?: (start + 2_000)
             val words = mutableListOf<LyricWord>()
+            // Where each span sits in the stripped line: what the body held before it, stripped the
+            // same way, is what precedes it. A line can say the same word twice — once untimed and
+            // once inside a span — and without this the pane would sweep the wrong copy.
+            var rawCursor = 0
+            var plainCursor = 0
             span.findAll(body).forEach { word ->
                 val wordStart = time(word.groupValues[1], begin) ?: return@forEach
                 val wordEnd = time(word.groupValues[1], end) ?: (wordStart + 320)
                 val clean = strip(word.groupValues[2])
-                if (clean.isNotEmpty()) words += LyricWord(clean, wordStart, wordEnd)
+                if (clean.isNotEmpty()) {
+                    val before = strip(body.substring(rawCursor, word.range.first))
+                    words += LyricWord(clean, wordStart, wordEnd, startChar = plainCursor + before.length)
+                    plainCursor += before.length + clean.length
+                    rawCursor = word.range.last + 1
+                }
             }
             val plain = strip(body)
             if (plain.isEmpty()) return@forEach
