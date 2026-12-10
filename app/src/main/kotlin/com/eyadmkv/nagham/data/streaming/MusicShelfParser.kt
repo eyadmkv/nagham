@@ -66,10 +66,23 @@ object MusicShelfParser {
         }
 
         walk(root)
-        // An artist page keeps its numbers and its own words in the header, not in a row.
-        val header = immersiveHeader(root)
+        // An artist page keeps its numbers and its own words in the header, not in a row; an album
+        // page keeps its cover there too, because its rows carry none at all.
+        val header = pageHeader(root)
+        // A row with no picture of its own takes the page's. An album page sends ten track rows
+        // with no thumbnail between them and one cover in the header, so a track played from there
+        // reached the player with nothing to draw and the player and mini player fell back to the
+        // placeholder while the page above them showed the cover. BitChord hands the row the
+        // page's art; this does the same.
+        val pageArt = header?.let { bestThumbnail(it) }
         return RemotePage(
-            songs = songs.values.toList(),
+            songs = songs.values.map { song ->
+                if (song.thumbnailUrl.isNullOrBlank() && pageArt != null) {
+                    song.copy(thumbnailUrl = pageArt)
+                } else {
+                    song
+                }
+            },
             continuation = continuation,
             browse = browse.values.toList(),
             sections = sections.values.toList(),
@@ -262,14 +275,19 @@ object MusicShelfParser {
         return url.replaceRange(match.range, "=w$min-h$min")
     }
 
-    /** The artist page's own header, the only place its numbers and its description live. */
-    private fun immersiveHeader(root: JsonObject): JsonObject? {
+    /**
+     * The page's own header: the artist page's, which is the only place its numbers and its
+     * description live, or the album and playlist page's, which is where the cover lives.
+     */
+    private fun pageHeader(root: JsonObject): JsonObject? {
         var found: JsonObject? = null
         fun visit(element: JsonElement?) {
             if (found != null) return
             when (element) {
                 is JsonObject -> {
-                    val header = element["musicImmersiveHeaderRenderer"] as? JsonObject
+                    val header = (element["musicImmersiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicResponsiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicDetailHeaderRenderer"] as? JsonObject)
                     if (header != null) {
                         found = header
                         return
