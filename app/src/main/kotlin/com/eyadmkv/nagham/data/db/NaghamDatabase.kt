@@ -84,6 +84,13 @@ interface NaghamDao {
     @Query("DELETE FROM lyrics_cache WHERE fetchedAt < :before")
     suspend fun pruneLyrics(before: Long)
 
+    /** Every row with its size, oldest first: what the cap needs to know which row to drop next. */
+    @Query("SELECT `key`, LENGTH(payload) AS bytes FROM lyrics_cache ORDER BY fetchedAt ASC")
+    suspend fun lyricsByAge(): List<LyricsSize>
+
+    @Query("DELETE FROM lyrics_cache WHERE `key` = :key")
+    suspend fun deleteLyrics(key: String)
+
     @Query("SELECT COALESCE(SUM(LENGTH(payload)), 0) FROM lyrics_cache")
     suspend fun lyricsBytes(): Long
 
@@ -119,8 +126,9 @@ data class LyricsCacheEntity(
 )
 
 data class PlayCount(val trackId: Long, val plays: Int)
-
 data class PlaylistCount(val playlistId: Long, val count: Int)
+
+data class LyricsSize(val key: String, val bytes: Long)
 
 @Database(
     entities = [

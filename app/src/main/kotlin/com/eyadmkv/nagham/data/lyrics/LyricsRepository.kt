@@ -102,10 +102,15 @@ class LyricsRepository(
             ),
         )
         database.dao().pruneLyrics(System.currentTimeMillis() - hitsTtl)
-        // 5 MB cap: drop the oldest rows until the cache fits again.
-        while (database.dao().lyricsBytes() > capBytes) {
-            database.dao().pruneLyrics(System.currentTimeMillis() - missesTtl)
-            break
+        // 5 MB cap: drop the oldest rows until the cache fits again. The old loop pruned once
+        // and broke, so a cache that was over the cap stayed over it forever.
+        var over = database.dao().lyricsBytes() - capBytes
+        if (over > 0) {
+            for (row in database.dao().lyricsByAge()) {
+                if (over <= 0) break
+                database.dao().deleteLyrics(row.key)
+                over -= row.bytes
+            }
         }
     }
 
