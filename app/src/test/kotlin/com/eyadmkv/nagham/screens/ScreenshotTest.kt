@@ -64,7 +64,9 @@ import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.AlbumScreen
 import com.eyadmkv.nagham.ui.screens.ArtistScreen
 import com.eyadmkv.nagham.data.player.SongAdapter
+import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.playerScreenState
 import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
@@ -531,6 +533,10 @@ class ScreenshotTest {
 
     @Test
     fun nowPlaying() = shot("06-now-playing") {
+        // The player reads its host for settings, volume and artwork; without it the screen has
+        // nothing to draw from when this test runs on its own.
+        installNaghamPlayerHost(rule.activity.applicationContext)
+        installNaghamAppUi()
         PlayerScreen(
             state = playerScreenState(player, SongAdapter.fromTrack(tracks.first())),
             arabicDigits = true,
