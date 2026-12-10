@@ -9,6 +9,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.onNodeWithText
@@ -98,6 +99,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
 import org.junit.Before
 
 import org.junit.Rule
@@ -1063,6 +1065,9 @@ class ScreenshotTest {
             t(1, "مريكا وخوف", "مريم صالح", "لخفة", 226_000, 1, "Music/لخفة/").copy(trackNumber = 1),
             t(7, "لونا", "مريم صالح", "لخفة", 198_000, 2, "Music/لخفة/").copy(trackNumber = 2),
             t(8, "سهران", "مريم صالح", "لخفة", 244_000, 3, "Music/لخفة/").copy(trackNumber = 3),
+            // A file with no artist tag keeps MediaStore's placeholder. It is not blank, so a
+            // plain isBlank check would draw it on the row; the row shows the album's artist.
+            t(9, "طريق", "<unknown>", "لخفة", 211_000, 4, "Music/لخفة/").copy(trackNumber = 4),
         )
         NaghamScaffold(
             active = Destination.Library,
@@ -1084,6 +1089,14 @@ class ScreenshotTest {
                 bottomPadding = 174.dp,
             )
         }
+        // The placeholder is never written on a row: the untagged track carries the album's artist
+        // like the others, so the header plus four rows all name the same artist.
+        rule.onNodeWithText("<unknown>").assertDoesNotExist()
+        assertEquals(
+            "artist on the header and on each of the four rows",
+            5,
+            rule.onAllNodesWithText("مريم صالح").fetchSemanticsNodes().size,
+        )
     }
 
 
