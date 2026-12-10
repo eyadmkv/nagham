@@ -14,6 +14,8 @@ data class Track(
     val dateAdded: Long,
     val size: Long,
     val mimeType: String,
+    /** 0 for a single-disc release; MediaStore packs it above the track number. */
+    val discNumber: Int = 0,
 ) {
     val artUri: String get() = "content://media/external/audio/albumart/$albumId"
     val folder: String

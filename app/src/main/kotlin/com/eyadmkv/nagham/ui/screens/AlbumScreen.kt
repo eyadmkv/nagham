@@ -118,7 +118,11 @@ fun AlbumScreen(
     // title fallback for the ones that do not, so Album order and the row numbers never disagree.
     val albumOrder = remember(tracks) {
         tracks.sortedWith(
-            compareBy({ if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }, { it.title.lowercase() }),
+            compareBy(
+                { it.discNumber },
+                { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE },
+                { it.title.lowercase() },
+            ),
         )
     }
     val shown = remember(tracks, query, sortAz) {

@@ -616,7 +616,11 @@ private fun NaghamRoot() {
                 val chosen = state.library.tracks.filter {
                     it.albumId == albumId && (trackId == 0L || it.id == trackId)
                 }.sortedWith(
-                    compareBy({ if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }, { it.title.lowercase() }),
+                    compareBy(
+                        { it.discNumber },
+                        { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE },
+                        { it.title.lowercase() },
+                    ),
                 )
                 val line = if (trackId == 0L) {
                     if (release == null) "" else if (release.artist.isBlank()) release.title else release.title + " · " + release.artist

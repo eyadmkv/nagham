@@ -77,6 +77,7 @@ class MediaStoreRepository(private val context: Context) {
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     trackNumber = c.getInt(trackCol) % 1000,
+                    discNumber = c.getInt(trackCol) / 1000,
                     year = c.getInt(yearCol),
                     path = c.getString(dataCol) ?: "",
                     relativePath = if (relCol >= 0) c.getString(relCol) ?: "" else "",
