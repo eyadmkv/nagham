@@ -302,7 +302,7 @@ class PlayerScreenshotTest {
             LandscapeLyricsPane(
                 hasLyrics = true,
                 placeholder = "",
-                status = "lrc.red",
+                status = "الكلمات من lrc.red",
                 credit = LyricsCredit("lrc.red", "https://lrc.red"),
                 onStatusClick = null,
                 romanizationToggle = {},
