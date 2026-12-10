@@ -95,6 +95,14 @@ android {
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
+                // A filtered run leaves the screenshots it did not draw from an earlier run in
+                // build/screens, and the conformance script would measure that older file and
+                // pass without having measured this revision. The directory is emptied before
+                // every test run, so what the script sees is only what the run just drew.
+                it.doFirst {
+                    val screens = it.project.layout.buildDirectory.dir("screens")
+                    it.project.delete(screens)
+                }
             }
         }
     }

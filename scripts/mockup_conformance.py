@@ -26,6 +26,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 
 import numpy as np
 from PIL import Image
@@ -256,15 +257,21 @@ def main():
             "screens": new_baseline,
         }
         # Written beside the real file and swapped in, so a run that dies mid-write leaves the
-        # previous baseline readable instead of a half-written one.
-        tmp = BASELINE + ".tmp"
+        # previous baseline readable instead of a half-written one. The temporary file carries a
+        # unique name and is closed before the swap: two overlapping runs that shared one name
+        # could otherwise write through an open descriptor into the file the other had already
+        # published, and a shorter payload would leave trailing bytes behind.
+        fd, tmp = tempfile.mkstemp(
+            dir=os.path.dirname(BASELINE), prefix=".conformance-baseline-", suffix=".tmp"
+        )
         try:
-            with open(tmp, "w", encoding="utf-8") as f:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
                 json.dump(payload, f, ensure_ascii=False, indent=2)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp, BASELINE)
         finally:
+            # Only this run's file, which is why the name is unique.
             if os.path.exists(tmp):
                 os.remove(tmp)
         print("wrote %s for %d screens" % (os.path.relpath(BASELINE, ROOT), len(new_baseline)))

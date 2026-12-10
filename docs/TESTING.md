@@ -26,6 +26,10 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   resolution, 360×780dp at 480dpi = 1080×2340px, with the committed warm scheme and a fixed
   fake library (the same album art and track names the mockups use, from `../mockups/art/`).
   It writes one PNG per screen to `app/build/screens/`.
+- The test task empties `app/build/screens/` before every run, so a filtered or interrupted run
+  cannot leave an older PNG behind for the conformance script to measure and pass. What the
+  script sees is only what the run just drew; a screen with no render is a failure in check
+  mode, not a silent pass.
 - `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
   reference for that screen, measures the share of pixels that differ by more than 10 levels on
   any channel, and writes a side-by-side, a diff and the numbers into
