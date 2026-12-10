@@ -519,12 +519,22 @@ class QueueWindow(
             return true
         }
 
-        if (activeCycleId == Long.MAX_VALUE || entry.cycleId != activeCycleId + 1L) return false
+        if (activeCycleId == Long.MAX_VALUE || entry.cycleId <= activeCycleId) return false
         // Only a cycle that was looked ahead and kept can be committed. Building the plan here let a
         // caller commit an entry it never read, moving the window into a cycle nobody asked for.
         val nextOrder = plannedCycles[entry.cycleId] ?: return false
         val position = nextOrder.indexOf(entry.canonicalIndex)
         if (position < 0) return false
+        if (entry.cycleId != activeCycleId + 1L) {
+            // Look-ahead skips a cycle whose every occurrence was excluded, so the entry it does
+            // hand back can sit two or more cycles ahead. That entry is still the one the caller
+            // read and must commit; a cycle holding a single occurrence the caller could have got
+            // is not skippable, so an arbitrary future entry is still rejected.
+            for (skipped in (activeCycleId + 1) until entry.cycleId) {
+                val skippedOrder = plannedCycles[skipped] ?: return false
+                if (skippedOrder.any { QueueWindowEntry(it, skipped) !in excludedEntries }) return false
+            }
+        }
         selectPlannedCycle(entry.cycleId, nextOrder, position)
         return true
     }
