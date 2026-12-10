@@ -74,16 +74,16 @@ object QueueBuilder {
                 }
 
                 val artists = artistSet(candidate.artist)
-                val key = artists.minOrNull()
-                if (key != null) {
-                    val cap = if (artists.any { it in seedArtists }) {
-                        SEED_ARTIST_LIMIT
-                    } else {
-                        PER_ARTIST_LIMIT
+                if (artists.isNotEmpty()) {
+                    // Every credited artist carries the track, so every one of them spends a slot.
+                    // Keying the cap on the alphabetically first credit let a guest verse — and a
+                    // whole run of tracks that shared only their last credit — past it.
+                    val atCap = artists.any { artist ->
+                        val cap = if (artist in seedArtists) SEED_ARTIST_LIMIT else PER_ARTIST_LIMIT
+                        (perArtist[artist] ?: 0) >= cap
                     }
-                    val played = perArtist[key] ?: 0
-                    if (played >= cap) continue
-                    perArtist[key] = played + 1
+                    if (atCap) continue
+                    for (artist in artists) perArtist[artist] = (perArtist[artist] ?: 0) + 1
                 }
 
                 taken += candidate
