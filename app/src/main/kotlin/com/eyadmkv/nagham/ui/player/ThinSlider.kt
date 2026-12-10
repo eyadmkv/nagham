@@ -1,6 +1,7 @@
 /*
  * Lifted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
  * Modified for Nagham on 2026-12-10: package and imports rewritten, Scrubber and thin sliders. MixBlend now comes from Nagham data/player.
+ * Modified for Nagham on 2026-12-10: right-to-left seeking and fill, and progress semantics for TalkBack.
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding
  * source ships with every build (docs/RELEASING.md).
  */
@@ -42,12 +43,19 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.player.MixBlend
@@ -112,6 +120,13 @@ fun ThinSlider(
     vibrant: Boolean = false,
 ) {
     var dragging by remember { mutableStateOf(false) }
+    // In Arabic the bar runs from the right: a touch at the right end is the start of the track,
+    // and the played fill grows leftward. Both directions are read off the layout.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    fun fractionAt(x: Float, width: Int): Float {
+        val raw = (x / width).coerceIn(0f, 1f)
+        return if (rtl) 1f - raw else raw
+    }
     val height by animateDpAsState(
         targetValue = if (dragging) activeHeight else idleHeight,
         animationSpec = spring(
@@ -164,14 +179,22 @@ fun ThinSlider(
             .fillMaxWidth()
             // Generous invisible touch target — the visible bar is only ~7dp.
             .height(activeHeight + 22.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0f, 1f), 0f..1f)
+                setProgress { target ->
+                    onValueChange(target.coerceIn(0f, 1f))
+                    onValueChangeFinished?.invoke()
+                    true
+                }
+            }
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
-            .pointerInput(Unit) {
+            .pointerInput(rtl) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
-                    onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
+                    onValueChange(fractionAt(down.position.x, size.width))
 
                     while (true) {
                         val event = awaitPointerEvent()
@@ -181,7 +204,7 @@ fun ThinSlider(
                             break
                         }
                         if (pointer.positionChanged()) {
-                            onValueChange((pointer.position.x / size.width).coerceIn(0f, 1f))
+                            onValueChange(fractionAt(pointer.position.x, size.width))
                             pointer.consume()
                         }
                     }
@@ -255,12 +278,11 @@ fun ThinSlider(
             val filled = size.width * fraction * fillFactor
             if (filled > 0f) {
                 val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
+                val width = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
                 drawRoundRect(
                     color = activeColor.copy(alpha = alpha),
-                    size = Size(
-                        filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
-                        size.height,
-                    ),
+                    topLeft = Offset(if (rtl) size.width - width else 0f, 0f),
+                    size = Size(width, size.height),
                     cornerRadius = radius,
                 )
             }

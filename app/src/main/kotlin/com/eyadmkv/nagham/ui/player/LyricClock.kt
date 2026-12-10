@@ -1,6 +1,8 @@
 /*
  * Lifted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
  * Modified for Nagham on 2026-12-10: package and imports rewritten, Carries the lyric clock forward between playhead readings. Unchanged.
+ * Modified for Nagham on 2026-12-10: a correction that arrives without an announced seek no longer
+ * snaps the words backwards when it is far behind; it eases back instead.
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding
  * source ships with every build (docs/RELEASING.md).
  */
@@ -337,9 +339,12 @@ internal class LyricClock(startMs: Long) {
                     displayedMs = target + glideOffsetMs * (1.0 - smoothstep(progress))
                 }
             }
-            // Confirmed, unannounced, and far: the song is somewhere else
-            // entirely and no amount of slowing down will get there.
-            error <= -LOST_MS || error >= LOST_MS -> displayedMs = target
+            // Confirmed, unannounced, and far ahead: the song is somewhere else
+            // entirely and no amount of speeding up will get there. Backwards is
+            // never snapped — a correction that arrives without an announced seek
+            // must not drag the words back off the line they are already on — so a
+            // negative error of any size eases back through the branch below.
+            error >= LOST_MS -> displayedMs = target
             error >= GLIDE_FROM_MS -> {
                 startGlide(nowMs - dt, displayedMs - (target - step), correction = true)
                 displayedMs = target + glideOffsetMs * (1.0 - smoothstep(dt / GLIDE_MS))
