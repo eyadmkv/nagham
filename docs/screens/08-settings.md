@@ -136,11 +136,14 @@ while it was on. The reason is that a snapshot kept while the switch is off is o
 cannot reach: the player starts empty, so the Queue screen that holds Clear cannot be opened, and
 the tracks and URIs sit on disk with no way to discard them.
 
-**Turning it back on starts from an empty player, not the last song.** That is the intended
-consequence of the paragraph above, not a bug: nothing was written down while the switch was off,
-so there is nothing to come back to. The decision lives in this file; reverting it means keeping
-the write and dropping only the restore, which is one commit (`PlaybackConnection.checkpoint` and
-the `settings.flow` collector beside it).
+**Restarting while it is off starts from an empty player, not the last song.** That is the
+intended consequence of the paragraph above, not a bug: nothing was written down while the switch
+was off, so there is nothing to come back to. It is not a claim about a queue that is still live:
+turning the switch off drops the snapshot on disk but leaves what is playing alone, and turning it
+back on in the same session lets the next checkpoint save that queue again, so a later restart can
+still come back to it. The decision lives in this file; reverting it means keeping the write and
+dropping only the restore, which is one commit (`PlaybackConnection.checkpoint` and the
+`settings.flow` collector beside it).
 
 **The fold.** The list is longer than one screen — التحديثات and the version line sit below it —
 and it scrolls, which `settingsScrollsToLastRow` proves. `settingsSwitchesAreWired` proves each

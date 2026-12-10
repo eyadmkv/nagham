@@ -277,8 +277,11 @@ class PlaybackConnection(private val context: Context, private val settings: Set
      */
     private var clears = 0
 
-    /** Mirrors the resume switch: with it off the queue is not written down at all. */
-    private var rememberQueue = true
+    /**
+     * Mirrors the resume switch: with it off the queue is not written down at all. It starts false
+     * so nothing is written before the stored preference has actually been read.
+     */
+    private var rememberQueue = false
 
     /** Covers on disk, so the session does not refetch them and shows art offline. */
     private val artwork = ArtworkCache(java.io.File(context.filesDir, "artwork"))
@@ -348,7 +351,14 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         // "Resume where you stopped" is a real switch: with it off nothing is written down and
         // nothing is put back, so the app opens with an empty player.
         scope.launch {
-            if (!settings.flow.first().resume) return@launch
+            if (!settings.flow.first().resume) {
+                // Off means nothing is kept, so a snapshot left from when it was on goes now rather
+                // than waiting on the collector: a launch with the switch already off must not
+                // leave one behind if that emission is late.
+                queueStore.clear()
+                lastSavedPositionMs = -1L
+                return@launch
+            }
             // Reading the pref is a suspension point, so by now playback can have started, or the
             // owner can have cleared the queue. Both are checked after the wait: the snapshot is
             // read here rather than before it, and a clear also invalidates this restore outright.
