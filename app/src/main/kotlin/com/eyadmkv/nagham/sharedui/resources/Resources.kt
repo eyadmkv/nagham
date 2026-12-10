@@ -246,6 +246,18 @@ private fun naghamString(key: String): String? = when (key) {
     "mono" -> S.mono
     "stereo" -> S.stereo
     "playing_from" -> S.playing_from
+    "instrumental" -> S.instrumental
+    "audio_pipeline" -> S.audio_pipeline
+    "lyrics_offset" -> S.lyrics_offset
+    "lyrics_offset_description" -> S.lyrics_offset_description
+    "lyrics_offset_reset" -> S.lyrics_offset_reset
+    "decrease_lyrics_offset" -> S.decrease_lyrics_offset
+    "increase_lyrics_offset" -> S.increase_lyrics_offset
+    "lyrics_provider_current" -> S.lyrics_provider_current
+    "lyrics_provider_fetching" -> S.lyrics_provider_fetching
+    "lyrics_provider_found" -> S.lyrics_provider_found
+    "lyrics_provider_not_fetched" -> S.lyrics_provider_not_fetched
+    "lyrics_provider_not_found" -> S.lyrics_provider_not_found
     else -> null
 }
 
