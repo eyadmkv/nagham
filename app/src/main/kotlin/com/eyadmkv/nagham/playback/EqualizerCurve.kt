@@ -112,9 +112,16 @@ class EqCurve(
     companion object {
         val FLAT = of(FloatArray(EqLayout.SLOTS), FloatArray(EqLayout.SLOTS) { 0.707f })
 
-        /** Builds a curve and works out the attenuation it needs. */
+        /**
+         * Builds a curve and works out the attenuation it needs.
+         *
+         * The arrays are copied: keeping the caller's arrays let a write through the returned
+         * properties, or through the array the caller still holds, change the gains a curve is
+         * drawn from while its preamp stayed at what the old gains needed. That is the same
+         * shared instance for [FLAT], so copying the inputs is not enough on its own.
+         */
         fun of(gainsDb: FloatArray, qs: FloatArray): EqCurve =
-            EqCurve(gainsDb, qs, preampFor(gainsDb, qs))
+            EqCurve(gainsDb.copyOf(), qs.copyOf(), preampFor(gainsDb, qs))
     }
 }
 
