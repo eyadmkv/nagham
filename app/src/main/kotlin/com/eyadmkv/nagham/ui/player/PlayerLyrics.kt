@@ -612,7 +612,9 @@ internal fun CurrentLyricStrip(
     // Compute the active lyric text so we can determine RTL direction at the
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    // A timestamp of 0:00 is a timestamp: a file whose first line starts at zero is synced, and
+    // that is the case this check used to miss, drawing the whole lyric as plain text instead.
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     var stripRtl by remember { mutableStateOf(false) }
     var activeText by remember { mutableStateOf("") }
     if (isSynced) {
@@ -1836,7 +1838,7 @@ internal fun LyricsPanel(
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     // Only a song that actually names a second voice is laid out as one. A
     // single-voice song has every line on the left already, so splitting the
     // panel into lanes for it would just be a narrower panel.
@@ -2833,7 +2835,7 @@ private fun CurrentLyricLine(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     // One line box whatever the script: left to the font, a Devanagari or
     // Gurmukhi line is taller than a Latin one and the credits and artwork
     // above this strip shift up and down as lines change language.
