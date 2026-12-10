@@ -203,6 +203,23 @@ private fun naghamString(key: String): String? = when (key) {
     "no_lyrics_found", "lyrics_not_available" -> S.s210
     "clear_search" -> S.s058
     "clear" -> S.s058
+    // The player's own controls and captions, mapped to the wording Nagham already has. Only the
+    // features Nagham actually ships are here: the rest of the copied screens' keys stay on
+    // [pending] on purpose, because their controls render disabled and an English label on a
+    // disabled control is the honest state of a feature that does not exist.
+    "drag_to_reorder" -> S.s074
+    "queue_add_to_playlist" -> S.s047
+    "queue_download" -> S.s163
+    "queue_close_selection", "close_lyrics" -> S.s058
+    "previously_played" -> S.s038
+    "autoplay" -> S.s095
+    "choose_lyrics_provider" -> S.s234
+    "open_lyrics" -> S.s117
+    "search" -> S.s088
+    "search_hint" -> S.t_search_hint
+    "like" -> S.s046
+    "widget_next" -> S.s090
+    "widget_previous" -> S.s108
     "this_phone", "personal_phone" -> S.t_audio_output
     "failed" -> S.s265
     else -> null
