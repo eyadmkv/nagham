@@ -43,6 +43,21 @@ fun formatDuration(ms: Long, arabic: Boolean = true): String {
 fun formatRemaining(ms: Long, arabic: Boolean = true): String =
     "-" + formatDuration(ms, arabic)
 
+/**
+ * Times read left to right. A number with a colon in it is one run and the bidi algorithm already
+ * keeps it in order inside an Arabic paragraph, so a bare duration needs nothing; what does need
+ * it is a time carrying a sign, because the minus is a neutral that takes the paragraph's own
+ * direction and lands after the digits ("2:32-"). The scrubber's remaining time is drawn with this.
+ */
+val TimeDirection = androidx.compose.ui.text.style.TextDirection.Ltr
+
+/**
+ * [this] style laid out left to right, for a Text that draws nothing but a time. Compose's Text
+ * takes no textDirection argument, so the direction rides on the style.
+ */
+fun androidx.compose.ui.text.TextStyle.ltr(): androidx.compose.ui.text.TextStyle =
+    copy(textDirection = TimeDirection)
+
 fun formatCount(n: Int, arabic: Boolean = true): String =
     if (arabic) arabicDigits(n.toString()) else n.toString()
 

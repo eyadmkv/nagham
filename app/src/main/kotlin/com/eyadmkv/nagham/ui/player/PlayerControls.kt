@@ -1,11 +1,14 @@
 /*
  * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
- * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
- * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
- * corresponding source ships with every build (docs/RELEASING.md).
+ * Modified for Nagham on 2026-12-10: package and imports rewritten, its data calls wired to
+ * Nagham's own, and the remaining time laid out left to right so its minus stays in front of the
+ * digits instead of drawing after them as "2:32-" (see ui/Format.kt TimeDirection). Nagham is
+ * GPL-3.0 as well, so this file stays under that licence and the corresponding source ships with
+ * every build (docs/RELEASING.md).
  */
 package com.eyadmkv.nagham.ui.player
 
+import com.eyadmkv.nagham.ui.ltr
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
@@ -292,7 +295,7 @@ internal fun PlayerScrubber(
                     } else {
                         "-" + formatDuration(durationMs - (shown * durationMs).toLong(), arabicDigits)
                     },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.ltr(),
                     color = timeColor,
                 )
             }
