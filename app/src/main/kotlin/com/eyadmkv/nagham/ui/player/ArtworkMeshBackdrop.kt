@@ -284,8 +284,8 @@ internal fun FullArtworkBlurBackdrop(
             // The older layer stays opaque under the one fading in. A fade to the fallback is
             // unaffected: then there is only the one layer and it keeps its animated alpha.
             held.forEachIndexed { index, (bitmap, opacity) ->
-                val alpha = if (index < held.lastIndex) 1f else opacity
-                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = alpha })
+                val layerAlpha = if (index < held.lastIndex) 1f else opacity
+                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = layerAlpha })
             }
             mix.prepared?.blur?.let {
                 FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { alpha = mix.ease() })
