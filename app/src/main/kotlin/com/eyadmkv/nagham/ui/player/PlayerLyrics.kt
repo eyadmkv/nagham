@@ -663,17 +663,19 @@ internal fun CurrentLyricStrip(
     // CenterHorizontally alignment and flush RTL lines to the right edge.
     // A timestamp of 0:00 is a timestamp: a file whose first line starts at zero is synced, and
     // that is the case this check used to miss, drawing the whole lyric as plain text instead.
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
+    // Keyed on the track as well as the lines: two tracks can carry identical lyric lines, and a
+    // `lines` key alone then kept the previous track's line index and RTL decision.
+    val isSynced = remember(trackKey, lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     var stripRtl by remember { mutableStateOf(false) }
     var activeText by remember { mutableStateOf("") }
     if (isSynced) {
         val clock = rememberLyricClock(trackKey, playhead, isPlaying)
-        val index by remember(lines) {
+        val index by remember(trackKey, lines) {
             derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
         }
         val current = lines.getOrNull(index)
         val instrumental = current == null || current.isGap
-        val firstSung = remember(lines) { lines.indexOfFirst { !it.isGap } }
+        val firstSung = remember(trackKey, lines) { lines.indexOfFirst { !it.isGap } }
         val intro = instrumental && firstSung >= 0 && index < firstSung
         val introLines = stringArrayResource(Res.array.lyrics_intro_lines)
         val introLine = remember(trackKey) { introLines.random() }
@@ -1894,13 +1896,15 @@ internal fun LyricsPanel(
     val clock = rememberLyricClock(trackKey, playhead, isPlaying, active)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
-    val isSynced = remember(lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
+    // Keyed on the track as well as the lines: the next track can carry identical lines, and with
+    // a `lines` key alone the panel kept the previous track's index, focus and scroll position.
+    val isSynced = remember(trackKey, lines) { lines.any { it.timeMs > 0L || it.sungUntilMs != null } }
     // Only a song that actually names a second voice is laid out as one. A
     // single-voice song has every line on the left already, so splitting the
     // panel into lanes for it would just be a narrower panel.
-    val duet = remember(lines) { lines.any { it.alignment == LyricAlignment.End } }
+    val duet = remember(trackKey, lines) { lines.any { it.alignment == LyricAlignment.End } }
 
-    val activeRows by remember(lines, isSynced) {
+    val activeRows by remember(trackKey, lines, isSynced) {
         derivedStateOf {
             if (!isSynced) emptyList() else activeLyricRows(lines, clock.longValue)
         }
@@ -1915,7 +1919,7 @@ internal fun LyricsPanel(
     //
     // Kept apart from [scrollLine] on purpose: this leads, and the sweep must
     // not. Everything lit by the clock still goes through the real one.
-    val leadLine by remember(lines, isSynced) {
+    val leadLine by remember(trackKey, lines, isSynced) {
         derivedStateOf {
             if (!isSynced) {
                 -1
@@ -1940,6 +1944,8 @@ internal fun LyricsPanel(
     }
     val keepScroll = remember(listState) { keepScrollInList(listState) }
     var browsingByDrag by remember { mutableStateOf(false) }
+    // A new track is not the one the reader was scrolling through: hand the panel back to the song.
+    LaunchedEffect(trackKey) { browsingByDrag = false }
     // While picking lines, the panel must not auto-scroll — the reader needs
     // the list to stay put so they can tap the lines they want.
     val browsing = browsingByDrag || picking
