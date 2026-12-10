@@ -162,6 +162,10 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         viewModelScope.launch { app.settings.setOnlineLyrics(value) }
     }
 
+    fun setFollowArtwork(enabled: Boolean) {
+        viewModelScope.launch { app.settings.setFollowArtwork(enabled) }
+    }
+
     fun setPalette(id: String) {
         viewModelScope.launch { app.settings.setPalette(id) }
     }

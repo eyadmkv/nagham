@@ -1,7 +1,10 @@
 package com.eyadmkv.nagham.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -52,10 +55,15 @@ fun NaghamTheme(
     dynamic: Boolean = true,
     palette: String = Palettes.AUTO,
     customAccent: Int = 0xFF29A383.toInt(),
+    playingArtwork: String? = null,
+    reduceArtworkMotion: Boolean = false,
+    // Existing Nagham themes are dark. This also lets both palette branches be rendered.
+    dark: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val scheme = when {
+        !dark -> lightColorScheme()
         // Auto takes the device's wallpaper colours where the platform offers them, and the
         // warm neutral scheme everywhere else (DESIGN.md §15.2).
         palette == Palettes.AUTO && dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
@@ -65,6 +73,31 @@ fun NaghamTheme(
     }
     // Arabic-first: the app is RTL on every device for the Arabic locales; English is LTR.
     CompositionLocalProvider(LocalLayoutDirection provides if (com.eyadmkv.nagham.ui.Localized.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        MaterialTheme(colorScheme = scheme, typography = NaghamTypography, content = content)
+        val artwork = playingArtwork?.takeIf { it.isNotBlank() }?.let {
+            rememberArtworkThemePalette(it, dark, reduceArtworkMotion)
+        }
+        MaterialTheme(colorScheme = artwork?.applyTo(scheme) ?: scheme, typography = NaghamTypography, content = content)
     }
+}
+
+private fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
+    val accentInk = if (accent.luminance() > 0.179f) Color.Black else Color.White
+    return base.copy(
+        primary = accent,
+        onPrimary = accentInk,
+        primaryContainer = elevated,
+        onPrimaryContainer = onBackground,
+        background = background,
+        onBackground = onBackground,
+        surface = background,
+        onSurface = onBackground,
+        surfaceVariant = elevated,
+        onSurfaceVariant = onBackgroundVariant,
+        surfaceContainerLowest = background,
+        surfaceContainerLow = wash,
+        surfaceContainer = wash,
+        surfaceContainerHigh = elevated,
+        surfaceContainerHighest = elevated,
+        outlineVariant = divider,
+    )
 }
