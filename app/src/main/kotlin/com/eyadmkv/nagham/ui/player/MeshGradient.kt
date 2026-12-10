@@ -356,6 +356,11 @@ internal fun rememberArtworkColors(
 ): MeshPalette {
     val context = LocalPlatformContext.current
     var palette by remember(imageUrl, clipKey) { mutableStateOf(seed ?: MeshPalette(FallbackColors)) }
+    // A frame palette outranks the still one. Both effects write the same state, so whichever
+    // finished last won: a still decode that landed after a frame replaced the clip's colours
+    // with the sleeve's and left them there, because the frame effect does not run again while
+    // the frame and clip key are unchanged.
+    var framePalette by remember(imageUrl, clipKey) { mutableStateOf<MeshPalette?>(null) }
 
     LaunchedEffect(imageUrl, clipKey) {
         if (imageUrl == null || seed != null) return@LaunchedEffect
@@ -374,9 +379,9 @@ internal fun rememberArtworkColors(
         // threshold because compression noise pushes mean luminance above ~12.
         if (isLikelyBlackFrame(frame)) return@LaunchedEffect
         val colors = withContext(Dispatchers.Default) { paletteOf(frame) }
-        palette = MeshPalette(colors)
+        framePalette = MeshPalette(colors)
     }
-    return palette
+    return framePalette ?: palette
 }
 
 // Keep quantized still palettes ready for ambient handoff, not just their 128px decodes.
