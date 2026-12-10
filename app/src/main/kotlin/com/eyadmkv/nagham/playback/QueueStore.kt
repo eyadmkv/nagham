@@ -36,7 +36,8 @@ data class QueueSnapshot(
 
 interface QueuePersistence {
     fun load(): QueueSnapshot?
-    fun save(snapshot: QueueSnapshot)
+    /** True when the snapshot reached the disk, so a caller knows whether it is worth remembering. */
+    fun save(snapshot: QueueSnapshot): Boolean
     fun clear()
 }
 
@@ -55,18 +56,17 @@ class FileQueueStore(private val file: File) : QueuePersistence {
         if (!file.exists()) null else json.decodeFromString(snapshotSerializer, file.readText())
     }.getOrNull()
 
-    override fun save(snapshot: QueueSnapshot) {
-        runCatching {
-            file.parentFile?.mkdirs()
-            // Write beside the real file and rename: a crash mid-write must not leave half a queue.
-            val temp = File(file.path + ".tmp")
-            temp.writeText(json.encodeToString(snapshotSerializer, snapshot))
-            if (!temp.renameTo(file)) {
-                file.writeText(temp.readText())
-                temp.delete()
-            }
+    override fun save(snapshot: QueueSnapshot): Boolean = runCatching {
+        file.parentFile?.mkdirs()
+        // Write beside the real file and rename: a crash mid-write must not leave half a queue.
+        val temp = File(file.path + ".tmp")
+        temp.writeText(json.encodeToString(snapshotSerializer, snapshot))
+        if (!temp.renameTo(file)) {
+            file.writeText(temp.readText())
+            temp.delete()
         }
-    }
+        true
+    }.getOrDefault(false)
 
     override fun clear() {
         runCatching {
