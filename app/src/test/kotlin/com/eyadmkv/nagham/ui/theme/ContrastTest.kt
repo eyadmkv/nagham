@@ -1,6 +1,9 @@
 package com.eyadmkv.nagham.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -9,6 +12,8 @@ import kotlin.math.pow
  * The contrast gate from DESIGN.md: 4.5:1 for text, 3:1 for large type and outlines, on every
  * surface a colour is actually drawn against. A palette that fails here fails the build.
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class ContrastTest {
 
     private fun luminance(color: Color): Double {
@@ -58,5 +63,25 @@ class ContrastTest {
         containers.forEach { text("onSurfaceVariant", Cool.onSurfaceVariant, it) }
         text("onPrimary", Cool.onPrimary, Cool.primary)
         graphic("primary", Cool.primary, Cool.surface)
+    }
+    @Test
+    fun saturatedBlueArtworkKeepsForegroundTextAndControlsReadable() {
+        val blue = Color(0xFF0000FF)
+        listOf(true, false).forEach { dark ->
+            val palette = artworkPaletteOf(blue, blue, blue, dark)
+            val adapted = palette.applyTo(if (dark) darkColorScheme() else lightColorScheme())
+            val label = if (dark) "dark" else "light"
+            if (dark) assertTrue("fixture must reproduce unreadable source accent", ratio(palette.accent, palette.elevated) < 3.0)
+            assertTrue("preserve a blue accent", adapted.primary.blue > adapted.primary.red)
+            listOf(adapted.surface, adapted.surfaceContainer, adapted.surfaceContainerHigh).forEachIndexed { index, surface ->
+                text("$label primary text / surface $index", adapted.primary, surface)
+                graphic("$label primary control / surface $index", adapted.primary, surface)
+                text("$label surface text / surface $index", adapted.onSurface, surface)
+                text("$label secondary text / surface $index", adapted.onSurfaceVariant, surface)
+                val selected = adapted.primary.copy(alpha = 0.18f).compositeOver(surface)
+                text("$label selected chip text / surface $index", adapted.primary, selected)
+            }
+            text("$label filled button label", adapted.onPrimary, adapted.primary)
+        }
     }
 }
