@@ -11,6 +11,11 @@ apart they are, and writes the evidence into app/build/mockup-conformance/.
   python3 scripts/mockup_conformance.py --write-baseline
                                                   record today's numbers as the baseline
 
+A check refuses a render set that cannot be tied to HEAD: the tests stamp the commit they drew
+from into app/build/screens/renders.json, and a stamp that is missing, from a dirty tree, from an
+unreadable git or from another commit is refused by name. --allow-stale-renders measures anyway,
+for a local look that proves nothing about HEAD.
+
 Checking and writing the baseline are separate runs on purpose: a check that could also rewrite
 the file it compares against would leave a passing number behind on a failing run. The write
 itself is atomic, so an interrupted update leaves the old baseline in place rather than a
@@ -25,6 +30,7 @@ unapproved target would bless the wrong design.
 import argparse
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -36,6 +42,7 @@ RENDERS = os.path.join(ROOT, "app", "build", "screens")
 MOCKUPS = os.path.join(ROOT, "mockups", "screens")
 OUT = os.path.join(ROOT, "app", "build", "mockup-conformance")
 REFS = os.path.join(ROOT, "mockups", "conformance-references.json")
+STAMP = os.path.join(RENDERS, "renders.json")
 BASELINE = os.path.join(ROOT, "mockups", "conformance-baseline.json")
 
 # A per-channel difference at or below this is antialiasing, not a design difference.
@@ -56,6 +63,70 @@ def load_baseline():
         return {}
     with open(BASELINE, encoding="utf-8") as f:
         return json.load(f).get("screens", {})
+
+
+def git_head():
+    """The commit this checkout is on, or None when git cannot answer."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", ROOT, "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def render_stamp_refusal():
+    """Why the renders on disk are not this revision's screens, or None when they are.
+
+    A render drawn at an earlier revision can still land inside the pixel threshold and pass,
+    which is the one failure this harness exists to prevent. So the tests stamp what they drew
+    from, and a check refuses anything it cannot tie to HEAD. A dirty tree and an unreadable git
+    are refused by name, because a local run has to be able to tell which one it hit.
+    """
+    if not os.path.exists(STAMP):
+        return (
+            "the renders carry no stamp: nothing recorded which commit drew them. Run the "
+            "screenshot tests again, then check."
+        )
+    try:
+        with open(STAMP, encoding="utf-8") as f:
+            stamp = json.load(f)
+    except (OSError, ValueError) as exc:
+        return (
+            "the render stamp %s cannot be read (%s). Run the screenshot tests again, then check."
+            % (os.path.relpath(STAMP, ROOT), exc)
+        )
+
+    commit = (stamp.get("commit") or "").strip()
+    head = git_head()
+    if stamp.get("dirty"):
+        return (
+            "the renders were drawn from a working tree with uncommitted changes%s, so they are "
+            "no revision's screens and nothing here can be checked against HEAD. Commit them and "
+            "run the screenshot tests again, or pass --allow-stale-renders for a local look that "
+            "proves nothing about HEAD."
+            % (" at " + commit[:7] if commit else "")
+        )
+    if not commit:
+        return (
+            "the renders do not say which commit they came from: git could not be read when the "
+            "tests ran. Run the screenshot tests again from a git checkout, or pass "
+            "--allow-stale-renders for a local look that proves nothing about HEAD."
+        )
+    if head is None:
+        return (
+            "the renders were drawn at %s, but this checkout's HEAD cannot be read, so there is "
+            "nothing to compare the stamp against. Run the check from a git checkout, or pass "
+            "--allow-stale-renders to measure without that proof." % commit[:7]
+        )
+    if commit != head:
+        return (
+            "the renders were drawn at %s and HEAD is %s: they are not this revision's screens. "
+            "Run the screenshot tests again, then check." % (commit[:7], head[:7])
+        )
+    return None
 
 
 def measure(render, mockup):
@@ -110,6 +181,11 @@ def main():
     ap.add_argument("--check", action="store_true", help="fail when a screen drifts past its baseline")
     ap.add_argument("--write-baseline", action="store_true", help="record today's numbers as the baseline")
     ap.add_argument("--sheets", action="store_true", help="also write contact sheets for review")
+    ap.add_argument(
+        "--allow-stale-renders",
+        action="store_true",
+        help="measure whatever is in app/build/screens even when it was not drawn at HEAD",
+    )
     args = ap.parse_args()
 
     # One run verifies against the baseline, the other replaces it. Allowing both would let a
@@ -121,6 +197,19 @@ def main():
             "the new numbers are the ones you want to keep."
         )
         return 2
+
+    if args.check:
+        if args.allow_stale_renders:
+            print(
+                "warning: --allow-stale-renders: this check measures whatever is in app/build/screens "
+                "and does not prove those renders are HEAD's. Run the tests for a real gate."
+            )
+        else:
+            refusal = render_stamp_refusal()
+            if refusal:
+                print("check refused: " + refusal)
+                return 1
+            print("renders stamped at %s, which is HEAD" % git_head()[:7])
 
     refs = load_refs()
     baseline = load_baseline()

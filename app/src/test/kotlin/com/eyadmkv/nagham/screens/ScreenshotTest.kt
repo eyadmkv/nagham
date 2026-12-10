@@ -81,6 +81,7 @@ import androidx.test.core.app.ApplicationProvider
 import coil.Coil
 import coil.ImageLoader
 import kotlinx.coroutines.Dispatchers
+import org.junit.AfterClass
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -204,6 +205,37 @@ class ScreenshotTest {
         drawSystemChrome(bitmap)
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        drawn += name
+    }
+
+    companion object {
+        /** Every PNG this run drew, so the stamp says what the run actually covered. */
+        private val drawn: MutableSet<String> = java.util.Collections.synchronizedSet(LinkedHashSet())
+
+        /**
+         * The conformance script will not check a render set that cannot say which commit drew it:
+         * an image from an earlier revision can still pass a pixel threshold while showing the
+         * wrong screen. Gradle reads the commit and whether the tree was clean; a run outside git,
+         * or over uncommitted work, records that rather than claiming a revision it never drew.
+         */
+        @JvmStatic
+        @AfterClass
+        fun writeRenderStamp() {
+            val commit = System.getProperty("nagham.gitSha").orEmpty()
+            val dirty = System.getProperty("nagham.gitDirty") == "true"
+            val commitJson = if (commit.isEmpty()) "null" else "\"$commit\""
+            val shots = synchronized(drawn) { drawn.toList() }.sorted()
+            val stamp = buildString {
+                appendLine("{")
+                appendLine("  \"commit\": $commitJson,")
+                appendLine("  \"dirty\": $dirty,")
+                appendLine("  \"drawn_at\": \"${java.time.Instant.now()}\",")
+                appendLine("  \"shots\": [${shots.joinToString(", ") { "\"$it\"" }}]")
+                appendLine("}")
+            }
+            val dir = File("build/screens").apply { mkdirs() }
+            File(dir, "renders.json").writeText(stamp)
+        }
     }
 
     /**
@@ -1207,6 +1239,7 @@ class ScreenshotTest {
         rule.runOnUiThread { view.draw(Canvas(bitmap)) }
         val dir = File("build/screens").apply { mkdirs() }
         File(dir, "40-collapsed.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        drawn += "40-collapsed"
     }
 /** The Downloads screen lists queue tasks, so a render needs the same shape the queue holds. */
 private fun downloadedTasks(tracks: List<Track>): List<com.eyadmkv.nagham.download.DownloadTask> =

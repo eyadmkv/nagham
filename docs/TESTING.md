@@ -30,6 +30,14 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   cannot leave an older PNG behind for the conformance script to measure and pass. What the
   script sees is only what the run just drew; a screen with no render is a failure in check
   mode, not a silent pass.
+- Each run also writes `app/build/screens/renders.json`: the commit Gradle read from git, whether
+  the tree was clean, and the list of screens it drew. `--check` refuses a render set it cannot
+  tie to HEAD, and says which case it hit, because a render drawn at an earlier revision can sit
+  inside the pixel threshold and pass while showing the wrong screen. The cases are: no stamp,
+  an unreadable stamp, a dirty tree, an unreadable git, or a different commit. Each message says
+  to run the tests again rather than printing a diff. `--allow-stale-renders` measures anyway
+  and prints that the result proves nothing about HEAD; it is for a local look at a tree that is
+  not ready to commit.
 - `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
   reference for that screen, measures the share of pixels that differ by more than 10 levels on
   any channel, and writes a side-by-side, a diff and the numbers into

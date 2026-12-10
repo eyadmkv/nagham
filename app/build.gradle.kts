@@ -20,6 +20,17 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// The commit the screenshot harness stamps its renders with. A render set that cannot say which
+// commit drew it is one the conformance script refuses to check, so an unknown answer has to be
+// sayable rather than silently absent.
+val gitSha: String = runCatching {
+    providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
+}.getOrDefault("")
+val gitDirty: Boolean = runCatching {
+    providers.exec { commandLine("git", "status", "--porcelain") }
+        .standardOutput.asText.get().trim().isNotEmpty()
+}.getOrDefault(false)
+
 android {
     namespace = "com.eyadmkv.nagham"
     compileSdk = 37
@@ -103,6 +114,11 @@ android {
                     val screens = it.project.layout.buildDirectory.dir("screens")
                     it.project.delete(screens)
                 }
+                // What the run stamps its renders with: the commit, and whether the tree it drew
+                // from was clean. Empty means git could not be read, which the stamp says out
+                // loud instead of guessing a revision.
+                it.systemProperty("nagham.gitSha", gitSha)
+                it.systemProperty("nagham.gitDirty", gitDirty.toString())
             }
         }
     }
