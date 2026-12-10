@@ -49,6 +49,7 @@ import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.data.player.SongAdapter
 import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.playerScreenState
 import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
@@ -87,6 +88,7 @@ private fun NaghamRoot() {
     val app = context.applicationContext as NaghamApp
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory(app))
     val state by vm.state.collectAsState()
+    installNaghamPlayerHost(app)
     val prefs by vm.prefs.collectAsState()
     val player by vm.playback.collectAsState()
     val update by vm.update.collectAsState()

@@ -88,6 +88,9 @@ android {
             // them on the unit-test classpath.
             isIncludeAndroidResources = true
             all {
+                // Robolectric with native graphics draws a whole Compose screen; the default
+                // 512m heap cannot hold one.
+                it.maxHeapSize = "1250m"
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
