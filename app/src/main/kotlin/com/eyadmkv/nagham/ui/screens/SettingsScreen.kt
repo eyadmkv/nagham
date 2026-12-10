@@ -69,6 +69,8 @@ fun SettingsScreen(
     onRescan: () -> Unit,
     topInset: Dp = 0.dp,
     bottomPadding: Dp = 152.dp,
+    /** Handed in by the screenshot test so the foot of the screen can be drawn, not guessed at. */
+    scrollState: androidx.compose.foundation.ScrollState = rememberScrollState(),
     onResumeChange: (Boolean) -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenFolders: () -> Unit = {},
@@ -107,7 +109,7 @@ fun SettingsScreen(
     Column(
         modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = topInset),
     ) {
         Text(

@@ -427,6 +427,61 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * The foot of Home, at the padding the app actually passes (152dp plus the 22dp inset), with
+     * the floating chrome over it. The question this answers is whether the last row ends above
+     * the capsule or under it.
+     */
+    @Test
+    fun homeBottomRow() = shot("55-home-bottom") {
+        NaghamScaffold(
+            active = Destination.Listen,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            HomeScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onPlayAlbum = {},
+                onOpenLibrary = {},
+                onRequestPermission = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+                scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
+            )
+        }
+    }
+
+    /** The foot of Settings, at the padding the app passes (152dp plus the 22dp inset). */
+    @Test
+    fun settingsBottomRow() = shot("56-settings-bottom") {
+        NaghamScaffold(
+            active = Destination.Settings,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            SettingsScreen(
+                prefs = Prefs(),
+                state = state,
+                onBack = {},
+                onRescan = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+                scrollState = androidx.compose.foundation.ScrollState(initial = 100_000),
+            )
+        }
+    }
+
     @Test
     fun library() = shot("02-library") {
         NaghamScaffold(

@@ -342,7 +342,7 @@ private fun NaghamRoot() {
                     onlineLyrics = prefs.onlineLyrics,
                     onOnlineLyricsChange = { vm.setOnlineLyrics(it) },
                     topInset = topInset,
-                    bottomPadding = 210.dp + bottomInset,
+                    bottomPadding = 152.dp + bottomInset,
                 )
             }
             composable("album/{id}") { entry ->
