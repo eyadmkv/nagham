@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.eyadmkv.nagham.R
 
 /**

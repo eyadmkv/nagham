@@ -310,4 +310,5 @@
     <string name="t_search_remove_download">Remove download</string>
     <string name="t_search_submit">Search</string>
     <string name="t_more">More</string>
+    <string name="t_audio_output">Audio output</string>
 </resources>

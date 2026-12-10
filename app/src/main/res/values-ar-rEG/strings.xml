@@ -106,4 +106,5 @@
     <string name="t_search_remove_download">شيل التنزيل</string>
     <string name="t_search_submit">بحث</string>
     <string name="t_more">المزيد</string>
+    <string name="t_audio_output">إخراج الصوت</string>
 </resources>
