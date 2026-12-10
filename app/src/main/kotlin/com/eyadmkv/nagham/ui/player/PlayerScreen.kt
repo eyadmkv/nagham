@@ -152,9 +152,14 @@ fun PlayerScreen(
         durationMs = state.durationMs,
         audioVersionSwitching = false,
         qualityUpgraded = false,
-        // The queue the lifted sheet shows is Nagham's own, handed in by the caller when it has it.
-        queue = listOf(song),
-        queueIndex = 0,
+        // The lifted queue panel shows the session's queue. Nagham's queue lives in QueueStore and
+        // the media session, and the session exposes no jump, remove or move for the panel to
+        // drive, so it is handed the queue it can honestly show: none. Passing the playing track
+        // as a one-item queue made the panel claim a queue that does not exist and drew clear and
+        // reorder controls that could only do nothing. With an empty list the panel's own empty
+        // state draws no rows and disables its bulk controls.
+        queue = emptyList(),
+        queueIndex = -1,
         hasPrevious = state.hasPrevious,
         hasNext = state.hasNext,
         repeatMode = state.repeat,
