@@ -3,6 +3,8 @@
  * Modified for Nagham on 2026-12-10: BitChord declares Haptics as an expect class with a desktop
  * actual that does nothing; Nagham is Android only, so this is the one implementation and it drives
  * the vibrator directly. Package and imports rewritten.
+ * Nagham modification: the handle reads the system's touch-feedback setting at every play, which the
+ * class doc below already promised and nothing used to do.
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding source
  * ships with every build (docs/RELEASING.md).
  */
@@ -13,6 +15,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -66,11 +69,20 @@ enum class Haptic {
  * A phone without one, or with touch feedback switched off in its settings, gets a handle that
  * does nothing: every call here is best-effort, and none of them may throw into a gesture.
  */
-class Haptics(private val vibrator: Vibrator?) {
+class Haptics(
+    private val vibrator: Vibrator?,
+    /**
+     * Whether the user still wants touch feedback, asked at every play rather than read once: the
+     * setting can change while the app is running, and a handle made before the change would go on
+     * buzzing a phone whose owner has just turned that off.
+     */
+    private val feedbackEnabled: () -> Boolean = { true },
+) {
 
     fun play(haptic: Haptic) {
         val motor = vibrator ?: return
         if (!motor.hasVibrator()) return
+        if (!feedbackEnabled()) return
         runCatching { motor.vibrate(effect(haptic)) }
     }
 
@@ -99,8 +111,21 @@ class Haptics(private val vibrator: Vibrator?) {
                 @Suppress("DEPRECATION")
                 context.getSystemService(Vibrator::class.java)
             }
-            return Haptics(vibrator)
+            return Haptics(vibrator) { touchFeedbackEnabled(context) }
         }
+
+        /**
+         * The system's "touch feedback" switch, which is what the class doc above promises to
+         * respect and what nothing used to read: the vibrator itself does not care, so every
+         * transport tap buzzed a phone with feedback turned off. Absent the setting, assume on.
+         */
+        private fun touchFeedbackEnabled(context: Context): Boolean = runCatching {
+            Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.HAPTIC_FEEDBACK_ENABLED,
+                1,
+            ) != 0
+        }.getOrDefault(true)
     }
 }
 
