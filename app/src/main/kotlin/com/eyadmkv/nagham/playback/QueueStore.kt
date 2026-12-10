@@ -69,7 +69,12 @@ class FileQueueStore(private val file: File) : QueuePersistence {
     }
 
     override fun clear() {
-        runCatching { if (file.exists()) file.delete() }
+        runCatching {
+            if (file.exists()) file.delete()
+            // A delete can fail. An empty snapshot is then the next best thing: load() returns it,
+            // and the restore has nothing to put back.
+            if (file.exists()) save(QueueSnapshot())
+        }
     }
 }
 

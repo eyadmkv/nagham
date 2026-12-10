@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham
 
+import com.eyadmkv.nagham.playback.FileQueueStore
 import com.eyadmkv.nagham.playback.QueueCheckpoint
 import com.eyadmkv.nagham.playback.QueueItem
 import com.eyadmkv.nagham.playback.QueueSnapshot
@@ -44,6 +45,17 @@ class QueueStoreTest {
         assertNull(ShuffleRestore.restore(listOf("a", "b", "c"), items))
         assertNull(ShuffleRestore.restore(listOf("a", "z"), items))
         assertNull(ShuffleRestore.restore(emptyList(), items))
+    }
+
+    @Test
+    fun aClearedQueueCannotBeLoadedBack() {
+        val file = java.io.File.createTempFile("queue", ".json")
+        val store = FileQueueStore(file)
+        store.save(QueueSnapshot(items = listOf(item("a"), item("b")), index = 1, positionMs = 5_000L))
+        assertEquals(2, store.load()?.items?.size)
+        store.clear()
+        assertNull(store.load())
+        file.delete()
     }
 
     @Test

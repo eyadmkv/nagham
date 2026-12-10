@@ -198,6 +198,7 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     /** Clear the queue: playback stops and nothing is left to resume. */
     fun clearQueue() {
         val c = controller ?: return
+        clears++
         c.pause()
         c.clearMediaItems()
         queueStore.clear()
@@ -267,6 +268,12 @@ class PlaybackConnection(private val context: Context, private val settings: Set
      * the shuffle and repeat state. One position per queue occurrence, because the same song can
      * sit in the queue twice and each copy is at a different place.
      */
+    /**
+     * Bumped whenever the owner empties the player. A launch restore that started before the clear
+     * must not put the queue back, whether or not deleting the snapshot succeeded.
+     */
+    private var clears = 0
+
     private val queueStore: QueuePersistence =
         FileQueueStore(java.io.File(context.filesDir, "playback/queue.json"))
 
@@ -316,14 +323,15 @@ class PlaybackConnection(private val context: Context, private val settings: Set
     private fun restoreQueue() {
         val c = controller ?: return
         if (c.mediaItemCount > 0) return
+        val clearsBefore = clears
         // "Resume where you stopped" is a real switch: with it off the queue is still written
         // down, it is just not put back at launch, so the app opens with an empty player.
         scope.launch {
             if (!settings.flow.first().resume) return@launch
             // Reading the pref is a suspension point, so by now playback can have started, or the
             // owner can have cleared the queue. Both are checked after the wait: the snapshot is
-            // read here rather than before it, so a clear that deleted it cannot be undone.
-            if (c.mediaItemCount > 0) return@launch
+            // read here rather than before it, and a clear also invalidates this restore outright.
+            if (c.mediaItemCount > 0 || clears != clearsBefore) return@launch
             val saved = queueStore.load() ?: return@launch
             if (saved.isEmpty) return@launch
             putBack(c, saved)
