@@ -459,7 +459,10 @@ private fun Color.isCloseTo(other: Color): Boolean {
     val a = hsl()
     val b = other.hsl()
     val hueGap = abs(a[0] - b[0]).let { min(it, 360f - it) }
-    return hueGap < 15f && abs(a[2] - b[2]) < 0.12f
+    // Saturation is part of the comparison: a grey and a saturated swatch of any hue share a
+    // hue of zero and often a lightness, so on a mostly grey sleeve with one strong colour the
+    // colour was dropped as a duplicate and the mesh came back four shades of grey.
+    return hueGap < 15f && abs(a[2] - b[2]) < 0.12f && abs(a[1] - b[1]) < 0.25f
 }
 
 /** Fill the empty slots off the art itself, fanning hue and lightness out. */
