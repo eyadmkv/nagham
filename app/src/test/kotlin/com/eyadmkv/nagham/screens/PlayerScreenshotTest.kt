@@ -41,8 +41,8 @@ import com.eyadmkv.nagham.ui.Localized
 import com.eyadmkv.nagham.ui.Locales
 import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.data.settings.LastPlayerScreen
-import com.eyadmkv.nagham.data.settings.PlayerSettings
 import com.eyadmkv.nagham.ui.player.LocalLyricNanos
+import com.eyadmkv.nagham.ui.player.PlayerSettings
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
