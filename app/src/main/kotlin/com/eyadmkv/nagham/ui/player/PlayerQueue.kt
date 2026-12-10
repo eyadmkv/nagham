@@ -1249,7 +1249,9 @@ private fun InlineQueueRow(
         }
         when {
             selectionChecked != null -> Spacer(Modifier.width(24.dp))
-            !preview -> handle()
+            // Only the LTR row draws its handle here; an RTL row already drew one before the
+            // artwork, and two drag controls on one row is one too many.
+            !preview && ltr -> handle()
         }
     }
 }
