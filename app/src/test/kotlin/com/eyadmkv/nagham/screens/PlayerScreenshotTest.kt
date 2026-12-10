@@ -5,9 +5,13 @@
 package com.eyadmkv.nagham.screens
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -24,17 +28,20 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import com.eyadmkv.nagham.data.player.PlaybackPosition
 import com.eyadmkv.nagham.data.player.Song
 import com.eyadmkv.nagham.ui.player.LandscapeLyricsPane
 import com.eyadmkv.nagham.ui.player.LyricsCredit
 import com.eyadmkv.nagham.ui.player.LyricsStatusWithChange
 import com.eyadmkv.nagham.ui.player.SyncedLyricsPanel
+import com.eyadmkv.nagham.ui.player.artworkMeshColors
 import com.eyadmkv.nagham.ui.player.PlayerScreen
 import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -141,6 +148,11 @@ class PlayerScreenshotTest {
         rule.mainClock.autoAdvance = false
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
         repeat(6) { rule.mainClock.advanceTimeBy(200) }
+        capture(name)
+    }
+
+    /** Draws what is on screen now. The caller owns the clock, so this is the frame it shows. */
+    private fun capture(name: String) {
         val view = rule.activity.window.decorView
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         rule.runOnUiThread {
@@ -372,5 +384,129 @@ class PlayerScreenshotTest {
             onRepeat = {},
             lyrics = latinLyrics,
         )
+    }
+
+    // ---- artwork: a sleeve that is mostly grey with one strong colour ----
+
+    /** A cover the test draws, so its palette is known rather than found. */
+    private fun drawnCover(name: String, base: Int, patch: Int? = null): String {
+        val dir = File("build/covers").apply { mkdirs() }
+        val file = File(dir, "$name.png")
+        val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(base)
+        if (patch != null) {
+            for (x in 300 until 470) for (y in 60 until 230) bitmap.setPixel(x, y, patch)
+        }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return file.absoluteFile.toURI().toString()
+    }
+
+    private fun songFrom(title: String, artist: String, album: String, coverUri: String) = Song(
+        videoId = "local:1",
+        title = title,
+        artist = artist,
+        thumbnailUrl = coverUri,
+        durationText = "4:12",
+        albumName = album,
+    )
+
+    private fun playingState(coverUri: String) = PlayerScreenState(
+        song = songFrom("Midnight Drive", "The Long Way Home", "Night Roads", coverUri),
+        isPlaying = true,
+        positionMs = 128_000,
+        durationMs = 252_000,
+        hasNext = true,
+        hasPrevious = true,
+    )
+
+    private fun coloursOf(coverUri: String): List<Color> {
+        val bitmap = BitmapFactory.decodeFile(File(java.net.URI(coverUri)).absolutePath)
+        return artworkMeshColors(bitmap.asImageBitmap())
+    }
+
+    private fun List<Color>.saturated(): Int = count { colour ->
+        val most = maxOf(colour.red, colour.green, colour.blue)
+        val least = minOf(colour.red, colour.green, colour.blue)
+        most > 0f && (most - least) / most > 0.45f
+    }
+
+    private fun coloursText(colours: List<Color>): String = colours.joinToString {
+        "#%02X%02X%02X".format((it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt())
+    }
+
+    /**
+     * 0046: on a sleeve that is mostly grey with one strong colour, the colour was dropped as a
+     * duplicate of the grey it shares a hue with, and the mesh came back four shades of grey.
+     *
+     * The plain grey sleeve is the control. If the palette pipeline did not run in this harness at
+     * all, it would answer the stock fallback colours, which are saturated, and this fails rather
+     * than passing quietly.
+     */
+    @Test
+    fun aGreySleeveKeepsItsOneStrongColour() {
+        val greys = coloursOf(drawnCover("grey", 0xFF9A9A9A.toInt()))
+        val withRed = coloursOf(drawnCover("grey-red", 0xFF9A9A9A.toInt(), 0xFFD2202A.toInt()))
+        println("PALETTE grey = " + coloursText(greys))
+        println("PALETTE grey-red = " + coloursText(withRed))
+        assertThat(greys.saturated()).isEqualTo(0)
+        assertThat(withRed.saturated()).isAtLeast(1)
+    }
+
+    /** What that sleeve looks like under the player: the mesh drawn from its own colours. */
+    @Test
+    fun greySleeveMesh() = shot("51-mesh-grey-one-colour") {
+        PlayerScreen(
+            state = playingState(drawnCover("grey-red", 0xFF9A9A9A.toInt(), 0xFFD2202A.toInt())),
+            arabicDigits = false,
+            onClose = {},
+            onToggle = {},
+            onNext = {},
+            onPrevious = {},
+            onSeek = {},
+            onShuffle = {},
+            onRepeat = {},
+        )
+    }
+
+    /**
+     * 0049 and 0050: the landscape player between two covers whose palettes differ.
+     *
+     * A skip fades the old cover out, and because the new sleeve is not decoded yet the mesh goes
+     * to the dark fallback before the new one arrives. That is the window 0050 is about (a cover
+     * landing mid-fade used to flash the old one back to full) and the one 0049 is about for the
+     * blur layers. Frames are captured across the whole window because the decode is real work on
+     * a background thread, not clock time.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun landscapeFadeBetweenTwoCovers() {
+        val warm = drawnCover("warm", 0xFF8E3B2E.toInt())
+        val cool = drawnCover("cool", 0xFF1B3A8A.toInt())
+        installNaghamPlayerHost(rule.activity.applicationContext)
+        installNaghamAppUi()
+        rule.mainClock.autoAdvance = false
+        var state by mutableStateOf(playingState(warm))
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                PlayerScreen(
+                    state = state,
+                    arabicDigits = false,
+                    onClose = {},
+                    onToggle = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onSeek = {},
+                    onShuffle = {},
+                    onRepeat = {},
+                )
+            }
+        }
+        repeat(10) { rule.mainClock.advanceTimeBy(200) }
+        capture("52-fade-00-before")
+        rule.runOnUiThread { state = playingState(cool) }
+        for (frame in 1..12) {
+            repeat(2) { rule.mainClock.advanceTimeBy(100) }
+            capture("52-fade-%02d".format(frame))
+        }
     }
 }
