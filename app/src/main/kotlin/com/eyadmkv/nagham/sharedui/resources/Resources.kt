@@ -169,19 +169,19 @@ object Res {
     }
 
     object font {
-        const val vazirmatn_regular = R.font.cairo
+        val vazirmatn_regular = R.font.cairo
     }
 
     object drawable {
-        const val ic_player_next = R.drawable.ic_transport_next
-        const val ic_player_previous = R.drawable.ic_transport_previous
-        const val ic_player_play = R.drawable.ic_transport_play
-        const val ic_player_pause = R.drawable.ic_transport_pause
-        const val ic_lossless = R.drawable.ic_music
-        const val ic_dolby_atmos = R.drawable.ic_music
-        const val ic_google_g = R.drawable.ic_music
-        const val ic_output_buds = R.drawable.ic_headphones
-        const val ic_output_speaker = R.drawable.ic_headphones
+        val ic_player_next = R.drawable.ic_transport_next
+        val ic_player_previous = R.drawable.ic_transport_previous
+        val ic_player_play = R.drawable.ic_transport_play
+        val ic_player_pause = R.drawable.ic_transport_pause
+        val ic_lossless = R.drawable.ic_music
+        val ic_dolby_atmos = R.drawable.ic_music
+        val ic_google_g = R.drawable.ic_music
+        val ic_output_buds = R.drawable.ic_headphones
+        val ic_output_speaker = R.drawable.ic_headphones
     }
 }
 

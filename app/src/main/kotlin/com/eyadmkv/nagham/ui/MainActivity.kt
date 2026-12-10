@@ -89,6 +89,7 @@ private fun NaghamRoot() {
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory(app))
     val state by vm.state.collectAsState()
     installNaghamPlayerHost(app)
+    installNaghamAppUi()
     val prefs by vm.prefs.collectAsState()
     val player by vm.playback.collectAsState()
     val update by vm.update.collectAsState()

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.eyadmkv.nagham.data.player.Song
 import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
@@ -73,6 +74,7 @@ class PlayerScreenshotTest {
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         installNaghamPlayerHost(rule.activity.applicationContext)
+        installNaghamAppUi()
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
         rule.mainClock.advanceTimeBy(600)
         rule.waitForIdle()
