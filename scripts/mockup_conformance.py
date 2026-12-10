@@ -23,6 +23,14 @@ moves HEAD without moving the screens. The moment a commit touches a source the 
 from, or the working tree holds an uncommitted change to one, the renders on disk are refused
 again, so the exception cannot be widened into "any newer commit will do".
 
+A check also refuses to measure against anything that moved underneath the numbers. The baseline
+records the digest of every reference a measured screen is measured against and of the mapping that
+chooses them, so a redrawn mockup is refused by name instead of quietly becoming the new target.
+And every screen about to be measured has to be one the render stamp names: a PNG the run did not
+record was written by something else, and no number taken from it says anything about this
+revision. Both refusals land before the first image is read, so a refused run leaves no artifacts
+that could be mistaken for a result.
+
 Checking and writing the baseline are separate runs on purpose: a check that could also rewrite
 the file it compares against would leave a passing number behind on a failing run. The write
 itself is atomic, so an interrupted update leaves the old baseline in place rather than a
@@ -68,7 +76,15 @@ RENDER_SOURCES = (
     "gradle.properties",
     "gradle/libs.versions.toml",
     "gradle/wrapper",
+    # The workflow pins the JDK the tests run on and filters the classes that draw, and a JDK
+    # change moves glyph rasterisation. It is an input to the pixels, so it is one of these.
+    ".github/workflows",
 )
+
+# Outside all of this, and known: Robolectric downloads its android-all runtime at test time.
+# Which version is chosen is set by gradle/libs.versions.toml, which is hashed above, but the
+# downloaded artifact is not pinned by digest, so a republished image could draw different pixels
+# with no commit behind it. Pinning it belongs to the build's dependency handling, not here.
 # How far past its baseline a screen may drift, in percentage points, before the check fails.
 SLACK = 1.0
 # Coarse grid used to say where a screen differs, in cells of 90x90 px at 3x.
@@ -85,6 +101,101 @@ def load_baseline():
         return {}
     with open(BASELINE, encoding="utf-8") as f:
         return json.load(f).get("screens", {})
+
+
+def load_baseline_file():
+    """The baseline as written: the numbers, and the references they were measured against."""
+    if not os.path.exists(BASELINE):
+        return {}
+    with open(BASELINE, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def reference_bindings(refs):
+    """The digest of every reference a measured screen is measured against, and of the mapping.
+
+    A number in the baseline means "this render was this far from that file". If the file can
+    change without the baseline noticing, the number quietly means something else, and a redraw
+    that lands inside the slack passes as though nothing moved.
+    """
+    bound = {}
+    for rec in refs["screens"]:
+        if rec["status"] != "measured" or not rec.get("reference"):
+            continue
+        path = os.path.join(MOCKUPS, rec["reference"])
+        if os.path.exists(path):
+            bound[rec["reference"]] = sha256_file(path)
+    return bound, sha256_file(REFS)
+
+
+def reference_refusal(refs, baseline_file):
+    """Why the references on disk are not the ones the baseline was measured against, or None."""
+    bound, index = reference_bindings(refs)
+    recorded = baseline_file.get("references")
+    if not isinstance(recorded, dict) or not recorded:
+        return (
+            "the baseline records no reference digests, so every number in it could belong to a "
+            "mockup that has been redrawn since. Run --write-baseline from a render set that is "
+            "this revision's to bind them."
+        )
+    if baseline_file.get("references_index") != index:
+        return (
+            "the reference mapping changed: mockups/conformance-references.json is %s and the "
+            "baseline was recorded against %s, so a screen may now be measured against a "
+            "different mockup than its number came from. Run --write-baseline if the new "
+            "mapping is the approved one."
+            % (index[:12], str(baseline_file.get("references_index"))[:12])
+        )
+    users = {}
+    for rec in refs["screens"]:
+        if rec.get("reference"):
+            users.setdefault(rec["reference"], []).append(rec["screen"])
+    changed, unbound = [], []
+    for name, digest in sorted(bound.items()):
+        who = ", ".join(users.get(name, ["?"]))
+        if name not in recorded:
+            unbound.append("%s (measured for %s)" % (name, who))
+        elif recorded[name] != digest:
+            changed.append(
+                "%s (measured for %s): baseline %s, on disk %s"
+                % (name, who, recorded[name][:12], digest[:12])
+            )
+    if not changed and not unbound:
+        return None
+    parts = []
+    if changed:
+        parts.append("changed since the baseline: " + "; ".join(changed))
+    if unbound:
+        parts.append("not bound by the baseline: " + "; ".join(unbound))
+    return (
+        "the references on disk are not the ones the baseline was measured against, so its "
+        "numbers no longer mean what they say. " + ". ".join(parts)
+        + ". If the redraw is the approved reference, run --write-baseline."
+    )
+
+
+def unnamed_measured(refs, snapshot):
+    """Screens this run would measure that the render stamp does not name.
+
+    The stamp lists what the run drew. A render it does not name was written by something else -
+    another test class, another run, a file left behind - and nothing ties it to this revision.
+    """
+    named = set((snapshot or (None, None, None, None, ()))[4] or ())
+    out = []
+    for rec in refs["screens"]:
+        if rec["status"] != "measured" or not rec.get("reference"):
+            continue
+        if rec["shot"] not in named:
+            out.append("%s (%s.png)" % (rec["screen"], rec["shot"]))
+    return out
 
 
 def git_head():
@@ -402,7 +513,29 @@ def main():
         # if the write ever learns to skip validation again, it must not claim verified numbers.
 
     refs = load_refs()
-    baseline = load_baseline()
+    baseline_file = load_baseline_file()
+    baseline = baseline_file.get("screens", {})
+
+    if args.check or args.write_baseline:
+        # Two more ways a comparison can pass while comparing the wrong things: a render the
+        # stamp never named, and a reference that moved after the number was taken. Both refuse
+        # before anything is measured, so a refused run leaves no artifacts to mistake for a
+        # result.
+        if not args.allow_stale_renders:
+            unnamed = unnamed_measured(refs, stamped_before)
+            if unnamed:
+                print(
+                    "%s refused: the render stamp does not name %d screen(s) this run would "
+                    "measure: %s. The run that drew them did not record them, so nothing here "
+                    "can say they are this revision's screens." % (verb, len(unnamed), ", ".join(unnamed))
+                )
+                return 1
+        if args.check:
+            refusal = reference_refusal(refs, baseline_file)
+            if refusal:
+                print("check refused: " + refusal)
+                return 1
+
     os.makedirs(OUT, exist_ok=True)
 
     rows = []
@@ -551,6 +684,7 @@ def main():
                 % (len(uncovered), len(required), ", ".join(uncovered))
             )
             return 1
+        bound, index = reference_bindings(refs)
         payload = {
             "note": "The diff percentage each measured screen had in the render set this file "
                     "was last written from, recorded against the commit below. It is a drift "
@@ -558,7 +692,10 @@ def main():
                     "it is 28% away from its mockup and no further away than it was that day. "
                     "Screens marked pending in conformance-references.json are deliberately "
                     "absent: their approved reference is being replaced, so a number from "
-                    "today would bless the wrong design.",
+                    "today would bless the wrong design. references and references_index are the "
+                    "digests of the mockups and of the mapping these numbers were measured "
+                    "against: a check refuses to measure against a reference that has moved "
+                    "since, because the number would no longer mean what it says.",
             "tolerance": TOLERANCE,
             # A write under --allow-stale-renders was not validated against HEAD, so it does not
             # get to claim HEAD produced these numbers: it records the commit the renders say
@@ -568,6 +705,8 @@ def main():
             "measured_at": validated_head if verified else (stamped_before or (None,))[0],
             "verified": verified,
             "screens": new_baseline,
+            "references": bound,
+            "references_index": index,
         }
         # Written beside the real file and swapped in, so a run that dies mid-write leaves the
         # previous baseline readable instead of a half-written one. The temporary file carries a
