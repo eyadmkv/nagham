@@ -132,6 +132,17 @@ interface PlayerHost {
     /** The Listen Together party this device is in, as the player draws it. */
     val party: StateFlow<PartyUi>
 
+    /**
+     * Whether this host can translate or romanize lyrics at all.
+     *
+     * Declared so the player can draw the two toggles in the state that is true of the host it is
+     * running on: a host that always answers [LyricsTranslationResult.Unavailable] must not offer a
+     * control that can only fail. It exists for a host that can do the work, not to claim this one
+     * can.
+     */
+    val canTranslateLyrics: Boolean
+        get() = false
+
     suspend fun translateLyrics(
         trackId: String,
         lines: List<LyricLine>,

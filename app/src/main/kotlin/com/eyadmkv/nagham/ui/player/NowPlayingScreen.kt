@@ -4409,7 +4409,11 @@ fun NowPlayingScreen(
                                     RomanizationToggleButton(
                                         state = lyricsTranslation.romanizationState,
                                         showingRomanization = lyricsTranslation.showingRomanization,
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                        // Also on whether the host can do the work: this one
+                                        // answers Unavailable to every request, so the toggle is
+                                        // drawn disabled rather than tappable and always failing.
+                                        enabled = translateShown && !lyrics.isNullOrEmpty() &&
+                                            PlayerPlatform.host.canTranslateLyrics,
                                         onClick = lyricsTranslation.toggleRomanization,
                                     )
                                 }
@@ -4422,8 +4426,10 @@ fun NowPlayingScreen(
                                         state = lyricsTranslation.translationState,
                                         showingTranslation = lyricsTranslation.showingTranslation,
                                         // Not tappable on the way out: a disc at 20%
-                                        // opacity is on its way to gone, not a target.
-                                        enabled = translateShown && !lyrics.isNullOrEmpty(),
+                                        // opacity is on its way to gone, not a target. Nor on a
+                                        // host that cannot translate at all.
+                                        enabled = translateShown && !lyrics.isNullOrEmpty() &&
+                                            PlayerPlatform.host.canTranslateLyrics,
                                         onClick = lyricsTranslation.toggleTranslation,
                                     )
                                 }
