@@ -119,6 +119,13 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -541,6 +548,12 @@ private data class TranslationParticle(
 )
 
 /**
+ * The provider whose lyrics are on screen, and the page its terms ask to be linked to wherever
+ * its words are shown. [name] is what the status line already calls it.
+ */
+internal data class LyricsCredit(val name: String, val url: String)
+
+/**
  * Source/status caption, with the provider chooser hung off the caption itself.
  *
  * The provider's name is the one line here that names something the reader can
@@ -556,15 +569,50 @@ internal fun LyricsStatusWithChange(
     status: String,
     /** Present when [status] names something the reader can switch away from. */
     onStatusClick: (() -> Unit)? = null,
+    /**
+     * The provider the credit is owed to. Its name becomes the one part of the line that is a
+     * link, because several providers' terms require a link wherever their words appear; the
+     * rest of the line still opens the chooser.
+     */
+    credit: LyricsCredit? = null,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    val uriHandler = LocalUriHandler.current
+    val linked = remember(status, credit) {
+        if (credit == null) {
+            null
+        } else {
+            val index = status.indexOf(credit.name)
+            if (index < 0) {
+                null
+            } else {
+                buildAnnotatedString {
+                    append(status.substring(0, index))
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = credit.url,
+                            styles = TextLinkStyles(
+                                style = SpanStyle(textDecoration = TextDecoration.Underline),
+                            ),
+                            linkInteractionListener = {
+                                // A device with no browser to open leaves the credit as text
+                                // rather than taking the player down with it.
+                                runCatching { uriHandler.openUri(credit.url) }
+                            },
+                        ),
+                    ) { append(credit.name) }
+                    append(status.substring(index + credit.name.length))
+                }
+            }
+        }
+    }
     Row(
         modifier = modifier.additiveChrome(LocalPlayerChrome.current),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = status,
+            text = linked ?: AnnotatedString(status),
             style = MaterialTheme.typography.titleMedium,
             color = chromeWhite(0.55f),
             textDecoration = if (onStatusClick != null) TextDecoration.Underline else null,
@@ -3115,6 +3163,8 @@ internal class LyricsTranslationUi(
     val reduceMotion: Boolean,
     /** The line naming the lyrics' source, or what the translation is doing. */
     val status: String,
+    /** The provider to credit with a link, when the line is naming one. */
+    val credit: LyricsCredit? = null,
     val toggleTranslation: () -> Unit,
     val toggleRomanization: () -> Unit,
 )
@@ -3340,6 +3390,7 @@ internal fun rememberLyricsTranslation(
         transition = translationTransition,
         reduceMotion = reduceTranslationMotion,
         status = status,
+        credit = lyricsSource?.creditUrl?.let { LyricsCredit(lyricsSource.label, "https://$it") },
         toggleTranslation = toggleTranslation,
         toggleRomanization = toggleRomanization,
     )

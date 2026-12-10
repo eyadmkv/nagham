@@ -2631,6 +2631,7 @@ fun NowPlayingScreen(
                             // one lyric set and keeps no per-provider state - so the caption no longer opens a
                             // sheet that could not switch anything.
                             onStatusClick = {},
+                            credit = lyricsTranslation.credit,
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
@@ -4617,6 +4618,7 @@ fun NowPlayingScreen(
                         LyricsStatusWithChange(
                             status = lyricsTranslation.status,
                             onStatusClick = {},
+                            credit = lyricsTranslation.credit,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .offset(y = 6.dp)

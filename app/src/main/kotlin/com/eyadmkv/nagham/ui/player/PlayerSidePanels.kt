@@ -89,6 +89,7 @@ fun LyricsSidePanel(
                 // one lyric set and keeps no per-provider state - so the caption no longer opens a
                 // sheet that could not switch anything.
                 onStatusClick = {},
+                credit = lyricsTranslation.credit,
                 romanizationToggle = {
                     RomanizationToggleButton(
                         state = lyricsTranslation.romanizationState,
