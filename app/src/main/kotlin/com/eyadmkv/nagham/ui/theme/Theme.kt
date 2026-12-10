@@ -78,7 +78,12 @@ fun NaghamTheme(
         val artwork = playingArtwork?.takeIf { it.isNotBlank() }?.let {
             rememberArtworkThemePalette(it, dark, reduceArtworkMotion)
         }
-        MaterialTheme(colorScheme = artwork?.applyTo(scheme) ?: scheme, typography = NaghamTypography, content = content)
+        val effective = artwork?.applyTo(scheme) ?: scheme
+        // An artwork theme can turn the page pale while the app was always dark, so the bar's
+        // glyphs follow the surface they sit on instead of a fixed assumption. The player sets
+        // its own light glyphs afterwards, because its top band carries a scrim for them.
+        StatusBarIcons(dark = effective.background.luminance() > 0.5f)
+        MaterialTheme(colorScheme = effective, typography = NaghamTypography, content = content)
     }
 }
 
