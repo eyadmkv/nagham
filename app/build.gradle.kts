@@ -156,6 +156,9 @@ dependencies {
     implementation(libs.haze.materials)
     // Streaming: the protocol lives in InnerTubeX, the app owns the token and the player.
     implementation(libs.innertubex)
+    // The YouTube Music session cookie is a credential: it lives in EncryptedSharedPreferences,
+    // not in the settings file that Android auto-backup copies off the device.
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // The library brings ktor-client-core but no engine.
     implementation(libs.ktor.client.okhttp)
     // It also sends every request body as a @Serializable object, which ktor can only serialize
