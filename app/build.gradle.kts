@@ -20,6 +20,22 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// The commit the screenshot harness stamps its renders with, and whether the tree it drew from
+// was clean. A render set that cannot say which commit drew it is one the conformance script
+// refuses to check, so an unknown answer has to be sayable rather than silently absent.
+val gitSha: String = runCatching {
+    providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
+}.getOrDefault("")
+// Three answers, not two: a status read that fails must not look like a clean tree. Untracked
+// files are asked for explicitly, because status.showUntrackedFiles=no in someone's config would
+// otherwise hide a new source file and stamp the renders clean.
+val gitState: String = runCatching {
+    val status = providers.exec {
+        commandLine("git", "status", "--porcelain", "--untracked-files=all")
+    }.standardOutput.asText.get().trim()
+    if (status.isEmpty()) "clean" else "dirty"
+}.getOrDefault("unknown")
+
 android {
     namespace = "com.eyadmkv.nagham"
     compileSdk = 37
@@ -88,14 +104,41 @@ android {
             // them on the unit-test classpath.
             isIncludeAndroidResources = true
             all {
-                // Robolectric with native graphics draws a whole Compose screen; the default
-                // 512m heap cannot hold one.
+                // The screenshot harness draws 1080x2340 bitmaps through Robolectric's native
+                // graphics, and the player screen is a whole Compose tree with haze and a
+                // decoding cover on top of that. The default 512m cannot hold either; the higher
+                // of the two ceilings that worked on each branch covers both, and it is kept
+                // explicit so a workstation and CI agree.
                 it.maxHeapSize = "1250m"
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
                 // MockK instruments the class under test through a self-attaching agent.
                 it.jvmArgs("-Djdk.attach.allowAttachSelf=true", "-XX:+EnableDynamicAgentLoading")
+                // A filtered run leaves the screenshots it did not draw from an earlier run in
+                // build/screens, and the conformance script would measure that older file and
+                // pass without having measured this revision. The directory is emptied before
+                // every test run, so what the script sees is only what the run just drew.
+                it.doFirst {
+                    val screens = it.project.layout.buildDirectory.dir("screens")
+                    it.project.delete(screens)
+                }
+                // What the run stamps its renders with: the commit, and whether the tree it drew
+                // from was clean. Empty means git could not be read, which the stamp says out
+                // loud instead of guessing a revision.
+                it.systemProperty("nagham.gitSha", gitSha)
+                it.systemProperty("nagham.gitState", gitState)
+                // The screenshots are a declared output, so deleting build/screens makes the task
+                // out of date and draws them again instead of leaving the check with no stamp.
+                it.outputs.dir(it.project.layout.buildDirectory.dir("screens"))
+                // And the task is never restored from cache: a cached run would hand the check a
+                // stamp from whichever commit filled the cache.
+                it.outputs.cacheIf { false }
+                // The commit is an input, not just something the run writes down. Without this a
+                // commit that changes no test input leaves the task UP-TO-DATE, and the check
+                // would be handed yesterday's stamp for today's HEAD.
+                it.inputs.property("nagham.gitSha", gitSha)
+
             }
         }
     }

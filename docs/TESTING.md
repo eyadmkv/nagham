@@ -22,14 +22,45 @@ prove.
 
 This is the part that keeps the build honest against `../mockups/screens/`.
 
-- Render each of the seven screens in Robolectric/Paparazzi at 360×780dp, 3× density,
-  with the committed warm scheme and a fixed fake library (the same album art and track
-  names the mockups use, from `../mockups/art/`).
-- Compare against `../mockups/screens/NN-*.png` with a small per-pixel tolerance, and fail the
-  build on drift.
-- Golden images are regenerated only when a design change is approved, and the mockups are
-  updated in the same commit. A build that changes the look without changing the mockups is
-  a failing build.
+- `ScreenshotTest` renders the real composables off-device with Robolectric at the mockup
+  resolution, 360×780dp at 480dpi = 1080×2340px, with the committed warm scheme and a fixed
+  fake library (the same album art and track names the mockups use, from `../mockups/art/`).
+  It writes one PNG per screen to `app/build/screens/`.
+- The test task empties `app/build/screens/` before every run, so a filtered or interrupted run
+  cannot leave an older PNG behind for the conformance script to measure and pass. What the
+  script sees is only what the run just drew; a screen with no render is a failure in check
+  mode, not a silent pass.
+- Each run also writes `app/build/screens/renders.json`: the commit Gradle read from git, whether
+  the tree was clean, and the list of screens it drew. `--check` refuses a render set it cannot
+  tie to HEAD, and says which case it hit, because a render drawn at an earlier revision can sit
+  inside the pixel threshold and pass while showing the wrong screen. The cases are: no stamp,
+  an unreadable stamp, a dirty tree, a tree whose cleanliness could not be read, an unreadable
+  git, or a different commit. Each message says to run the tests again rather than printing a
+  diff. `--allow-stale-renders` measures anyway and prints that the result proves nothing about
+  HEAD; it is for a local look at a tree that is not ready to commit.
+- Cleanliness has three answers, not two. `git status --porcelain --untracked-files=all` is asked
+  for untracked files explicitly, because a `status.showUntrackedFiles=no` config would otherwise
+  hide a new source file, and a status read that fails is stamped as unknown rather than clean.
+- `build/screens` is a declared output of the test task, so deleting it makes the task out of
+  date instead of leaving the check with no stamp, and the task is never restored from the build
+  cache: a cached run would hand the check a stamp from whichever commit filled the cache.
+- `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
+  reference for that screen, measures the share of pixels that differ by more than 10 levels on
+  any channel, and writes a side-by-side, a diff and the numbers into
+  `app/build/mockup-conformance/`, with `summary.md` ranked by how far off each screen is.
+- Which mockup is the reference is a record per screen in
+  `mockups/conformance-references.json`: the file, the language, the state the render shows,
+  and why a screen is pending. A screen whose approved design is being replaced is marked
+  pending, is not measured, and cannot set a baseline. A golden taken from today's
+  implementation proves stability, not fidelity.
+- `mockups/conformance-baseline.json` holds the diff each measured screen had when the harness
+  landed. `--check` fails when a screen drifts more than one percentage point past its
+  baseline, so a change that moves a screen away from its mockup is a failing build. Nothing
+  else regenerates the baseline: a design change updates the mockup and the baseline in the
+  same commit. `--check` and `--write-baseline` are separate runs, and the script refuses to
+  do both at once: a check that could rewrite the file it compares against would leave a
+  passing number behind on a failing run. The write swaps a finished file in, so an
+  interrupted update leaves the old baseline readable.
 - A second run with the cool scheme (`-b` renders) checks that no screen has a hardcoded
   colour: anything that does not re-theme shows up as a diff.
 
