@@ -574,6 +574,8 @@ private fun NaghamRoot() {
                 // the scan retired is never stored and counted but unshowable. A request that
                 // arrives mid-scan waits for the scan instead of being thrown away.
                 var waitingForScan by remember { mutableStateOf(false) }
+                // state.loading alone cannot tell a finished scan from one that never ran or
+                // failed; state.scanned is only set by a scan that succeeded.
                 val commit: () -> Unit = {
                     val known = state.library.tracks
                     val seeds = asked.filter { id -> known.any { it.id == id } }
@@ -583,8 +585,8 @@ private fun NaghamRoot() {
                         nav.navigate("playlist/$id")
                     }
                 }
-                LaunchedEffect(state.loading, waitingForScan) {
-                    if (waitingForScan && !state.loading) {
+                LaunchedEffect(state.scanned, waitingForScan) {
+                    if (waitingForScan && state.scanned) {
                         waitingForScan = false
                         commit()
                     }
@@ -593,7 +595,13 @@ private fun NaghamRoot() {
                     name = newName,
                     onNameChange = { newName = it },
                     onCreate = {
-                        if (asked.isNotEmpty() && state.loading) waitingForScan = true else commit()
+                        if (asked.isNotEmpty() && !state.scanned) {
+                            // Ask for a scan and let the effect above create once it succeeds.
+                            waitingForScan = true
+                            if (!state.loading) vm.refresh()
+                        } else {
+                            commit()
+                        }
                     },
                     onCancel = { nav.popBackStack() },
                     topInset = topInset,

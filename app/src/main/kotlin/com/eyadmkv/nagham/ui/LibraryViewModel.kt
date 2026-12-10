@@ -20,6 +20,8 @@ data class LibraryState(
     val permission: Boolean = false,
     val loading: Boolean = false,
     val library: Library = Library.Empty,
+    /** True only once a scan has actually succeeded, so callers can tell it from "not yet". */
+    val scanned: Boolean = false,
 )
 
 class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
@@ -99,8 +101,14 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     fun refresh() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true) }
-            val library = runCatching { app.media.scan() }.getOrElse { Library.Empty }
-            _state.update { it.copy(library = library, loading = false) }
+            val result = runCatching { app.media.scan() }
+            _state.update {
+                it.copy(
+                    library = result.getOrElse { Library.Empty },
+                    loading = false,
+                    scanned = result.isSuccess,
+                )
+            }
         }
     }
 
