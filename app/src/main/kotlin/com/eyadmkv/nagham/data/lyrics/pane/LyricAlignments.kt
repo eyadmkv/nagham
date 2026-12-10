@@ -1,4 +1,4 @@
-package com.eyadmkv.nagham.data.lyrics
+package com.eyadmkv.nagham.data.lyrics.pane
 
 /** `ttm:agent` types, as both TTML and LyricsPlus name them. */
 private const val PERSON = "person"

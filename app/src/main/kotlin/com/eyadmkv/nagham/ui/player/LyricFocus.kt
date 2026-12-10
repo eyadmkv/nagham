@@ -1,6 +1,6 @@
 package com.eyadmkv.nagham.ui.player
 
-import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 
 /** Keep every unfinished vocal visible, including overlaps spanning more than two rows. */
 internal fun activeLyricRows(lines: List<LyricLine>, positionMs: Long): List<Int> {

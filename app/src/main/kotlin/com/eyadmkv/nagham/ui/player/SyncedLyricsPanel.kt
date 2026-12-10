@@ -2,7 +2,7 @@ package com.eyadmkv.nagham.ui.player
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 import com.eyadmkv.nagham.playback.PlaybackPosition
 
 /**

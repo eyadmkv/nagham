@@ -9,7 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
 import com.eyadmkv.nagham.data.model.Song
 import com.eyadmkv.nagham.playback.PlaybackPosition

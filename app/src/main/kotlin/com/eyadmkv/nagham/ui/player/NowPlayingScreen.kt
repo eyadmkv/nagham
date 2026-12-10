@@ -164,7 +164,7 @@ import com.eyadmkv.nagham.ui.icons.BitChordIcons
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.eyadmkv.nagham.data.canvas.CanvasArtwork
 import com.eyadmkv.nagham.data.canvas.CanvasSource
-import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
 import com.eyadmkv.nagham.data.settings.LastPlayerScreen
 import com.eyadmkv.nagham.data.settings.PlayerTheme

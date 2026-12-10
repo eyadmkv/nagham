@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.eyadmkv.nagham.data.lyrics.LyricLine
+import com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 import com.eyadmkv.nagham.data.model.Song
 import com.eyadmkv.nagham.sharedui.resources.Res
 import com.eyadmkv.nagham.sharedui.resources.cancel

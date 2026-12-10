@@ -1,4 +1,4 @@
-package com.eyadmkv.nagham.data.lyrics
+package com.eyadmkv.nagham.data.lyrics.pane
 
 /**
  * One word of a line, with the stretch of the song it is sung over.

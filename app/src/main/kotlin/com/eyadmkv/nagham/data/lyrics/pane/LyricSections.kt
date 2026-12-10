@@ -1,4 +1,4 @@
-package com.eyadmkv.nagham.data.lyrics
+package com.eyadmkv.nagham.data.lyrics.pane
 
 /**
  * Whether a plain lyric line is one of Genius's section markers — `[Chorus]`,

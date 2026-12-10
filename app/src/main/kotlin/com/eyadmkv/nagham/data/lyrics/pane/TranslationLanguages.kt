@@ -1,4 +1,4 @@
-package com.eyadmkv.nagham.data.lyrics
+package com.eyadmkv.nagham.data.lyrics.pane
 
 import java.util.Locale
 
