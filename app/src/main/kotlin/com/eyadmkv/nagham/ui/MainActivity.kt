@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -106,6 +107,9 @@ private fun NaghamRoot() {
     val playlistCounts by vm.playlistCounts.collectAsState()
     val words by vm.lyrics.collectAsState()
     val wordsLookup by vm.lyricsLookup.collectAsState()
+    // The artist lookup behind a credit line is a request; the player is closed before it runs, so
+    // this scope outlives the tap and the answer still opens the page.
+    val navScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setPermission(granted)
@@ -1008,6 +1012,69 @@ private fun NaghamRoot() {
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     onMore = { nav.navigate("sheet/more") },
+                    // BitChord's player closes first and then opens the release, so the page is
+                    // pushed over whatever was under the player and back returns there. A file's
+                    // album id is MediaStore's and opens Nagham's own album screen; a stream's is
+                    // YouTube's browse id and opens the same browse page a search row opens.
+                    onOpenAlbum = { id ->
+                        nav.popBackStack()
+                        val localAlbum = id.toLongOrNull()
+                        if (localAlbum != null) {
+                            nav.navigate("album/" + localAlbum)
+                        } else {
+                            nav.navigate(
+                                browseRouteOf(
+                                    id = id,
+                                    title = player.album ?: player.title,
+                                    sub = player.artist,
+                                    art = player.artUri,
+                                    kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ALBUM,
+                                ),
+                            )
+                        }
+                    },
+                    // A credit with a channel id opens that page straight away. The rest go by
+                    // name, the way BitChord's do: a lookup that opens a page only when the answer
+                    // is that name exactly, and a toast when it is not - a wrong artist's page is
+                    // worse than none. A file on the phone goes to Nagham's own artist screen
+                    // instead, because that is the page the library already has for it.
+                    onOpenArtist = { id, name ->
+                        nav.popBackStack()
+                        if (id != null) {
+                            nav.navigate(
+                                browseRouteOf(
+                                    id = id,
+                                    title = name,
+                                    sub = "",
+                                    art = null,
+                                    kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ARTIST,
+                                ),
+                            )
+                        } else if (!player.isStream && name.isNotBlank()) {
+                            nav.navigate("artist/" + android.net.Uri.encode(name))
+                        } else if (name.isNotBlank()) {
+                            navScope.launch {
+                                val found = app.streaming.findArtistPageId(name).getOrNull()
+                                if (found != null) {
+                                    nav.navigate(
+                                        browseRouteOf(
+                                            id = found,
+                                            title = name,
+                                            sub = "",
+                                            art = null,
+                                            kind = com.eyadmkv.nagham.data.streaming.BrowseKind.ARTIST,
+                                        ),
+                                    )
+                                } else {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        S.s211,
+                                        android.widget.Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            }
+                        }
+                    },
                     lyrics = words,
                     // The pane ends on a finding when the chain comes back with nothing; without
                     // this it waits on the placeholder forever, because a null [words] is also
@@ -1058,8 +1125,21 @@ private fun sheetOut(reduce: Boolean) =
  * slash in a name or a long artwork url cannot break the path or the query.
  */
 private fun browseRoute(row: com.eyadmkv.nagham.data.streaming.RemoteBrowse): String =
-    "browse/" + android.net.Uri.encode(row.id) +
-        "?title=" + android.net.Uri.encode(row.title) +
-        "&sub=" + android.net.Uri.encode(row.subtitle) +
-        "&art=" + android.net.Uri.encode(row.thumbnailUrl.orEmpty()) +
-        "&kind=" + row.kind.name
+    browseRouteOf(row.id, row.title, row.subtitle, row.thumbnailUrl, row.kind)
+
+/**
+ * The same route from parts, for a page the player opens: it holds an id and the names it is
+ * already drawing, not a search row.
+ */
+private fun browseRouteOf(
+    id: String,
+    title: String,
+    sub: String,
+    art: String?,
+    kind: com.eyadmkv.nagham.data.streaming.BrowseKind,
+): String =
+    "browse/" + android.net.Uri.encode(id) +
+        "?title=" + android.net.Uri.encode(title) +
+        "&sub=" + android.net.Uri.encode(sub) +
+        "&art=" + android.net.Uri.encode(art.orEmpty()) +
+        "&kind=" + kind.name

@@ -23,6 +23,11 @@ data class RemoteSong(
     val album: String?,
     val durationMs: Long,
     val thumbnailUrl: String?,
+    /**
+     * The album's own browse id, when the row linked one. A search row usually does; a row on an
+     * album page usually does not, because the album is the page it is already on.
+     */
+    val albumId: String? = null,
 )
 
 data class RemotePage(
@@ -36,6 +41,23 @@ data class RemotePage(
      * screen can open, and what a search is allowed to remember as a recent entity.
      */
     val browse: List<RemoteBrowse> = emptyList(),
+    /**
+     * The page's titled shelves, in page order: an artist's albums, singles, videos, related
+     * artists, each under the title YouTube gave it. A search page has none; an artist page is
+     * mostly these.
+     */
+    val sections: List<RemoteSection> = emptyList(),
+)
+
+/**
+ * One titled shelf on a page, with the rows it draws.
+ *
+ * The title is YouTube's own ("Albums", "Singles and EPs", "Fans might also like"), so it is
+ * drawn as it comes rather than translated or renamed.
+ */
+data class RemoteSection(
+    val title: String,
+    val items: List<RemoteBrowse>,
 )
 
 /**

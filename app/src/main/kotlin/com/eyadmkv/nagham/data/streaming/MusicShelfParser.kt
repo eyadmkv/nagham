@@ -26,12 +26,20 @@ object MusicShelfParser {
             ?: return RemotePage(emptyList())
         val songs = LinkedHashMap<String, RemoteSong>()
         val browse = LinkedHashMap<String, RemoteBrowse>()
+        val sections = LinkedHashMap<String, RemoteSection>()
         var continuation: String? = null
 
         fun walk(element: JsonElement?) {
             when (element) {
                 is JsonArray -> element.forEach { walk(it) }
                 is JsonObject -> {
+                    // A page's shelves are their own renderer, with the title above them in the
+                    // header rather than in the rows. Read here so a page that is nothing but
+                    // shelves still comes back with something to draw.
+                    val carousel = element["musicCarouselShelfRenderer"]
+                    if (carousel is JsonObject) {
+                        carouselSection(carousel)?.let { sections[it.title] = it }
+                    }
                     val row = element["musicResponsiveListItemRenderer"]
                     if (row is JsonObject) {
                         // A row is either something that plays (it carries a video id) or
@@ -58,7 +66,7 @@ object MusicShelfParser {
         }
 
         walk(root)
-        return RemotePage(songs.values.toList(), continuation, browse.values.toList())
+        return RemotePage(songs.values.toList(), continuation, browse.values.toList(), sections.values.toList())
     }
 
     /**
@@ -151,6 +159,7 @@ object MusicShelfParser {
             album = album,
             durationMs = durationMs,
             thumbnailUrl = thumbnail,
+            albumId = albumBrowseId(row),
         )
     }
 
@@ -241,6 +250,82 @@ object MusicShelfParser {
         val width = match.groupValues[1].toIntOrNull() ?: return url
         if (width >= min) return url
         return url.replaceRange(match.range, "=w$min-h$min")
+    }
+
+    /**
+     * A carousel on a page: the title YouTube gave it, and the items under it. A carousel with no
+     * title or no rows is not a shelf worth drawing, so it is dropped rather than drawn empty.
+     */
+    private fun carouselSection(carousel: JsonObject): RemoteSection? {
+        val header = (carousel["header"] as? JsonObject)
+            ?.get("musicCarouselShelfBasicHeaderRenderer") as? JsonObject
+        val title = runsText(header?.get("title")) ?: return null
+        val contents = carousel["contents"] as? JsonArray ?: return null
+        val items = contents.mapNotNull { element -> twoRowItem(element as? JsonObject) }
+        if (items.isEmpty()) return null
+        return RemoteSection(title, items)
+    }
+
+    /**
+     * One item in a carousel: an album, a single, a video, a related artist or a playlist. It has
+     * its own renderer rather than the list row a search page uses, so its lines and its endpoint
+     * are read from there.
+     */
+    private fun twoRowItem(element: JsonObject?): RemoteBrowse? {
+        val row = element?.get("musicTwoRowItemRenderer") as? JsonObject ?: return null
+        val title = runsText(row["title"]) ?: return null
+        val subtitle = runsText(row["subtitle"]) ?: runsText(row["subtitle2"]).orEmpty()
+        val id = row.text("navigationEndpoint", "browseEndpoint", "browseId")
+            ?: row.text("title", "runs", "0", "navigationEndpoint", "browseEndpoint", "browseId")
+            ?: return null
+        val thumbnail = (row["thumbnailRenderer"] as? JsonObject)
+            ?.let { it["musicThumbnailRenderer"] as? JsonObject }
+            ?.let { it["thumbnail"] as? JsonObject }
+            ?.let { it["thumbnails"] as? JsonArray }
+            ?.let { largestThumbnail(it) }
+        return RemoteBrowse(
+            id = id,
+            title = title,
+            subtitle = subtitle,
+            thumbnailUrl = thumbnail,
+            kind = kindOf(id),
+        )
+    }
+
+    /** A text field made of runs, joined: a shelf's title, a carousel item's own lines. */
+    private fun runsText(node: JsonElement?): String? {
+        val runs = (node as? JsonObject)?.get("runs") as? JsonArray ?: return null
+        val text = runs.joinToString("") { run ->
+            ((run as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty()
+        }.trim()
+        return text.ifEmpty { null }
+    }
+
+    /**
+     * The album a song row belongs to, when the row links one: the album is a browse endpoint
+     * inside the row's own text runs, and `MPRE` is an album and nothing else in a song row.
+     */
+    private fun albumBrowseId(row: JsonObject): String? {
+        var found: String? = null
+        fun visit(element: JsonElement?) {
+            if (found != null) return
+            when (element) {
+                is JsonObject -> {
+                    val id = (element["browseEndpoint"] as? JsonObject)
+                        ?.get("browseId") as? JsonPrimitive
+                    val value = id?.contentOrNull
+                    if (value != null && value.startsWith("MPRE")) {
+                        found = value
+                        return
+                    }
+                    element.values.forEach { visit(it) }
+                }
+                is JsonArray -> element.forEach { visit(it) }
+                else -> Unit
+            }
+        }
+        visit(row)
+        return found
     }
 
     private fun JsonObject.text(vararg path: String): String? {

@@ -64,6 +64,27 @@ class StreamingRepository(context: Context) {
         runCatching { client.search(query, params, continuation) }
             .recoverCatching { throw it.classified() }
 
+    /**
+     * The artist page whose own name is exactly [name], or null.
+     *
+     * A credit with no channel id behind it - every streamed track's artist, and most second
+     * credits - has to be looked up by name, and a name search answers with whoever YouTube ranks
+     * first. Opening that would put a stranger's face behind the track, so only a row whose title
+     * is the same name after [normalizedArtistName] counts, and nothing opens on a miss. Copied
+     * from BitChord's `YtMusicRepository.findArtistPageId` (GPL-3.0, commit 06b6585).
+     *
+     * Two different artists who spell their name the same way are not told apart here: the first
+     * exact match is the one that opens.
+     */
+    suspend fun findArtistPageId(name: String): Result<String?> = runCatching {
+        val wanted = normalizedArtistName(name)
+        if (wanted.isEmpty()) return@runCatching null
+        search(name, SearchFilter.ARTISTS.params).getOrThrow()
+            .browse
+            .firstOrNull { it.kind == BrowseKind.ARTIST && normalizedArtistName(it.title) == wanted }
+            ?.id
+    }
+
     suspend fun browse(browseId: String, continuation: String? = null): Result<RemotePage> =
         runCatching { client.browse(browseId, continuation) }
             .recoverCatching { throw it.classified() }

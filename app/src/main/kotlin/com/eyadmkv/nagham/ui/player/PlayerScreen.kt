@@ -54,6 +54,16 @@ fun PlayerScreen(
     favourite: Boolean = false,
     onFavourite: () -> Unit = {},
     onMore: () -> Unit = {},
+    /**
+     * The album line under the title. BitChord's opens the release the track came from, and the id
+     * is the release's own: MediaStore's album id for a file, YouTube's browse id for a stream.
+     */
+    onOpenAlbum: (String) -> Unit = {},
+    /**
+     * A credit line. A null id is BitChord's own case: the credit has no channel behind it, so the
+     * name has to be looked up, and only an exact match opens anything.
+     */
+    onOpenArtist: (String?, String) -> Unit = { _, _ -> },
     playbackSource: String? = null,
     lyricStatus: String? = null,
     /**
@@ -197,8 +207,8 @@ fun PlayerScreen(
         onMoveInQueue = onMoveInQueue,
         onClearQueue = onClearQueue,
         onOpenMenu = onMore,
-        onOpenAlbum = {},
-        onOpenArtist = { _, _ -> },
+        onOpenAlbum = onOpenAlbum,
+        onOpenArtist = onOpenArtist,
         onOpenPlaybackSource = {},
         onListenTogether = {},
         lyrics = paneLyrics,

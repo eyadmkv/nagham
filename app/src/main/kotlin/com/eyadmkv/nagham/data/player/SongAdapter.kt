@@ -35,6 +35,14 @@ object SongAdapter {
     /** Prefix that marks a [Song.videoId] as a file on this phone rather than a YouTube video. */
     const val LOCAL_PREFIX = "local:"
 
+    /**
+     * Media-item extra keys for the two ids a row's model carries but a [MediaItem] has no field
+     * for. They ride the item through the media session and through the saved queue, so the album
+     * and artist lines in the player still know where they lead after a restart.
+     */
+    const val EXTRA_ALBUM_ID = "nagham.albumId"
+    const val EXTRA_ARTIST_ID = "nagham.artistId"
+
     /** The uri MediaStore serves a track's audio from, when only its id is known. */
     fun localMediaUri(trackId: Long): String = "content://media/external/audio/media/" + trackId
 
@@ -53,6 +61,7 @@ object SongAdapter {
         thumbnailUrl = track.artUri,
         durationText = durationText(track.durationMs),
         albumName = track.album,
+        albumId = track.albumId.toString(),
         queueTier = queueTier,
         queueEntryId = queueEntryId,
         localUri = com.eyadmkv.nagham.data.media.MediaStoreRepository.trackUri(track).toString(),
@@ -79,6 +88,7 @@ object SongAdapter {
         thumbnailUrl = song.thumbnailUrl,
         durationText = durationText(song.durationMs),
         albumName = song.album,
+        albumId = song.albumId,
         queueTier = queueTier,
         queueEntryId = queueEntryId,
         playbackSource = playbackSource,
@@ -104,6 +114,8 @@ object SongAdapter {
             artist = metadata.artist?.toString().orEmpty(),
             thumbnailUrl = metadata.artworkUri?.toString(),
             albumName = metadata.albumTitle?.toString(),
+            albumId = metadata.extras?.getString(EXTRA_ALBUM_ID),
+            artistId = metadata.extras?.getString(EXTRA_ARTIST_ID),
             localUri = if (local) uri?.toString() else null,
         )
     }

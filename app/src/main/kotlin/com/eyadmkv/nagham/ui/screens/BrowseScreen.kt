@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.data.streaming.BrowseKind
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
 import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSection
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
 import com.eyadmkv.nagham.data.streaming.toStreamFailure
@@ -48,6 +51,7 @@ import com.eyadmkv.nagham.ui.components.FilledButton
 import com.eyadmkv.nagham.ui.components.Ic
 import com.eyadmkv.nagham.ui.components.SearchResultRow
 import com.eyadmkv.nagham.ui.components.SectionHead
+import com.eyadmkv.nagham.ui.formatCount
 import com.eyadmkv.nagham.ui.formatDuration
 import com.eyadmkv.nagham.ui.formatSpan
 import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
@@ -94,6 +98,7 @@ fun BrowseScreen(
 ) {
     var songList by remember(browseId) { mutableStateOf(initialPage?.songs.orEmpty()) }
     var rowList by remember(browseId) { mutableStateOf(initialPage?.browse.orEmpty()) }
+    var sectionList by remember(browseId) { mutableStateOf(initialPage?.sections.orEmpty()) }
     var continuation by remember(browseId) { mutableStateOf(initialPage?.continuation) }
     var busy by remember(browseId) { mutableStateOf(initialPage == null) }
     var loadingMore by remember(browseId) { mutableStateOf(false) }
@@ -113,6 +118,7 @@ fun BrowseScreen(
             .onSuccess { page ->
                 songList = page.songs
                 rowList = page.browse
+                sectionList = page.sections
                 continuation = page.continuation
             }
             .onFailure { failure = it.toStreamFailure() }
@@ -215,6 +221,17 @@ fun BrowseScreen(
                             glyphSize = 20.dp,
                             modifier = Modifier.weight(1f),
                         )
+                        // BitChord draws its save control greyed rather than leaving a hole when
+                        // there is nowhere to save to. Nagham has no YouTube library, so it is
+                        // drawn and disabled. It has no spoken label yet: the wording for "add to
+                        // library" is not one the owner has chosen, and inventing Arabic here is
+                        // the one thing this port does not do.
+                        CircleActionBtn(
+                            Ic.plus,
+                            "",
+                            onClick = {},
+                            enabled = false,
+                        )
                     }
                 }
             }
@@ -250,6 +267,12 @@ fun BrowseScreen(
             }
         }
 
+        // An artist page is mostly shelves: BitChord puts them above the song strip, so they come
+        // first here too. A release or a playlist has none.
+        if (kind == BrowseKind.ARTIST && sectionList.isNotEmpty()) {
+            shelfItems(sectionList, onOpenBrowse)
+        }
+
         if (songList.isNotEmpty()) {
             itemsIndexed(songList, key = { _, song -> "s${song.videoId}" }) { index, song ->
                 val playing = player.title == song.title && player.title.isNotEmpty()
@@ -261,6 +284,9 @@ fun BrowseScreen(
                     duration = if (song.durationMs > 0) formatDuration(song.durationMs, arabicDigits) else null,
                     playing = playing && player.isPlaying,
                     showDivider = index != songList.lastIndex,
+                    // An album page numbers its rows, as BitChord does: the sleeve is already the
+                    // largest thing on the page, so the row carries the track's place instead.
+                    number = if (kind == BrowseKind.ALBUM) formatCount(index + 1, arabicDigits) else null,
                     onMore = {
                         onMore(
                             RowTarget(
@@ -274,6 +300,10 @@ fun BrowseScreen(
                     onClick = { onPlayStream(songList, index) },
                 )
             }
+        }
+
+        if (kind != BrowseKind.ARTIST && sectionList.isNotEmpty()) {
+            shelfItems(sectionList, onOpenBrowse)
         }
 
         if (rowList.isNotEmpty()) {
@@ -311,12 +341,66 @@ fun BrowseScreen(
                     outcome.onSuccess { page ->
                         songList = songList + page.songs.filterNot { next -> songList.any { it.videoId == next.videoId } }
                         rowList = rowList + page.browse.filterNot { next -> rowList.any { it.id == next.id } }
+                        sectionList = sectionList + page.sections.filterNot { next -> sectionList.any { it.title == next.title } }
                         continuation = page.continuation
                     }
                 }
                 Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
                     if (loadingMore) {
                         CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A page's shelves, in page order, each under YouTube's own title for it.
+ *
+ * The rows are carousels rather than list rows because that is how BitChord draws a page's
+ * albums and singles, and a shelf is a sideways glance rather than a list to read.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.shelfItems(
+    sections: List<RemoteSection>,
+    onOpen: (RemoteBrowse) -> Unit,
+) {
+    sections.forEach { section ->
+        item(key = "sh-${section.title}") {
+            Column {
+                Spacer(Modifier.height(12.dp))
+                SectionHead(section.title)
+                LazyRow(
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(section.items.size, key = { "${section.title}-${section.items[it].id}" }) { index ->
+                        val item = section.items[index]
+                        Column(
+                            Modifier
+                                .width(132.dp)
+                                .clickable { onOpen(item) },
+                        ) {
+                            Artwork(uri = item.thumbnailUrl, size = 132.dp, corner = 8.dp)
+                            Text(
+                                item.title,
+                                style = NaghamType.rowTitle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            if (item.subtitle.isNotBlank()) {
+                                Text(
+                                    item.subtitle,
+                                    style = NaghamType.searchRowSub,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }

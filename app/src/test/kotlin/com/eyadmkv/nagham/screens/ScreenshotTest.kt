@@ -48,6 +48,7 @@ import com.eyadmkv.nagham.ui.components.NaghamSwitch
 import com.eyadmkv.nagham.data.streaming.BrowseKind
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
 import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSection
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
@@ -93,6 +94,7 @@ import com.eyadmkv.nagham.NaghamApp
 import com.eyadmkv.nagham.data.streaming.BrowseKind
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
 import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSection
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamingRepository
 import io.mockk.coEvery
@@ -949,6 +951,67 @@ class ScreenshotTest {
                 player = player,
                 arabicDigits = true,
                 onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+
+    /**
+     * An artist page: the header, then YouTube's own titled shelves, then the top songs - the order
+     * BitChord's artist page uses. The sections are handed in, so the render shows what the page
+     * draws and never waits on a request.
+     */
+    @Test
+    fun browseArtist() = shot("62-browse-artist") {
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "\u0645\u0631\u064a\u0643\u0627 \u0648\u062e\u0648\u0641", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 226_000, null),
+                RemoteSong("v2", "\u0644\u0648\u0646\u0627", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 198_000, null),
+            ),
+            browse = emptyList(),
+            sections = listOf(
+                RemoteSection(
+                    "Albums",
+                    listOf(
+                        RemoteBrowse("MPREb_1", "\u0644\u062e\u0641\u0629", "Album", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_2", "\u0637\u0631\u064a\u0642", "Album", null, BrowseKind.ALBUM),
+                        RemoteBrowse("MPREb_3", "\u062d\u0643\u0627\u064a\u0627\u062a", "Album", null, BrowseKind.ALBUM),
+                    ),
+                ),
+                RemoteSection(
+                    "Singles & EPs",
+                    listOf(
+                        RemoteBrowse("v9", "\u0646\u062c\u0645\u0629", "Single", null, BrowseKind.OTHER),
+                        RemoteBrowse("v10", "\u0645\u062f\u064a\u0646\u0629", "Single", null, BrowseKind.OTHER),
+                    ),
+                ),
+            ),
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "UC_demo",
+                kind = BrowseKind.ARTIST,
+                title = "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d",
+                subtitle = "Artist",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,

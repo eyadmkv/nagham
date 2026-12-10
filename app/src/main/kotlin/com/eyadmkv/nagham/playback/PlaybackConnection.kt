@@ -39,6 +39,18 @@ data class PlayerUiState(
      * often does not - and the player draws no album line at all.
      */
     val album: String? = null,
+    /**
+     * The release's own id: MediaStore's album id for a file, YouTube's browse id for a stream.
+     * The album line under the title is drawn from [album], which is a name; this is what lets a
+     * tap on it open the release the track actually came from.
+     */
+    val albumId: String? = null,
+    /**
+     * The artist's own id, when the item carries one. Streams usually carry none - the provider's
+     * rows do not always link a channel - so the artist line falls back to a lookup by name, which
+     * is what BitChord's player does with a credit that has no id behind it.
+     */
+    val artistId: String? = null,
     val artUri: String? = null,
     val positionMs: Long = 0L,
     /**
@@ -161,6 +173,10 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 title = item?.mediaMetadata?.title?.toString() ?: "",
                 artist = item?.mediaMetadata?.artist?.toString() ?: "",
                 album = item?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() },
+                albumId = item?.mediaMetadata?.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID),
+                artistId = item?.mediaMetadata?.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID),
                 artUri = item?.mediaMetadata?.artworkUri?.toString(),
                 positionMs = positionMs,
                 sampledAtNanos = sampledAtNanos,
@@ -190,6 +206,14 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                         .setArtist(track.artist)
                         .setAlbumTitle(track.album)
                         .setArtworkUri(android.net.Uri.parse(track.artUri))
+                        .setExtras(
+                            android.os.Bundle().apply {
+                                putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                    track.albumId.toString(),
+                                )
+                            },
+                        )
                         .build(),
                 )
                 .build()
@@ -219,6 +243,19 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                         .apply {
                             val local = artwork.uriFor(song.thumbnailUrl)
                             if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                            // The album line on a streamed track opens the release this row
+                            // named. A row on an album page names no album of its own, so there is
+                            // nothing to carry and the line stays as it was.
+                            song.albumId?.let {
+                                setExtras(
+                                    android.os.Bundle().apply {
+                                        putString(
+                                            com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                            it,
+                                        )
+                                    },
+                                )
+                            }
                         }
                         .build(),
                 )
@@ -389,6 +426,10 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 artist = meta.artist?.toString() ?: "",
                 album = meta.albumTitle?.toString() ?: "",
                 artworkUri = meta.artworkUri?.toString(),
+                albumId = meta.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID),
+                artistId = meta.extras
+                    ?.getString(com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID),
             )
         }
         return QueueSnapshot(
@@ -453,6 +494,20 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                         .apply {
                             val local = artwork.uriFor(entry.artworkUri)
                             if (local != null) setArtworkUri(android.net.Uri.parse(local))
+                            val ids = android.os.Bundle()
+                            entry.albumId?.let {
+                                ids.putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ALBUM_ID,
+                                    it,
+                                )
+                            }
+                            entry.artistId?.let {
+                                ids.putString(
+                                    com.eyadmkv.nagham.data.player.SongAdapter.EXTRA_ARTIST_ID,
+                                    it,
+                                )
+                            }
+                            if (!ids.isEmpty) setExtras(ids)
                         }
                         .build(),
                 )
