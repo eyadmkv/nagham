@@ -66,16 +66,31 @@ object MusicShelfParser {
         }
 
         walk(root)
-        // An artist page keeps its numbers and its own words in the header, not in a row.
-        val header = immersiveHeader(root)
+        // An artist page keeps its numbers and its own words in the header, not in a row; an album
+        // page keeps the artist it credits there too, and states it on no row at all, and keeps its
+        // cover there because its rows carry none.
+        val header = pageHeader(root)
+        // A row with no picture of its own takes the page's. An album page sends ten track rows
+        // with no thumbnail between them and one cover in the header, so a track played from there
+        // reached the player with nothing to draw and the player and mini player fell back to the
+        // placeholder while the page above them showed the cover. BitChord hands the row the
+        // page's art; this does the same.
+        val pageArt = header?.let { bestThumbnail(it) }
         return RemotePage(
-            songs = songs.values.toList(),
+            songs = songs.values.map { song ->
+                if (song.thumbnailUrl.isNullOrBlank() && pageArt != null) {
+                    song.copy(thumbnailUrl = pageArt)
+                } else {
+                    song
+                }
+            },
             continuation = continuation,
             browse = browse.values.toList(),
             sections = sections.values.toList(),
             subscriberText = header?.let { subscriberCount(it) },
             listenersText = header?.let { runsText(it["monthlyListenerCount"]) },
             description = header?.let { runsText(it["description"]) },
+            pageArtist = header?.let { runsText(it["straplineTextOne"]) },
         )
     }
 
@@ -200,11 +215,19 @@ object MusicShelfParser {
     /**
      * Words that name a count, as whole words. "10M views", "7.2 مليون مشاهدة", "106 مليون مشاهد
      * شهريًا". A video row puts one where an album would sit, and it is not an album.
+     *
+     * "عملية تشغيل" is the one YouTube uses for plays, and it is the one that reached the artist
+     * line: an album page sends no per-track artist at all, so its row is [title, empty, play
+     * count] and the empty column is dropped on the way in. Without these words the count took
+     * the artist's place and the row read "52 مليون عملية تشغيل" under every track.
      */
     private val countWords = setOf(
         "view", "views", "viewer", "viewers", "subscriber", "subscribers", "audience",
         "listener", "listeners", "play", "plays",
         "مشاهدة", "مشاهد", "مشاهدات", "مشترك", "مشتركين", "مستمع", "مستمعين",
+        // "تشغيل" is the word YouTube uses for plays. Only it, not "عمليات" on its own: an artist
+        // can be called "2024 عمليات فنية", and a count is a number and its word, not either half.
+        "تشغيل",
     )
 
     /** True for a play or subscriber count: a fact about the row, never its album. */
@@ -262,14 +285,20 @@ object MusicShelfParser {
         return url.replaceRange(match.range, "=w$min-h$min")
     }
 
-    /** The artist page's own header, the only place its numbers and its description live. */
-    private fun immersiveHeader(root: JsonObject): JsonObject? {
+    /**
+     * The page's own header: the artist page's, which is the only place its numbers and its
+     * description live, or the album and playlist page's, which is where the cover and the artist
+     * it credits both live.
+     */
+    private fun pageHeader(root: JsonObject): JsonObject? {
         var found: JsonObject? = null
         fun visit(element: JsonElement?) {
             if (found != null) return
             when (element) {
                 is JsonObject -> {
-                    val header = element["musicImmersiveHeaderRenderer"] as? JsonObject
+                    val header = (element["musicImmersiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicResponsiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicDetailHeaderRenderer"] as? JsonObject)
                     if (header != null) {
                         found = header
                         return

@@ -596,8 +596,15 @@ private fun NaghamRoot() {
             // until streaming lands rather than sitting there doing nothing.
             composable("lyrics") {
                 val current = state.library.tracks.playingTrack(player)
-                androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
-                    vm.loadLyrics(current)
+                androidx.compose.runtime.LaunchedEffect(current?.id, player.mediaId, player.isStream) {
+                    // A stream is not a library row: its media id is a video id, so the lookup is
+                    // built from the player instead of from a Track. Handing loadLyrics null left
+                    // the pane on its placeholder for the whole track.
+                    when {
+                        current != null -> vm.loadLyrics(current)
+                        player.isStream -> vm.loadLyricsForStream(player)
+                        else -> vm.loadLyrics(null)
+                    }
                 }
                 LyricsScreen(
                     title = player.title,
@@ -982,8 +989,15 @@ private fun NaghamRoot() {
             ) {
                 // The strip under the artist reads the words for this song, and the player is the
                 // first place they are seen; until now only the lyrics screen asked for them.
-                androidx.compose.runtime.LaunchedEffect(currentTrack?.id) {
-                    vm.loadLyrics(currentTrack)
+                androidx.compose.runtime.LaunchedEffect(currentTrack?.id, player.mediaId, player.isStream) {
+                    // The same rule as the lyrics screen: a stream's words are asked for with the
+                    // player's own title, artist, album and length, because no library row matches
+                    // a video id.
+                    when {
+                        currentTrack != null -> vm.loadLyrics(currentTrack)
+                        player.isStream -> vm.loadLyricsForStream(player)
+                        else -> vm.loadLyrics(null)
+                    }
                 }
                 PlayerScreen(
                     state = playerScreenState(

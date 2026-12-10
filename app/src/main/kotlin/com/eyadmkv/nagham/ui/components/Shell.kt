@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -116,6 +117,19 @@ class NavBarSignal(private val density: Float) {
 val LocalNavBarSignal = staticCompositionLocalOf<NavBarSignal?> { null }
 
 /**
+ * The frost's fill with no backdrop blur behind it: the design's alpha composited onto the page,
+ * not painted flat. 70% of surface-container-high over the page is #252220, which is the colour
+ * the mockups composite; the token at full strength is #2C2927 and reads a step too bright.
+ *
+ * The nav pill makes the same composite at its own call site, so the three pieces of chrome agree.
+ */
+@Composable
+private fun chromeFill(alpha: Float): Color =
+    MaterialTheme.colorScheme.surfaceContainerHigh
+        .copy(alpha = if (LocalReduceMotion.current) 1f else alpha)
+        .compositeOver(MaterialTheme.colorScheme.surface)
+
+/**
  * The floating pill navigation: 12dp insets, 56dp tall, 28dp radius, icons only, with a
  * 46x32dp indicator capsule at 17% primary behind the active destination. Each destination
  * keeps its name as an accessible name, and the active one is marked selected, which is what
@@ -130,7 +144,7 @@ fun PillNav(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(NAV_BAR_HEIGHT)
             .frost(
                 blur = 26.dp,
                 fill = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -199,7 +213,7 @@ fun PlayerCapsule(
         modifier
             .offset { androidx.compose.ui.unit.IntOffset(0, lift.value.toInt()) }
             .fillMaxWidth()
-            .height(58.dp)
+            .height(CAPSULE_HEIGHT)
             .pointerInput(screenPx) {
                 // Drag up on the capsule: it follows the finger; past 25% of the screen or 600dp/s it opens
                 // the player, otherwise it springs back (DESIGN.md §9.3).
@@ -232,8 +246,7 @@ fun PlayerCapsule(
             }
             .frost(
                 blur = 22.dp,
-                fill = MaterialTheme.colorScheme.surfaceContainerHigh
-                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.78f),
+                fill = chromeFill(0.78f),
                 shape = RoundedCornerShape(16.dp),
             )
             .onGloballyPositioned { bounds = it.boundsInRoot() }
@@ -321,11 +334,10 @@ private fun CollapsedBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(60.dp)
+            .height(COLLAPSED_BAR_HEIGHT)
             .frost(
                 blur = 26.dp,
-                fill = MaterialTheme.colorScheme.surfaceContainerHigh
-                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.70f),
+                fill = chromeFill(0.70f),
                 shape = RoundedCornerShape(30.dp),
             )
             .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(30.dp))
@@ -400,9 +412,9 @@ private fun CollapsedBar(
 }
 
 /**
- * The floating stack: a 124dp scrim from transparent to `surface`, the player capsule, then
- * the pill bar, 14dp above the bottom edge. Screens reserve 84dp for the bar and 152dp of
- * bottom padding for the whole stack (DESIGN.md §18.1).
+ * The floating stack: a scrim from transparent to `surface`, the player capsule, then the pill
+ * bar, 14dp above the bottom edge. Screens reserve 84dp for the bar and 152dp of bottom padding
+ * for the whole stack (DESIGN.md §18.1).
  */
 @Composable
 fun BottomStack(
@@ -423,12 +435,12 @@ fun BottomStack(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(124.dp)
+                .height(STACK_SCRIM_HEIGHT)
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.44f to MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
-                        0.80f to MaterialTheme.colorScheme.surface,
+                        SCRIM_FADE_FRACTION to MaterialTheme.colorScheme.surface,
+                        1f to MaterialTheme.colorScheme.surface,
                     ),
                 ),
         )
@@ -456,22 +468,33 @@ fun BottomStack(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (isCollapsed) {
-                    CollapsedBar(
-                        active = active,
-                        player = player,
-                        onSelect = onSelect,
-                        onTogglePlay = onTogglePlay,
-                        onOpenPlayer = onOpenPlayer,
-                        onExpand = onExpand,
-                    )
+                    // The bar reads the reduce-motion setting for its fill, and this stack sits
+                    // outside the provider NaghamScaffold sets above the content. The pill below
+                    // is left where it was, reading what it always read.
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduce,
+                    ) {
+                        CollapsedBar(
+                            active = active,
+                            player = player,
+                            onSelect = onSelect,
+                            onTogglePlay = onTogglePlay,
+                            onOpenPlayer = onOpenPlayer,
+                            onExpand = onExpand,
+                        )
+                    }
                 } else {
                     if (player.title.isNotEmpty()) {
-                        PlayerCapsule(
-                            player = player,
-                            onToggle = onTogglePlay,
-                            onNext = onNext,
-                            onClick = onOpenPlayer,
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduce,
+                        ) {
+                            PlayerCapsule(
+                                player = player,
+                                onToggle = onTogglePlay,
+                                onNext = onNext,
+                                onClick = onOpenPlayer,
+                            )
+                        }
                     }
                     PillNav(active = active, onSelect = onSelect)
                 }
@@ -479,6 +502,37 @@ fun BottomStack(
         }
     }
 }
+
+/**
+ * The height of the pill bar.
+ */
+private val NAV_BAR_HEIGHT = 56.dp
+
+/** The player capsule above it, and the taller bar it becomes when the nav expands. */
+private val CAPSULE_HEIGHT = 58.dp
+private val COLLAPSED_BAR_HEIGHT = 60.dp
+
+/** The 12dp gap between the two, and the 14dp from the pill to the bottom edge. */
+private val STACK_GAP = 12.dp
+private val STACK_BOTTOM = 14.dp
+
+/**
+ * How far above the stack the scrim fades out.
+ *
+ * The scrim has to be the height of the stack plus this fade. A scrim shorter than the stack
+ * leaves the top of the capsule over bare list, and a list row scrolled to that height reads
+ * through the capsule's own fill: a track's clipped title sat level with the capsule's second
+ * line on both the album page and home.
+ */
+private val SCRIM_FADE = 40.dp
+
+/** The stack's own height, taken from the taller of the capsule and the expanded bar. */
+private val STACK_HEIGHT = STACK_BOTTOM + NAV_BAR_HEIGHT + STACK_GAP + COLLAPSED_BAR_HEIGHT
+
+private val STACK_SCRIM_HEIGHT = STACK_HEIGHT + SCRIM_FADE
+
+/** Where the scrim reaches `surface` for good: above the top of the stack, not inside it. */
+private val SCRIM_FADE_FRACTION = SCRIM_FADE / STACK_SCRIM_HEIGHT
 
 /**
  * Every screen sits in this: the content fills the frame and the floating stack rides on top

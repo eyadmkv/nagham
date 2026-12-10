@@ -85,16 +85,21 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
 
     private var lyricsTrackId: Long? = null
 
+    /** The stream the pane is showing, so a late answer for the previous track is dropped. */
+    private var lyricsStreamId: String? = null
+
     /** The words for [track], from the file first and the chain after it. */
     fun loadLyrics(track: Track?) {
         if (track == null) {
             lyricsTrackId = null
+            lyricsStreamId = null
             _lyrics.value = null
             _lyricsLookup.value = LyricsProviderState.NOT_FETCHED
             return
         }
         if (lyricsTrackId == track.id && _lyrics.value != null) return
         lyricsTrackId = track.id
+        lyricsStreamId = null
         _lyrics.value = null
         _lyricsLookup.value = LyricsProviderState.FETCHING
         viewModelScope.launch {
@@ -108,6 +113,43 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
             if (lyricsTrackId == track.id) {
                 // A set with no lines is a miss, not a find: there is nothing to draw from it, and
                 // holding it as found would leave the pane's placeholder up for good.
+                val usable = found?.takeIf { it.lines.isNotEmpty() }
+                _lyrics.value = usable
+                _lyricsLookup.value =
+                    if (usable == null) LyricsProviderState.NOT_FOUND else LyricsProviderState.FOUND
+            }
+        }
+    }
+
+    /**
+     * The words for a stream.
+     *
+     * A stream is not a library track: the session's media id is a video id and no row carries it,
+     * so [loadLyrics] was being handed null for every streamed track and the pane sat on its
+     * placeholder for good - the state never left NOT_FETCHED, which is neither words nor a
+     * finding. The query is built from what the player is showing instead.
+     */
+    fun loadLyricsForStream(player: com.eyadmkv.nagham.playback.PlayerUiState) {
+        val mediaId = player.mediaId?.takeIf { it.isNotBlank() } ?: return loadLyrics(null)
+        if (lyricsStreamId == mediaId && _lyrics.value != null) return
+        lyricsTrackId = null
+        lyricsStreamId = mediaId
+        _lyrics.value = null
+        _lyricsLookup.value = LyricsProviderState.FETCHING
+        viewModelScope.launch {
+            val found = runCatching {
+                app.lyrics.forStream(
+                    mediaId = mediaId,
+                    title = player.title,
+                    artist = player.artist,
+                    album = player.album.orEmpty(),
+                    durationMs = player.durationMs,
+                )
+            }.getOrElse { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                null
+            }
+            if (lyricsStreamId == mediaId) {
                 val usable = found?.takeIf { it.lines.isNotEmpty() }
                 _lyrics.value = usable
                 _lyricsLookup.value =
