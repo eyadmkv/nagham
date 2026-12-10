@@ -57,6 +57,14 @@ data class RemotePage(
     val listenersText: String? = null,
     /** The artist's own words about themselves, when the page header carries them. */
     val description: String? = null,
+    /**
+     * The artist the page itself credits, when its header names one.
+     *
+     * An album page states it once, in the header, and never on a track row: its rows carry the
+     * title and the play count and nothing else. So this is the only artist an album page has, and
+     * a row with no artist of its own is drawn with this one.
+     */
+    val pageArtist: String? = null,
 )
 
 /**
