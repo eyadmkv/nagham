@@ -132,4 +132,16 @@
     <string name="stereo">ستيريو</string>
     <string name="mixing">الدمج</string>
     <string name="playing_from">من %1$s</string>
+    <string name="instrumental">مقطوعة</string>
+    <string name="audio_pipeline">مسار الصوت</string>
+    <string name="lyrics_offset">توقيت الكلمات</string>
+    <string name="lyrics_offset_description">حرّك الكلمات قبل أو بعد الصوت</string>
+    <string name="lyrics_offset_reset">إعادة الضبط</string>
+    <string name="decrease_lyrics_offset">قدّم</string>
+    <string name="increase_lyrics_offset">أخّر</string>
+    <string name="lyrics_provider_current">المصدر الحالي</string>
+    <string name="lyrics_provider_fetching">بيجيب الكلمات</string>
+    <string name="lyrics_provider_found">جابها</string>
+    <string name="lyrics_provider_not_fetched">لسه ماجابهاش</string>
+    <string name="lyrics_provider_not_found">مالقاهاش</string>
 </resources>

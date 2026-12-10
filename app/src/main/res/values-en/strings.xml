@@ -348,4 +348,16 @@
     <string name="stereo">Stereo</string>
     <string name="mixing">Mixing</string>
     <string name="playing_from">From %1$s</string>
+    <string name="instrumental">Instrumental</string>
+    <string name="audio_pipeline">Audio pipeline</string>
+    <string name="lyrics_offset">Lyrics offset</string>
+    <string name="lyrics_offset_description">Shift the lyrics earlier or later than the audio</string>
+    <string name="lyrics_offset_reset">Reset</string>
+    <string name="decrease_lyrics_offset">Earlier</string>
+    <string name="increase_lyrics_offset">Later</string>
+    <string name="lyrics_provider_current">Current source</string>
+    <string name="lyrics_provider_fetching">Looking</string>
+    <string name="lyrics_provider_found">Found</string>
+    <string name="lyrics_provider_not_fetched">Not fetched</string>
+    <string name="lyrics_provider_not_found">Not found</string>
 </resources>
