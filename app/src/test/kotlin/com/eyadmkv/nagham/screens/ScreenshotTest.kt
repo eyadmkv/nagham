@@ -294,7 +294,11 @@ class ScreenshotTest {
         val canvas = Canvas(bitmap)
         val density = 3f
         fun dp(value: Float): Float = value * density
-        val ink = 0xFFE6E2D8.toInt()
+        // The stand-in is drawn over whatever surface the screen has, so its glyphs have to read
+        // against that surface rather than against an assumed dark one: an artwork theme can make
+        // the page pale, and light glyphs on a pale page are invisible. Sampled from the top band
+        // of the frame itself, which is the band the status bar sits on.
+        val ink = if (topBandIsLight(bitmap)) 0xFF2A2320.toInt() else 0xFFE6E2D8.toInt()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
         val barCentre = dp(13f)
 
@@ -328,12 +332,31 @@ class ScreenshotTest {
         canvas.drawRoundRect(RectF(battery.left + dp(2f), battery.top + dp(2f), battery.left + dp(13.4f), battery.bottom - dp(2f)), dp(2.1f), dp(2.1f), paint)
         canvas.drawRect(battery.right + dp(1.4f), barCentre - dp(1.8f), battery.right + dp(2.4f), barCentre + dp(1.8f), paint)
 
-        val gest = Paint(paint).apply { color = 0x8CE6E2D8.toInt() }
+        val gest = Paint(paint).apply {
+            color = if (topBandIsLight(bitmap)) 0x8C2A2320.toInt() else 0x8CE6E2D8.toInt()
+        }
         val centreY = bitmap.height - dp(11f)
         canvas.drawRoundRect(
             RectF(bitmap.width / 2f - dp(52f), centreY - dp(2f), bitmap.width / 2f + dp(52f), centreY + dp(2f)),
             dp(2f), dp(2f), gest,
         )
+    }
+
+    /** Whether the frame's own status-bar band is light, so the stand-in can draw against it. */
+    private fun topBandIsLight(bitmap: Bitmap): Boolean {
+        val band = (bitmap.height * 0.03f).toInt().coerceAtLeast(1)
+        var total = 0.0
+        var samples = 0
+        for (y in 0 until band) {
+            for (x in 0 until bitmap.width step 8) {
+                val pixel = bitmap.getPixel(x, y)
+                total += 0.2126 * ((pixel shr 16) and 0xFF) +
+                    0.7152 * ((pixel shr 8) and 0xFF) +
+                    0.0722 * (pixel and 0xFF)
+                samples++
+            }
+        }
+        return samples > 0 && total / samples > 140.0
     }
 
     /** The screen a sheet opens over: the player, so the scrim and the sheet read as they do. */
