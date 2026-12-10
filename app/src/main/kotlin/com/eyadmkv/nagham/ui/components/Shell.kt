@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -114,6 +115,19 @@ class NavBarSignal(private val density: Float) {
 
 /** Null outside [NaghamScaffold], where there is no bar to collapse. */
 val LocalNavBarSignal = staticCompositionLocalOf<NavBarSignal?> { null }
+
+/**
+ * The frost's fill with no backdrop blur behind it: the design's alpha composited onto the page,
+ * not painted flat. 70% of surface-container-high over the page is #252220, which is the colour
+ * the mockups composite; the token at full strength is #2C2927 and reads a step too bright.
+ *
+ * The nav pill makes the same composite at its own call site, so the three pieces of chrome agree.
+ */
+@Composable
+private fun chromeFill(alpha: Float): Color =
+    MaterialTheme.colorScheme.surfaceContainerHigh
+        .copy(alpha = if (LocalReduceMotion.current) 1f else alpha)
+        .compositeOver(MaterialTheme.colorScheme.surface)
 
 /**
  * The floating pill navigation: 12dp insets, 56dp tall, 28dp radius, icons only, with a
@@ -232,8 +246,7 @@ fun PlayerCapsule(
             }
             .frost(
                 blur = 22.dp,
-                fill = MaterialTheme.colorScheme.surfaceContainerHigh
-                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.78f),
+                fill = chromeFill(0.78f),
                 shape = RoundedCornerShape(16.dp),
             )
             .onGloballyPositioned { bounds = it.boundsInRoot() }
@@ -324,8 +337,7 @@ private fun CollapsedBar(
             .height(60.dp)
             .frost(
                 blur = 26.dp,
-                fill = MaterialTheme.colorScheme.surfaceContainerHigh
-                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.70f),
+                fill = chromeFill(0.70f),
                 shape = RoundedCornerShape(30.dp),
             )
             .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), RoundedCornerShape(30.dp))
