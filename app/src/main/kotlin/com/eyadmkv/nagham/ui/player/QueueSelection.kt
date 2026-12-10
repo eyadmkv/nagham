@@ -59,8 +59,15 @@ enum class QueueBulkAction { PLAYLIST, DOWNLOAD }
 internal val QueueTracks.rows: List<QueueTrack>
     get() = history + user + context + autoplay
 
+/**
+ * What one row is selected as.
+ *
+ * The entry id when the queue has one, and otherwise the row's own position: falling back to the
+ * song's key meant two queued copies of the same song shared one selection key, so ticking the
+ * second one also ticked the first, and a bulk action then acted on a row nobody touched.
+ */
 private val QueueTrack.selectionKey: String
-    get() = uniqueEntryId?.let { "entry:$it" } ?: key
+    get() = uniqueEntryId?.let { "entry:$it" } ?: "row:$timelineIndex:$key"
 
 private fun selectedQueueEntryIdentities(
     selected: List<QueueTrack>,
@@ -149,7 +156,9 @@ internal fun QueueSelectionBar(
         val enabled = selected.isNotEmpty() && !selection.busy
         // One action at a time; a selection closed or restarted meanwhile is left alone.
         fun run(block: suspend () -> Boolean) {
-            if (!enabled || !selection.active) return
+            // Read live, not the `enabled` captured at composition: two taps in one frame both saw
+            // enabled = true and both launched, so a bulk action ran twice over the same rows.
+            if (!selection.active || selection.busy || selection.selected(rows).isEmpty()) return
             val generation = selection.generation
             selection.busy = true
             scope.launch {
