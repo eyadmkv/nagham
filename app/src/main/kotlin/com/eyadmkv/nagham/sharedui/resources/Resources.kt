@@ -159,6 +159,14 @@ object Res {
      * BitChord's own, converted to Nagham vectors; the rest are Nagham's nearest equivalents and
      * belong to controls Nagham cannot offer.
      */
+    /**
+     * Fonts the copied pane names. BitChord ships Vazirmatn for Persian and Arabic script; Nagham
+     * already has Cairo, its own Arabic typeface, so that is what those lines are set in.
+     */
+    object font {
+        const val vazirmatn_regular = R.font.cairo
+    }
+
     object drawable {
         const val ic_player_next = R.drawable.ic_transport_next
         const val ic_player_previous = R.drawable.ic_transport_previous
@@ -210,6 +218,17 @@ fun stringResource(key: String): String {
     return pending(key)
 }
 
-/** `stringArrayResource` is used for one menu label in BitChord; Nagham has no equivalent list. */
+/**
+ * `stringArrayResource`. BitChord rotates a few slang lines through the lyrics pane while a track
+ * loads and while an instrumental plays; Nagham has no wording for those, so they resolve to one
+ * empty line: the pane shows nothing there rather than English filler. Anything else falls back to
+ * the single string under its key.
+ */
 @Composable
-fun stringArrayResource(vararg keys: String): List<String> = keys.map { stringResource(it) }
+fun stringArrayResource(vararg keys: String): List<String> = keys.flatMap { key ->
+    when (key) {
+        "lyrics_intro_lines" -> listOf("")
+        "lyrics_loading_lines" -> listOf("")
+        else -> listOf(stringResource(key))
+    }
+}

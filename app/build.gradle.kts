@@ -135,6 +135,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.common)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation("androidx.palette:palette-ktx:1.0.0")
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

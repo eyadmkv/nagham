@@ -12,13 +12,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource as androidPainterResource
-import androidx.compose.ui.res.vectorResource as androidVectorResource
 
 @Composable
 fun painterResource(id: Int): Painter = androidPainterResource(id)
 
 @Composable
-fun vectorResource(id: Int): ImageVector = androidVectorResource(id)
+fun vectorResource(id: Int): ImageVector = ImageVector.vectorResource(id)
+
+/** Compose Resources' `DrawableResource`, which on Android is a drawable id. */
+typealias DrawableResource = Int
+
+/** Compose Resources' `FontResource`, which here is Nagham's own font id. */
+typealias FontResource = Int
+
+/** `Font(Res.font.x)`, taken as Nagham's font resource. */
+fun Font(resource: FontResource): androidx.compose.ui.text.font.Font =
+    androidx.compose.ui.text.font.Font(resource)
 
 @Composable
 fun stringResource(key: String): String =

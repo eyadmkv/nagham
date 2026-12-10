@@ -82,9 +82,7 @@ import kotlinx.coroutines.Dispatchers
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
 import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import coil3.request.SuccessResult
-import coil3.request.image
 import coil3.request.ImageRequest
-import coil3.request.imageRequestBuilder
 import coil3.compose.LocalPlatformContext
 import coil3.SingletonImageLoader
 import com.eyadmkv.nagham.data.settings.MixDeck
@@ -618,7 +616,7 @@ private fun rememberWaveColors(artworkUrl: String?): WaveColors {
     LaunchedEffect(artworkUrl) {
         val url = artworkUrl ?: return@LaunchedEffect
         if (WaveColorCache[url] != null) return@LaunchedEffect
-        val request = imageRequestBuilder(context)
+        val request = ImageRequest.Builder(context)
             .data(url)
             .size(128)
             .forPixelAccess()

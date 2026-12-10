@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import com.eyadmkv.nagham.R
 import com.eyadmkv.nagham.ui.S
 import com.eyadmkv.nagham.ui.components.Ic

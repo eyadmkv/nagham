@@ -58,6 +58,13 @@ data class Song(
     /** Every credited artist the source linked, in credit order. Empty for a local file. */
     val artists: List<ArtistRef> = emptyList(),
     val albumId: String? = null,
+    /**
+     * YouTube's id for this row inside a playlist. Nagham's library does not read it yet, so it is
+     * null everywhere and every row is told apart by [videoId] alone.
+     */
+    val setVideoId: String? = null,
+    /** The source's own quality label, which Nagham's stream picker does not report. */
+    val sourceQuality: String? = null,
     /** Names the album, which [albumId] alone cannot. */
     val albumName: String? = null,
     /** A music-video upload rather than a catalogue track. */

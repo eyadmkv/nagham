@@ -9,4 +9,7 @@ data class PartyMember(
     val displayName: String = "",
     val isHost: Boolean = false,
     val isYou: Boolean = false,
+    /** BitChord's name for [id]; the members sheet reads it. */
+    val memberId: String = id,
+    val avatarUrl: String? = null,
 )

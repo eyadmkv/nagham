@@ -43,9 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.PlatformContext
 import coil3.request.ImageRequest
-import coil3.request.imageRequestBuilder
 import coil3.request.SuccessResult
-import coil3.request.image
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -391,7 +389,7 @@ internal suspend fun prefetchArtworkPalette(context: PlatformContext, imageUrl: 
 }
 
 private suspend fun loadArtworkPaletteBitmap(context: PlatformContext, imageUrl: String): ImageBitmap? {
-    val request = imageRequestBuilder(context)
+    val request = ImageRequest.Builder(context)
         .data(imageUrl)
         .size(128) // palette quality is fine at thumbnail size, and it's fast
         .forPixelAccess()
