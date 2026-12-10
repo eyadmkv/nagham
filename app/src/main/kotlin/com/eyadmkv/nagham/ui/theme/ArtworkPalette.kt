@@ -1,8 +1,11 @@
 /*
  * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
- * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
- * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
- * corresponding source ships with every build (docs/RELEASING.md).
+ * Modified for Nagham on 2026-12-10: package renamed; the reduce-motion setting now comes from
+ * Nagham's own LocalReduceMotion instead of BitChord's settings host; the artwork size constant is
+ * Nagham's PLAYER_ART_PX; ColorUtils and the pixel helpers come from Nagham's own packages, which
+ * already carry BitChord's palette helpers. The palette derivation itself is unmodified.
+ * Nagham is GPL-3.0 as well, so this stays under that licence and the corresponding source ships
+ * with every build (docs/RELEASING.md).
  */
 package com.eyadmkv.nagham.ui.theme
 
@@ -22,17 +25,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import coil3.compose.LocalPlatformContext
-import com.eyadmkv.nagham.ui.graphics.ColorUtils
+import androidx.palette.graphics.ColorUtils
 import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import com.eyadmkv.nagham.ui.graphics.paletteSwatches
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import com.eyadmkv.nagham.data.model.CARD_ART_PX
+import com.eyadmkv.nagham.data.player.PLAYER_ART_PX
 import com.eyadmkv.nagham.data.player.artworkAt
-import com.eyadmkv.nagham.ui.player.PlayerPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.pow
@@ -106,11 +107,11 @@ fun rememberArtworkPalette(
      * does, so the only thing this choice decides is whether the read comes
      * out of the cache or off the network.
      */
-    artPx: Int = CARD_ART_PX,
+    artPx: Int = PLAYER_ART_PX,
     keyColors: ArtworkKeyColors? = null,
 ): ArtworkPalette {
     val scheme = MaterialTheme.colorScheme
-    val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceAnimation = LocalReduceMotion.current
     // Always asked, so the composable call is unconditional; handed nothing to
     // read when the colours are already in hand.
     val decoded = rememberArtworkSeed(if (keyColors == null) imageUrl else null, artPx)
