@@ -61,29 +61,42 @@ object QueueBuilder {
         val ordered = when {
             preferVideos && videosOnly.size >= MIN_VIDEO_STATION -> videosOnly
             preferVideos -> candidates
-            else -> songsOnly.ifEmpty { candidates }
+            else -> songsOnly
         }
 
-        for (candidate in ordered) {
-            if (out.size >= limit) break
-            if (taken.any { isSameRecording(it, candidate) }) continue
-
-            val artists = artistSet(candidate.artist)
-            val key = artists.minOrNull()
-            if (key != null) {
-                val cap = if (artists.any { it in seedArtists }) {
-                    SEED_ARTIST_LIMIT
-                } else {
-                    PER_ARTIST_LIMIT
+        fun fill(source: List<Song>): Int {
+            var duplicates = 0
+            for (candidate in source) {
+                if (out.size >= limit) break
+                if (taken.any { isSameRecording(it, candidate) }) {
+                    duplicates++
+                    continue
                 }
-                val played = perArtist[key] ?: 0
-                if (played >= cap) continue
-                perArtist[key] = played + 1
-            }
 
-            taken += candidate
-            out += candidate
+                val artists = artistSet(candidate.artist)
+                val key = artists.minOrNull()
+                if (key != null) {
+                    val cap = if (artists.any { it in seedArtists }) {
+                        SEED_ARTIST_LIMIT
+                    } else {
+                        PER_ARTIST_LIMIT
+                    }
+                    val played = perArtist[key] ?: 0
+                    if (played >= cap) continue
+                    perArtist[key] = played + 1
+                }
+
+                taken += candidate
+                out += candidate
+            }
+            return duplicates
         }
+
+        val duplicates = fill(ordered)
+        // The catalogue cut is the preference, not a rule. When every song in the batch is a
+        // duplicate of something already queued, the mix would come back empty while the videos
+        // for those same tracks sat unconsidered, so they get their turn.
+        if (out.isEmpty() && ordered !== candidates && duplicates == ordered.size) fill(candidates)
         return out
     }
 
