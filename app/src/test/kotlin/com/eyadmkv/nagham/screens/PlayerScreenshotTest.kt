@@ -524,12 +524,13 @@ class PlayerScreenshotTest {
     }
 
     /**
-     * The player's ... sheet, with every action Nagham can actually do on a stream: share it,
-     * keep it offline, open its album, and the sleep timer. The header names the song rather than
-     * the sheet, so there is no "More" row inside the More sheet.
+     * The player's ... sheet for a streamed track, which is the case in the report: share it,
+     * keep it offline, the sleep timer. No album row, because a stream has no album screen to go
+     * to yet and the sheet never lists an action that goes nowhere. The header names the song, so
+     * there is no "More" row inside the More sheet.
      */
     @Test
-    fun playerMenu() = shot("53-player-menu") {
+    fun playerMenuStream() = shot("53-player-menu-stream") {
         com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
             player = com.eyadmkv.nagham.playback.PlayerUiState(
                 connected = true,
@@ -542,9 +543,35 @@ class PlayerScreenshotTest {
                 mediaId = "24117RN76G",
             ),
             onShare = {},
-            onOpenAlbum = {},
+            onOpenAlbum = null,
             onOpenTimer = {},
             onDownload = {},
+            onClose = {},
+        )
+    }
+
+    /**
+     * The same sheet for a file on the phone, where "Go to album" is a real row: it opens
+     * Nagham's album screen for the track's own albumId. The handler here is a placeholder
+     * because a render cannot navigate; the row is the one the app draws.
+     */
+    @Test
+    fun playerMenuLocal() = shot("54-player-menu-local") {
+        com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
+            player = com.eyadmkv.nagham.playback.PlayerUiState(
+                connected = true,
+                isPlaying = true,
+                title = "Midnight Drive",
+                artist = "The Long Way Home",
+                album = "Night Roads",
+                artUri = art("sahran"),
+                isStream = false,
+                mediaId = "1",
+            ),
+            onShare = {},
+            onOpenAlbum = {},
+            onOpenTimer = {},
+            onRemoveDownload = {},
             onClose = {},
         )
     }
