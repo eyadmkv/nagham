@@ -1134,7 +1134,7 @@ class ScreenshotTest {
      * the capsule, level with its second line, before the scrim covered the whole stack.
      */
     @Test
-    fun chromeScrim = shot("100-chrome-scrim") {
+    fun chromeScrim() = shot("100-chrome-scrim") {
         val many = (1..12).map { i ->
             t(i.toLong(), "track " + i, "مريم صالح", "لخفة", 200_000L + i, i.toLong(), "Music/لخفة/")
         }
@@ -1166,7 +1166,7 @@ class ScreenshotTest {
      * on an album whose artist is known. One row, so it is the first thing the frame shows.
      */
     @Test
-    fun albumUnknownArtist = shot("101-album-unknown-artist") {
+    fun albumUnknownArtist() = shot("101-album-unknown-artist") {
         val untagged = listOf(
             t(9, "طريق", "<unknown>", "لخفة", 211_000, 4, "Music/لخفة/").copy(trackNumber = 1),
         )
