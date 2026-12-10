@@ -39,7 +39,10 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   landed. `--check` fails when a screen drifts more than one percentage point past its
   baseline, so a change that moves a screen away from its mockup is a failing build. Nothing
   else regenerates the baseline: a design change updates the mockup and the baseline in the
-  same commit.
+  same commit. `--check` and `--write-baseline` are separate runs, and the script refuses to
+  do both at once: a check that could rewrite the file it compares against would leave a
+  passing number behind on a failing run. The write swaps a finished file in, so an
+  interrupted update leaves the old baseline readable.
 - A second run with the cool scheme (`-b` renders) checks that no screen has a hardcoded
   colour: anything that does not re-theme shows up as a diff.
 

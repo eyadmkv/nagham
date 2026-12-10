@@ -11,6 +11,11 @@ apart they are, and writes the evidence into app/build/mockup-conformance/.
   python3 scripts/mockup_conformance.py --write-baseline
                                                   record today's numbers as the baseline
 
+Checking and writing the baseline are separate runs on purpose: a check that could also rewrite
+the file it compares against would leave a passing number behind on a failing run. The write
+itself is atomic, so an interrupted update leaves the old baseline in place rather than a
+truncated file.
+
 Which mockup is the approved reference for each screen is not guessed here: it is read from
 mockups/conformance-references.json, one record per screen, with the language, the state the
 render shows and the reason a screen is pending. A screen marked pending is measured only if it
@@ -105,6 +110,16 @@ def main():
     ap.add_argument("--write-baseline", action="store_true", help="record today's numbers as the baseline")
     ap.add_argument("--sheets", action="store_true", help="also write contact sheets for review")
     args = ap.parse_args()
+
+    # One run verifies against the baseline, the other replaces it. Allowing both would let a
+    # failing check write the numbers that would have made it pass.
+    if args.check and args.write_baseline:
+        print(
+            "--check and --write-baseline are separate runs: one compares against the baseline, "
+            "the other replaces it. Run --check to verify, and --write-baseline on its own when "
+            "the new numbers are the ones you want to keep."
+        )
+        return 2
 
     refs = load_refs()
     baseline = load_baseline()
@@ -231,21 +246,27 @@ def main():
                 % (len(uncovered), len(required), ", ".join(uncovered))
             )
             return 1
-        with open(BASELINE, "w", encoding="utf-8") as f:
-            json.dump(
-                {
-                    "note": "Diff percentage each measured screen had when the conformance harness "
-                            "landed, 10 December 2026. Screens marked pending in "
-                            "conformance-references.json are deliberately absent: their approved "
-                            "reference is being replaced, so a number from today would bless the "
-                            "wrong design.",
-                    "tolerance": TOLERANCE,
-                    "screens": new_baseline,
-                },
-                f,
-                ensure_ascii=False,
-                indent=2,
-            )
+        payload = {
+            "note": "Diff percentage each measured screen had when the conformance harness "
+                    "landed, 10 December 2026. Screens marked pending in "
+                    "conformance-references.json are deliberately absent: their approved "
+                    "reference is being replaced, so a number from today would bless the "
+                    "wrong design.",
+            "tolerance": TOLERANCE,
+            "screens": new_baseline,
+        }
+        # Written beside the real file and swapped in, so a run that dies mid-write leaves the
+        # previous baseline readable instead of a half-written one.
+        tmp = BASELINE + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(payload, f, ensure_ascii=False, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, BASELINE)
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
         print("wrote %s for %d screens" % (os.path.relpath(BASELINE, ROOT), len(new_baseline)))
 
     print("\n".join(lines[6:]))
