@@ -520,7 +520,7 @@ private fun NaghamRoot() {
             // was unreachable and its Start button and station rows had no handlers, so it goes
             // until streaming lands rather than sitting there doing nothing.
             composable("lyrics") {
-                val current = state.library.tracks.firstOrNull { it.title == player.title }
+                val current = state.library.tracks.playingTrack(player)
                 androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
                     vm.loadLyrics(current)
                 }
@@ -559,16 +559,12 @@ private fun NaghamRoot() {
                 )
             }
             composable("queue", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                val current = player.let { st ->
-                    state.library.tracks.firstOrNull { it.title == st.title }
-                }
                 QueueScreen(
-                    current = current,
-                    upcoming = state.library.tracks.filter { it.id != current?.id }.take(5),
-                    history = emptyList(),
+                    queue = player.queue,
+                    queueIndex = player.queueIndex,
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
-                    onPlay = { list, index -> vm.play(list, index) },
+                    onJump = { vm.playbackConnection().jumpToQueueIndex(it) },
                     onClear = { vm.playbackConnection().clearQueue() },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
@@ -723,13 +719,13 @@ private fun NaghamRoot() {
                         )
                     },
                     onToggle = { choice ->
-                        state.library.tracks.firstOrNull { it.title == player.title }?.let { track ->
+                        state.library.tracks.playingTrack(player)?.let { track ->
                             vm.addToPlaylist(choice.id, track.id)
                         }
                         nav.popBackStack()
                     },
                     onNew = {
-                        val playing = state.library.tracks.firstOrNull { it.title == player.title }?.id
+                        val playing = state.library.tracks.playingTrack(player)?.id
                         nav.navigate("sheet/newplaylist?ids=" + (playing?.toString() ?: ""))
                     },
                     onClose = { nav.popBackStack() },
@@ -737,7 +733,7 @@ private fun NaghamRoot() {
                 )
             }
             composable("sheet/more", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                val cur = state.library.tracks.firstOrNull { it.title == player.title }
+                val cur = state.library.tracks.playingTrack(player)
                 // What the More sheet offers on the item that is playing. A stream can be kept
                 // offline from here, with the same task the search row queues; the player's own
                 // state carries the video id, so nothing is guessed from the title.

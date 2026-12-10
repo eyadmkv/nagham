@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
@@ -160,7 +161,7 @@ fun ArtistScreen(
         item {
             GroupedList {
                 tracks.take(6).forEachIndexed { index, track ->
-                    val playing = player.title == track.title && player.title.isNotEmpty()
+                    val playing = track.isThePlayingTrack(player)
                     GroupRow(
                         title = track.title,
                         subtitle = track.album,

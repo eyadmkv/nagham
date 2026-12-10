@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.background
@@ -365,7 +366,7 @@ fun AlbumScreen(
                         val number = if (track.trackNumber > 0) track.trackNumber
                         else albumOrder.indexOfFirst { it.id == track.id } + 1
                         // The meter means playing, not merely selected: paused shows the number.
-                        val playing = player.isPlaying && player.title == track.title && player.title.isNotEmpty()
+                        val playing = player.isPlaying && track.isThePlayingTrack(player)
                         GroupRow(
                             title = track.title,
                             subtitle = if (track.artist != album.artist) track.artist else "",

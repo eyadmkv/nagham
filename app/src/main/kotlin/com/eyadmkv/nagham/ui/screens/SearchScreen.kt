@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
 import androidx.compose.foundation.clickable
@@ -432,7 +433,7 @@ fun SearchScreen(
                     item { SectionHead(S.s048) }
                     items(localTracks.size, key = { "lt${localTracks[it].id}" }) { index ->
                         val track = localTracks[index]
-                        val playing = player.title == track.title && player.title.isNotEmpty()
+                        val playing = track.isThePlayingTrack(player)
                         SearchResultRow(
                             title = track.title,
                             subtitle = listOf(track.artist, track.album)

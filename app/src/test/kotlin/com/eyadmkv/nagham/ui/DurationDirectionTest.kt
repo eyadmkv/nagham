@@ -110,8 +110,9 @@ class DurationDirectionTest {
     private fun queueScreen() = rule.setContent {
         NaghamTheme(dynamic = false) {
             QueueScreen(
-                current = queue[0], upcoming = queue.drop(1), history = listOf(queue[2]),
-                player = player, arabicDigits = true, onPlay = { _, _ -> }, onClear = {},
+                queue = queue.map { com.eyadmkv.nagham.data.player.SongAdapter.fromTrack(it) },
+                queueIndex = 0,
+                player = player, arabicDigits = true, onJump = { }, onClear = {},
                 onClose = {}, topInset = 0.dp, bottomPadding = 40.dp,
             )
         }

@@ -746,8 +746,9 @@ class ScreenshotTest {
         rule.setContent {
             NaghamTheme(dynamic = false) {
                 QueueScreen(
-                    current = tracks[0], upcoming = tracks.drop(1), history = listOf(tracks[2]),
-                    player = player, arabicDigits = true, onPlay = { _, _ -> }, onClear = {},
+                    queue = tracks.map { com.eyadmkv.nagham.data.player.SongAdapter.fromTrack(it) },
+                    queueIndex = 0,
+                    player = player, arabicDigits = true, onJump = { }, onClear = {},
                     onClose = { closed++ }, topInset = 0.dp, bottomPadding = 40.dp,
                 )
             }
@@ -941,12 +942,11 @@ class ScreenshotTest {
             showBar = false,
         ) {
             QueueScreen(
-                current = tracks[0],
-                upcoming = tracks.drop(1),
-                history = listOf(tracks[2]),
+                queue = tracks.map { com.eyadmkv.nagham.data.player.SongAdapter.fromTrack(it) },
+                queueIndex = 0,
                 player = player,
                 arabicDigits = true,
-                onPlay = { _, _ -> },
+                onJump = { },
                 onClear = {},
                 topInset = 26.dp,
                 bottomPadding = 40.dp,
