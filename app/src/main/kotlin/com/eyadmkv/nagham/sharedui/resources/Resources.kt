@@ -193,13 +193,14 @@ private fun naghamString(key: String): String? = when (key) {
     "more" -> S.s123
     "cancel" -> S.s058
     "queue" -> S.s198
-    "play" -> S.s117
-    "pause" -> S.s117
+    "play" -> S.s152
+    "pause" -> S.s065
     "share" -> S.t_share
     "audio_output" -> S.t_audio_output
     "audio_output_playing" -> S.t_audio_output
-    "lyrics_by" -> S.s117
-    "no_lyrics_for_track", "no_lyrics_found", "lyrics_not_available" -> S.s117
+    "lyrics_by" -> S.s118
+    "no_lyrics_for_track" -> S.s214
+    "no_lyrics_found", "lyrics_not_available" -> S.s210
     "clear_search" -> S.s058
     "clear" -> S.s058
     "this_phone", "personal_phone" -> S.t_audio_output
