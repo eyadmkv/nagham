@@ -330,6 +330,20 @@ internal fun topBandScrimAlpha(artworkLuminance: Float?): Float {
 private const val PLAYER_STATUS_SCRIM_MIN_ALPHA = 0.16f
 private const val PLAYER_STATUS_SCRIM_MAX_ALPHA = 0.65f
 
+/**
+ * The palette for colours already in hand, with nothing to decode.
+ *
+ * [rememberArtworkPalette] uses this on the path where the artwork has already been read; it is
+ * also how the colours can be produced from a fixed cover, which is what lets the derivation be
+ * rendered and compared without a network or an image.
+ */
+internal fun artworkPaletteOf(
+    dominant: Color,
+    vibrant: Color,
+    edge: Color,
+    dark: Boolean,
+): ArtworkPalette = Seed(dominant, vibrant, edge, topBandLuminance = 0f).toPalette(dark)
+
 private fun Seed.toPalette(dark: Boolean): ArtworkPalette = if (dark) {
     ArtworkPalette(
         // Deep enough that white body text clears contrast on any sleeve, but
