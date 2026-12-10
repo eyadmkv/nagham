@@ -9,6 +9,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.eyadmkv.nagham.data.model.Track
+import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.data.player.SongAdapter
 import com.eyadmkv.nagham.data.prefs.Settings
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.StreamFailure
@@ -47,6 +49,15 @@ data class PlayerUiState(
     val mediaId: String? = null,
     /** Why the current item will not play, while it will not play. */
     val failure: StreamFailure? = null,
+    /**
+     * The session's queue in play order, as the player draws it.
+     *
+     * Read back from the session on every publish rather than kept alongside it, so what the queue
+     * panel lists is what will actually play.
+     */
+    val queue: List<Song> = emptyList(),
+    /** Where the playing entry sits in [queue]. */
+    val queueIndex: Int = 0,
 ) {
     val progress: Float
         get() = if (durationMs <= 0L) 0f else (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
@@ -138,6 +149,8 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 isStream = item?.localConfiguration?.uri?.scheme == StreamingRepository.SCHEME,
                 mediaId = item?.mediaId,
                 failure = PlaybackFailure.current,
+                queue = (0 until c.mediaItemCount).map { SongAdapter.fromMediaItem(c.getMediaItemAt(it)) },
+                queueIndex = c.currentMediaItemIndex,
             )
         }
     }
@@ -211,6 +224,33 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         queueStore.clear()
         lastSavedPositionMs = -1L
         orderBeforeShuffle = emptyList()
+    }
+
+    /** Play the queue entry at [index], from its start. */
+    fun jumpToQueueIndex(index: Int) {
+        val c = controller ?: return
+        if (index in 0 until c.mediaItemCount) c.seekTo(index, 0L)
+    }
+
+    /**
+     * Drop the entry at [index] from the queue.
+     *
+     * The snapshot is written straight away rather than at the next checkpoint, so a queue edited
+     * and then killed does not come back holding the row that was removed.
+     */
+    fun removeFromQueue(index: Int) {
+        val c = controller ?: return
+        if (index !in 0 until c.mediaItemCount) return
+        c.removeMediaItem(index)
+        checkpoint(force = true)
+    }
+
+    /** Move the entry at [from] to [to]; what is playing keeps playing. */
+    fun moveInQueue(from: Int, to: Int) {
+        val c = controller ?: return
+        if (from !in 0 until c.mediaItemCount || to !in 0 until c.mediaItemCount) return
+        c.moveMediaItem(from, to)
+        checkpoint(force = true)
     }
 
     fun next() = controller?.seekToNextMediaItem()

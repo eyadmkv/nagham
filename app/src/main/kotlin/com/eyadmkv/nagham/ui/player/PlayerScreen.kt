@@ -46,6 +46,10 @@ fun PlayerScreen(
     onRepeat: () -> Unit,
     onLyrics: () -> Unit = {},
     onQueue: () -> Unit = {},
+    onJumpToQueue: (Int) -> Unit = {},
+    onRemoveFromQueue: (Int) -> Unit = {},
+    onMoveInQueue: (Int, Int) -> Unit = { _, _ -> },
+    onClearQueue: () -> Unit = {},
     onAudioOutput: () -> Unit = {},
     activeChip: PlayerChip? = null,
     favourite: Boolean = false,
@@ -152,14 +156,11 @@ fun PlayerScreen(
         durationMs = state.durationMs,
         audioVersionSwitching = false,
         qualityUpgraded = false,
-        // The lifted queue panel shows the session's queue. Nagham's queue lives in QueueStore and
-        // the media session, and the session exposes no jump, remove or move for the panel to
-        // drive, so it is handed the queue it can honestly show: none. Passing the playing track
-        // as a one-item queue made the panel claim a queue that does not exist and drew clear and
-        // reorder controls that could only do nothing. With an empty list the panel's own empty
-        // state draws no rows and disables its bulk controls.
-        queue = emptyList(),
-        queueIndex = -1,
+        // The session's own queue, in play order. Read back from the media session rather than
+        // kept alongside it, so the panel lists what will actually play, and the actions below
+        // act on the session's queue by index.
+        queue = state.queue,
+        queueIndex = state.queueIndex,
         hasPrevious = state.hasPrevious,
         hasNext = state.hasNext,
         repeatMode = state.repeat,
@@ -185,10 +186,10 @@ fun PlayerScreen(
         onToggleShuffle = onShuffle,
         onCycleRepeat = onRepeat,
         onToggleAutoplay = {},
-        onJumpTo = {},
-        onRemoveFromQueue = {},
-        onMoveInQueue = { _, _ -> },
-        onClearQueue = {},
+        onJumpTo = onJumpToQueue,
+        onRemoveFromQueue = onRemoveFromQueue,
+        onMoveInQueue = onMoveInQueue,
+        onClearQueue = onClearQueue,
         onOpenMenu = onMore,
         onOpenAlbum = {},
         onOpenArtist = { _, _ -> },

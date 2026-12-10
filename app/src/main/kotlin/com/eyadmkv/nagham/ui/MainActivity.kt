@@ -906,6 +906,13 @@ private fun NaghamRoot() {
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
                     onLyrics = { nav.navigate("sheet/lyrics") },
                     onQueue = { nav.navigate("queue") },
+                    // The lifted queue panel acts on the session's queue by index: a row plays
+                    // that entry, a remove or a move edits the queue the session is holding, and
+                    // clear stops playback and leaves nothing to resume.
+                    onJumpToQueue = { vm.playbackConnection().jumpToQueueIndex(it) },
+                    onRemoveFromQueue = { vm.playbackConnection().removeFromQueue(it) },
+                    onMoveInQueue = { from, to -> vm.playbackConnection().moveInQueue(from, to) },
+                    onClearQueue = { vm.playbackConnection().clearQueue() },
                     // Nagham has no audio-output screen: the session's output follows the phone's
                     // own routing, and nothing in the app picks a device. The chip is drawn and
                     // does nothing until there is somewhere for it to go.

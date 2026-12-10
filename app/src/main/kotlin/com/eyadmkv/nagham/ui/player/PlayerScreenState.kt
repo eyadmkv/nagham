@@ -47,6 +47,10 @@ data class PlayerScreenState(
     val failureText: String? = null,
     /** When the sleep timer fires, in `System.currentTimeMillis()`, or null when none is set. */
     val sleepTimerEndsAtMs: Long? = null,
+    /** The session's queue in play order, as the player's rows. */
+    val queue: List<Song> = emptyList(),
+    /** Where the playing entry sits in [queue]. */
+    val queueIndex: Int = 0,
 ) {
     val title: String get() = song?.title.orEmpty()
     val artist: String get() = song?.artist.orEmpty()
@@ -92,5 +96,7 @@ fun playerScreenState(
         isStream = player.isStream,
         failureText = failureText,
         sleepTimerEndsAtMs = sleepTimerEndsAtMs,
+        queue = player.queue,
+        queueIndex = player.queueIndex,
     )
 }

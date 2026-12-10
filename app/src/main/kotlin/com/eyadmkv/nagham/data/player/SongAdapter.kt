@@ -8,6 +8,7 @@
  */
 package com.eyadmkv.nagham.data.player
 
+import androidx.media3.common.MediaItem
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import java.util.Locale
@@ -84,6 +85,28 @@ object SongAdapter {
         playbackSourceType = playbackSourceType,
         playbackSourceId = playbackSourceId,
     )
+
+    /**
+     * A queue entry the media session is holding, as the player sees it.
+     *
+     * The queue lives in the session, so this is the way back from a [MediaItem] to the row the
+     * player draws. A file's item id is its MediaStore id and its uri is a `content://` uri; a
+     * stream's item id is the video id and its uri carries Nagham's own scheme. Everything the row
+     * shows comes from the item's own metadata, because that is all the session kept.
+     */
+    fun fromMediaItem(item: MediaItem): Song {
+        val uri = item.localConfiguration?.uri
+        val local = uri?.scheme == "content"
+        val metadata = item.mediaMetadata
+        return Song(
+            videoId = if (local) LOCAL_PREFIX + item.mediaId else item.mediaId,
+            title = metadata.title?.toString().orEmpty(),
+            artist = metadata.artist?.toString().orEmpty(),
+            thumbnailUrl = metadata.artworkUri?.toString(),
+            albumName = metadata.albumTitle?.toString(),
+            localUri = if (local) uri?.toString() else null,
+        )
+    }
 
     /** True when [song] is a file on this phone. */
     fun isLocal(song: Song): Boolean = song.videoId.startsWith(LOCAL_PREFIX)
