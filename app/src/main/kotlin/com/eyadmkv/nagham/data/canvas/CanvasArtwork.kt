@@ -49,8 +49,12 @@ data class CanvasArtwork(
      * for most of a session.
      */
     fun matches(wantTitle: String, wantArtist: String, wantAlbum: String?): Boolean {
+        // Non-empty on both sides as well as equal: two titles that normalise to nothing used to
+        // compare equal to each other, which is the same near miss as an Arabic one did.
         val titleOk = title == null || wantTitle.isBlank() ||
-            title.normalizeForMatch() == wantTitle.normalizeForMatch()
+            title.normalizeForMatch().let { ours ->
+                ours.isNotEmpty() && ours == wantTitle.normalizeForMatch()
+            }
 
         val titleArtists = splitArtists(wantArtist)
         val ourArtists = splitArtists(artist.orEmpty())
@@ -74,7 +78,10 @@ fun String.normalizeForMatch(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD)
         .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
         .lowercase(Locale.ROOT)
-        .replace(Regex("[^a-z0-9\\s]"), " ")
+        // Letters and digits of any script. `[^a-z0-9\s]` emptied an Arabic title to "", and an
+        // empty string compares equal to every other empty one — so two different Arabic songs
+        // read as the same song, which is the single failure this function exists to prevent.
+        .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
 
