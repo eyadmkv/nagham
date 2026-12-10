@@ -317,7 +317,9 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                 id = song.videoId,
                 title = song.title,
                 artist = song.artist,
-                targetPath = java.io.File(dir, fileName(song) + ".m4a").path,
+                // The video id keeps the path unique: two uploads can share a title and an
+                // artist, and the second one must not land on the first one's file.
+                targetPath = java.io.File(dir, fileName(song) + "-" + song.videoId + ".m4a").path,
             ),
         )
         publishDownloads()
@@ -333,11 +335,28 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         publishDownloads()
     }
 
-    /** A finished download the person wants gone. */
+    /**
+     * A finished download the person wants gone.
+     *
+     * The record only goes once the audio is actually gone. A delete that fails - the file is
+     * open somewhere, the volume is read-only - leaves the row in place so the person can try
+     * again, rather than leaving a file on disk that the app no longer admits to.
+     */
     fun removeDownload(id: String) {
-        val task = downloads.task(id)
-        if (task != null && task.state == com.eyadmkv.nagham.download.DownloadState.Done) {
-            runCatching { java.io.File(task.targetPath).delete() }
+        val task = downloads.task(id) ?: return
+        if (task.state == com.eyadmkv.nagham.download.DownloadState.Done) {
+            val file = java.io.File(task.targetPath)
+            // Downloads made before the path carried the video id can share a file. The file is
+            // only removed when no other finished download still points at it.
+            val shared = downloads.visible.any {
+                it.id != id &&
+                    it.state == com.eyadmkv.nagham.download.DownloadState.Done &&
+                    it.targetPath == task.targetPath
+            }
+            if (!shared && file.exists()) {
+                runCatching { file.delete() }
+                if (file.exists()) return
+            }
         }
         downloads.remove(id)
         publishDownloads()
@@ -397,7 +416,9 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     /** A file name a filesystem will take: the two names, no separators, bounded length. */
     private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String {
         val raw = listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" - ")
-        return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(120)
+        // 60 characters, not 120: Arabic is two bytes a letter in UTF-8, and the id and the
+        // temporary suffix have to fit inside the 255-byte limit on a file name as well.
+        return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(60)
             .ifBlank { song.videoId }
     }
 

@@ -56,8 +56,12 @@ class StreamingRepository(context: Context) {
 
     // ---------------------------------------------------------------- reading
 
-    suspend fun search(query: String, continuation: String? = null): Result<RemotePage> =
-        runCatching { client.search(query, continuation) }
+    suspend fun search(
+        query: String,
+        params: String? = null,
+        continuation: String? = null,
+    ): Result<RemotePage> =
+        runCatching { client.search(query, params, continuation) }
             .recoverCatching { throw it.classified() }
 
     suspend fun browse(browseId: String, continuation: String? = null): Result<RemotePage> =

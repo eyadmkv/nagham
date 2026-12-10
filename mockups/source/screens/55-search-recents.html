@@ -1,0 +1,65 @@
+<div class="screen srch">
+<style>
+/* ---- search: field + source switch + recents ---- */
+/* BitChord's structure and metrics (SearchField 52/26 pill, source switcher at the head,
+   RecentSearchEntityRow 52dp art + 6dp padding, 40dp remove, 28dp heading with Clear),
+   drawn in Nagham's tokens: Cairo, M3 roles, 6dp artwork radius, Arabic-Indic numerals. */
+.qfw{padding:8px 16px 0;flex:none}
+.qfield{height:52px;border-radius:26px;background:var(--sc-high);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--on-surface-variant)}
+.qfield svg.i{width:20px;height:20px;flex:none}
+.qfield .qph{flex:1;display:flex;align-items:center;font-size:15px;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden}
+.qcaret{width:1.5px;height:18px;background:var(--primary);border-radius:1px;margin-inline-end:3px;flex:none}
+
+.qsegw{padding:4px 16px 0;flex:none}
+.qseg{height:42px;border-radius:21px;background:var(--sc-high);display:flex;padding:4px;overflow:hidden}
+.qopt{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--on-surface);white-space:nowrap}
+.qopt.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600;border-radius:17px}
+
+.qrhead{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;flex:none;margin-top:8px}
+.qrhead .t{font-size:28px;font-weight:700;line-height:1.29;letter-spacing:-.005em}
+.qrhead .clr{font-size:16px;font-weight:600;color:var(--primary)}
+
+.qrlist{flex:none;overflow:hidden}
+.qrrow{display:flex;align-items:center;padding-block:6px;padding-inline-start:16px;padding-inline-end:8px}
+.qrrow img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:var(--sc-highest)}
+.qrrow .qtx{flex:1;min-width:0;margin-inline-start:14px}
+.qrrow .qa{font-size:16px;font-weight:600;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrrow .qb{font-size:14px;color:var(--on-surface-variant);line-height:1.43;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrrow .qrm{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex:none}
+.qrrow .qrm svg{width:18px;height:18px}
+</style>
+{{STATUS}}
+
+<div class="qfw">
+  <div class="qfield">
+    <svg class="i"><use href="#i-search"/></svg>
+    <div class="qph"><i class="qcaret"></i>فنانون، أغانٍ وأكثر</div>
+  </div>
+</div>
+
+<div class="qsegw">
+  <div class="qseg">
+    <div class="qopt on">يوتيوب</div>
+    <div class="qopt">المكتبة</div>
+  </div>
+</div>
+
+<div class="qrhead"><div class="t">آخر ما بحثت عنه</div><div class="clr">مسح</div></div>
+
+<div class="qrlist">
+  <div class="qrrow"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">مريم صالح</div><div class="qb">فنان · ٥٫٢ مليون مستمع شهريًا</div></div><div class="qrm"><svg class="i"><use href="#i-x"/></svg></div></div>
+  <div class="qrrow"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">مزيكا وخوف</div><div class="qb">مريم صالح</div></div><div class="qrm"><svg class="i"><use href="#i-x"/></svg></div></div>
+  <div class="qrrow"><img src="../../art/syrr.jpg"><div class="qtx"><div class="qa">سِر</div><div class="qb">ألبوم · مريم صالح</div></div><div class="qrm"><svg class="i"><use href="#i-x"/></svg></div></div>
+  <div class="qrrow"><img src="../../art/omk.jpg"><div class="qtx"><div class="qa">أمك</div><div class="qb">ألبوم · مريم صالح</div></div><div class="qrm"><svg class="i"><use href="#i-x"/></svg></div></div>
+  <div class="qrrow"><img src="../../art/syrr.jpg"><div class="qtx"><div class="qa">الفقد</div><div class="qb">مريم صالح</div></div><div class="qrm"><svg class="i"><use href="#i-x"/></svg></div></div>
+</div>
+
+<div style="flex:1"></div>
+
+<div class="mini"><div class="bar"><b style="width:38%"></b></div>
+<img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+<button><svg class="i"><use href="#i-pause"/></svg></button>
+<button><svg class="i"><use href="#i-skip-forward"/></svg></button></div>
+{{NAV search}}
+{{GEST}}
+</div>

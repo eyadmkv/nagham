@@ -1,0 +1,85 @@
+<div class="screen srch">
+<style>
+/* ---- search: a row's overflow ---- */
+/* The reference's row menu (BitChord, GPL-3.0: the row overflow `DropdownMenu`), drawn as a
+   sheet because this app has no popup menus and its sheets are the same frame everywhere:
+   grab handle, the row it belongs to, then its actions at 52dp. Only actions the app can
+   actually perform appear. */
+.qfw{padding:8px 16px 0;flex:none}
+.qfield{height:52px;border-radius:26px;background:var(--sc-high);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--on-surface-variant)}
+.qfield svg.i{width:20px;height:20px;flex:none}
+.qfield .qq{flex:1;font-size:15px;font-weight:500;color:var(--on-surface)}
+.qfield .qx{width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.qfield .qx svg{width:18px;height:18px}
+.qsegw{padding:4px 16px 0;flex:none}
+.qseg{height:42px;border-radius:21px;background:var(--sc-high);padding:4px;overflow:hidden}
+.qsegin{display:flex;height:34px}
+.qopt{flex:none;padding:0 9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--on-surface);white-space:nowrap}
+.qopt.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600;border-radius:17px}
+.qsh{font-size:14px;font-weight:600;padding:16px 16px 6px;flex:none}
+.qrows{flex:1;overflow:hidden;min-height:0}
+.qsrow{display:flex;align-items:center;padding-block:4px;padding-inline:16px 0;position:relative}
+.qsrow img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:var(--sc-highest)}
+.qsrow .qtx{flex:1;min-width:0;margin-inline-start:14px}
+.qsrow .qa{font-size:16px;font-weight:600;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qsrow .qb{font-size:14px;color:var(--on-surface-variant);line-height:1.43;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qsrow .qd{font-size:12px;font-weight:500;color:var(--on-surface-variant);flex:none;margin-inline-start:8px;font-variant-numeric:tabular-nums}
+.qsrow .qmore{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex:none;margin-inline-start:4px}
+
+/* the sheet, on the app's own frame */
+.rsheet{position:absolute;bottom:0;inset-inline:0;z-index:5;border-radius:20px 20px 0 0;background:var(--sc-high);
+  box-shadow:0 -18px 60px rgba(0,0,0,.34);padding-bottom:16px}
+.rsheet .grab{width:32px;height:4px;border-radius:2px;background:var(--outline-variant);margin:12px auto 0}
+.rshead{display:flex;align-items:center;gap:14px;padding:14px 16px 10px}
+.rshead img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:var(--sc-highest)}
+.rshead .tx{flex:1;min-width:0}
+.rshead .a{font-size:16px;font-weight:600;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rshead .b{font-size:14px;color:var(--on-surface-variant);line-height:1.43;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rshead .x{color:var(--on-surface-variant);display:flex;flex:none}
+.rshead .x svg{width:20px;height:20px}
+.rsact{display:flex;align-items:center;height:52px;padding:0 16px;font-size:14.5px;font-weight:400;color:var(--on-surface)}
+</style>
+{{STATUS}}
+
+<div class="qfw">
+  <div class="qfield">
+    <svg class="i"><use href="#i-search"/></svg>
+    <div class="qq">مريم صالح</div>
+    <div class="qx"><svg class="i"><use href="#i-x"/></svg></div>
+  </div>
+</div>
+
+<div class="qsegw">
+  <div class="qseg">
+   <div class="qsegin">
+    <div class="qopt on">الكل</div>
+    <div class="qopt">أغانٍ</div>
+    <div class="qopt">فيديوهات</div>
+    <div class="qopt">ألبومات</div>
+    <div class="qopt">فنانون</div>
+   </div>
+  </div>
+</div>
+
+<div class="qsh">أغانٍ</div>
+
+<div class="qrows">
+  <div class="qsrow"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">مزيكا وخوف</div><div class="qb">مريم صالح</div></div><div class="qd" dir="ltr">٥:٢٦</div><div class="qmore"><svg class="i"><use href="#i-more-vertical"/></svg></div></div>
+  <div class="qsrow"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">تسكر تبكي</div><div class="qb">مريم صالح</div></div><div class="qd" dir="ltr">٦:٢٦</div><div class="qmore"><svg class="i"><use href="#i-more-vertical"/></svg></div></div>
+  <div class="qsrow"><img src="../../art/syrr.jpg"><div class="qtx"><div class="qa">الفقد</div><div class="qb">مريم صالح</div></div><div class="qd" dir="ltr">٥:١٩</div><div class="qmore"><svg class="i"><use href="#i-more-vertical"/></svg></div></div>
+</div>
+
+<div class="dim"></div>
+
+<div class="rsheet">
+  <div class="grab"></div>
+  <div class="rshead">
+    <img src="../../art/lekhfa.jpg">
+    <div class="tx"><div class="a">مزيكا وخوف</div><div class="b">مريم صالح</div></div>
+    <div class="x"><svg class="i"><use href="#i-x"/></svg></div>
+  </div>
+  <div class="rsact">نزّل الأغنية</div>
+  <div class="rsact">مشاركة</div>
+</div>
+{{GEST}}
+</div>

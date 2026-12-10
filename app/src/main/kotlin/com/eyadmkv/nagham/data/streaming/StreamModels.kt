@@ -28,7 +28,31 @@ data class RemoteSong(
 data class RemotePage(
     val songs: List<RemoteSong>,
     val continuation: String? = null,
+    /**
+     * The artist, album and playlist rows the same response carried, in page order.
+     *
+     * A search page is a mixed shelf: songs, then the artists, albums and playlists that
+     * matched. The song list above is what the player can queue; this list is what the
+     * screen can open, and what a search is allowed to remember as a recent entity.
+     */
+    val browse: List<RemoteBrowse> = emptyList(),
 )
+
+/**
+ * A row in a search or browse response that opens a page rather than playing a track:
+ * an artist channel, an album, a playlist.
+ */
+data class RemoteBrowse(
+    /** The browse id: `UC…` for an artist, `MPRE…` for an album, `VL…` for a playlist. */
+    val id: String,
+    val title: String,
+    /** The row's own second line, verbatim ("Artist", "Album · …", "Playlist · …"). */
+    val subtitle: String,
+    val thumbnailUrl: String?,
+    val kind: BrowseKind,
+)
+
+enum class BrowseKind { ARTIST, ALBUM, PLAYLIST, OTHER }
 
 /** A resolved audio stream, ready to hand to the player. */
 data class ResolvedAudio(

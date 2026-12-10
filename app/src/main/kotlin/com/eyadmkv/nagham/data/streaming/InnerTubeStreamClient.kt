@@ -107,12 +107,17 @@ class InnerTubeStreamClient(
     // ---------------------------------------------------------------- reading
 
     /** Search songs. Throws [StreamFailure]; the caller decides what to show. */
-    suspend fun search(query: String, continuation: String? = null): RemotePage {
+    suspend fun search(
+        query: String,
+        params: String? = null,
+        continuation: String? = null,
+    ): RemotePage {
         if (query.isBlank()) return RemotePage(emptyList())
         val text = request {
             val response = innerTube.search(
                 client = YouTubeClient.WEB_REMIX,
                 query = query,
+                params = params,
                 continuation = continuation,
                 // Anonymous browsing is the default; sign-in stays optional and off until a
                 // session exists. docs/RELEASING.md carries the account risk.

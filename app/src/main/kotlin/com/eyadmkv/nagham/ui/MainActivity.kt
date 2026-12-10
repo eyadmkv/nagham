@@ -57,10 +57,11 @@ import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
-import com.eyadmkv.nagham.ui.screens.StreamingSearchScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
+import com.eyadmkv.nagham.ui.screens.sheets.RowSheet
+import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
 import com.eyadmkv.nagham.ui.screens.sheets.PlaylistChoice
 import com.eyadmkv.nagham.ui.screens.sheets.SleepTimerSheet
 import com.eyadmkv.nagham.ui.screens.sheets.TimerChoice
@@ -117,6 +118,11 @@ private fun NaghamRoot() {
     val nav = rememberNavController()
     // The screen the player is on, resolved once for the favourite toggle.
     var downloadsFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
+    // The row whose overflow sheet is open. Held here rather than in the screen so the sheet can
+    // cover the whole window, the way every other sheet in the app does.
+    var rowTarget by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<RowTarget?>(null) }
+    // Which source another screen asked the search tab for, and the screen's acknowledgement.
+    var searchSourceRequest by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var playerSharedAxis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val currentTrack = state.library.tracks.firstOrNull { it.title == player.title }
     val currentTrackId = currentTrack?.id
@@ -237,8 +243,26 @@ private fun NaghamRoot() {
                     state = state,
                     player = player,
                     arabicDigits = prefs.arabicIndicDigits,
-                    onPlay = { tracks, index -> vm.play(tracks, index) },
+                    streamingEnabled = prefs.streaming,
+                    onPlayLocal = { tracks, index -> vm.play(tracks, index) },
+                    onPlayStream = { songs, index ->
+                        // A file on the phone always wins over a stream.
+                        val song = songs[index]
+                        val local = com.eyadmkv.nagham.data.streaming.LocalFirst.match(song, state.library.tracks)
+                        if (local != null) {
+                            app.playback.play(state.library.tracks, state.library.tracks.indexOf(local))
+                        } else {
+                            app.playback.playStream(songs, index)
+                        }
+                    },
+                    onDownload = { song -> vm.download(song) },
                     onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
+                    onMore = { target ->
+                        rowTarget = target
+                        nav.navigate("sheet/row")
+                    },
+                    requestedSource = searchSourceRequest,
+                    onRequestHandled = { searchSourceRequest = "" },
                     topInset = topInset,
                     bottomPadding = 152.dp + bottomInset,
                 )
@@ -280,7 +304,10 @@ private fun NaghamRoot() {
                     onStreamingChange = { vm.setStreaming(it) },
                     qualityLabel = if (prefs.audioQuality == "auto") S.t_quality_auto else S.t_quality_high,
                     onCycleQuality = { vm.setAudioQuality(if (prefs.audioQuality == "auto") "high" else "auto") },
-                    onOpenStreamSearch = { nav.navigate("stream/search") },
+                    onOpenStreamSearch = {
+                        searchSourceRequest = "yt"
+                        nav.navigate("search") { launchSingleTop = true }
+                    },
                     languageLabel = Locales.native(prefs.locale),
                     onOpenLanguage = { nav.navigate("sheet/language") },
                     sortLabel = when (prefs.sortOrder) { "artist" -> S.t_sort_artist; "recent" -> S.t_sort_recent; else -> S.s087 },
@@ -477,25 +504,6 @@ private fun NaghamRoot() {
             // switches on it (autoplay queue, mix with YouTube) cannot work without it. The route
             // was unreachable and its Start button and station rows had no handlers, so it goes
             // until streaming lands rather than sitting there doing nothing.
-            composable("stream/search") {
-                StreamingSearchScreen(
-                    onDownload = { song -> vm.download(song) },
-                    onPlay = { songs, index ->
-                        // A file on the phone always wins over a stream.
-                        val song = songs[index]
-                        val local = com.eyadmkv.nagham.data.streaming.LocalFirst.match(song, state.library.tracks)
-                        if (local != null) {
-                            app.playback.play(state.library.tracks, state.library.tracks.indexOf(local))
-                        } else {
-                            app.playback.playStream(songs, index)
-                        }
-                    },
-                    onBack = { nav.popBackStack() },
-                    arabicDigits = prefs.arabicIndicDigits,
-                    topInset = topInset,
-                    bottomPadding = 152.dp + bottomInset,
-                )
-            }
             composable("lyrics") {
                 val current = state.library.tracks.firstOrNull { it.title == player.title }
                 androidx.compose.runtime.LaunchedEffect(current?.id, player.title) {
@@ -633,6 +641,62 @@ private fun NaghamRoot() {
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )
+            }
+            composable("sheet/row", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+                val target = rowTarget
+                val tasks by vm.downloadTasks.collectAsState()
+                if (target == null) {
+                    androidx.compose.runtime.LaunchedEffect(Unit) { nav.popBackStack() }
+                } else {
+                    // Only what this app can actually do to a row: a song can be kept offline
+                    // or shared, and a row that belongs to an album can open it.
+                    val song = target.song
+                    val downloaded = song != null && tasks.any {
+                        it.id == song.videoId &&
+                            it.state == com.eyadmkv.nagham.download.DownloadState.Done
+                    }
+                    // Every action closes the sheet first: the sheet is a route, so an action
+                    // that navigates has to leave it before it pushes anything. The target is
+                    // left as it is: clearing it here recomposes the sheet with nothing to show
+                    // while it animates out, and its own effect pops a second time.
+                    val closeSheet: () -> Unit = { nav.popBackStack() }
+                    val actions = buildList<Pair<String, () -> Unit>> {
+                        if (song != null && !downloaded) {
+                            add(S.t_download_song() to { closeSheet(); vm.download(song) })
+                        }
+                        if (song != null && downloaded) {
+                            add(S.t_search_remove_download to { closeSheet(); vm.removeDownload(song.videoId) })
+                        }
+                        add(
+                            S.t_share to {
+                                closeSheet()
+                                val text = if (target.subtitle.isBlank()) target.title
+                                else target.title + " · " + target.subtitle
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                }
+                                context.startActivity(android.content.Intent.createChooser(send, S.t_share))
+                            },
+                        )
+                        if (target.albumId != 0L) {
+                            add(
+                                S.t_go_album to {
+                                    // Out of the sheet first, then into the album: the other way
+                                    // round, closing the sheet would pop the album.
+                                    closeSheet()
+                                    nav.navigate("album/${target.albumId}")
+                                },
+                            )
+                        }
+                    }
+                    RowSheet(
+                        target = target,
+                        actions = actions,
+                        onClose = { nav.popBackStack() },
+                        topInset = topInset,
+                    )
+                }
             }
             composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)

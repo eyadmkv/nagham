@@ -100,6 +100,16 @@ because the answer is only legible next to the alternative.
 | `credits-crop.png` | the credits list, where every lyrics provider is named |
 | `np-wash-c2.png` … `np-wash-c4.png`, `np-wash-p1.png` … `np-wash-p6.png` | nine Now Playing renders from the run that picked the wash: the C series and the P series |
 
+### The search screen
+
+| File | What it shows |
+| --- | --- |
+| `search.png` | the three states that were built: the recents with the source switch, the results with the five filters, and a row's overflow sheet |
+
+The structure and the row metrics are the reference build's (BitChord's search screen and its
+`SearchField`, `PillSegmentedControl` and `SongRow`); the deliberate differences are listed at
+the top of `../docs/screens/07-search.md`.
+
 ### Another app, for comparison
 
 | File | What it shows |

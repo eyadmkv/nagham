@@ -46,6 +46,9 @@ import com.eyadmkv.nagham.R
  */
 object Ic {
     val ellipsis = R.drawable.ic_ellipsis
+
+    /** The vertical three dots: every row's overflow. `ellipsis` is the horizontal one. */
+    val moreVertical = R.drawable.ic_more_vertical
     val play = R.drawable.ic_play_solid
     val pause = R.drawable.ic_pause_solid
     val skipBack = R.drawable.ic_skip_back

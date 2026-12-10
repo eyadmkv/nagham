@@ -93,6 +93,19 @@
     <string name="track_untitled">مقطع من غير اسم</string>
     <string name="crash_no_details">مفيش تفاصيل محفوظة.</string>
     <string name="crash_share_subject">تقرير عطل نغم</string>
+    <string name="t_search_hint">فنانون، أغاني وأكتر</string>
+    <string name="t_search_source_yt">يوتيوب</string>
+    <string name="t_search_source_lib">المكتبة</string>
+    <string name="t_search_all">الكل</string>
+    <string name="t_search_videos">فيديوهات</string>
+    <string name="t_search_artists">فنانين</string>
+    <string name="t_search_recents">آخر اللي بحثت عنه</string>
+    <string name="t_search_clear">امسح</string>
+    <string name="t_search_remove">شيله من البحث الأخير</string>
+    <string name="t_search_playlists">قوائم التشغيل</string>
+    <string name="t_search_remove_download">شيل التنزيل</string>
+    <string name="t_search_submit">بحث</string>
+    <string name="t_more">المزيد</string>
     <string name="t_audio_output">إخراج الصوت</string>
     <string name="t_sleep_timer">مؤقت النوم</string>
 </resources>

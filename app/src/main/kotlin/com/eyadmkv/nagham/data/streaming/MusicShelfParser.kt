@@ -25,6 +25,7 @@ object MusicShelfParser {
         val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
             ?: return RemotePage(emptyList())
         val songs = LinkedHashMap<String, RemoteSong>()
+        val browse = LinkedHashMap<String, RemoteBrowse>()
         var continuation: String? = null
 
         fun walk(element: JsonElement?) {
@@ -33,7 +34,12 @@ object MusicShelfParser {
                 is JsonObject -> {
                     val row = element["musicResponsiveListItemRenderer"]
                     if (row is JsonObject) {
-                        songRow(row)?.let { songs[it.videoId] = it }
+                        // A row is either something that plays (it carries a video id) or
+                        // something that opens (it carries a browse id). Reading only the
+                        // first kind is why an artist could be found and then never remembered.
+                        val song = songRow(row)
+                        if (song != null) songs[song.videoId] = song
+                        else browseRow(row)?.let { browse[it.id] = it }
                     }
                     if (continuation == null) {
                         // Search pages carry the token under continuationCommand, older browse
@@ -52,7 +58,50 @@ object MusicShelfParser {
         }
 
         walk(root)
-        return RemotePage(songs.values.toList(), continuation)
+        return RemotePage(songs.values.toList(), continuation, browse.values.toList())
+    }
+
+    /**
+     * The browse half of a row: title, its own second line, its thumbnail and its id.
+     * Returns null for a song row, a heading, or anything without a browse endpoint.
+     */
+    private fun browseRow(row: JsonObject): RemoteBrowse? {
+        val columns = row["flexColumns"] as? JsonArray ?: return null
+        val texts = columns.mapNotNull { column ->
+            val renderer = (column as? JsonObject)?.get("musicResponsiveListItemFlexColumnRenderer") as? JsonObject
+            val runs = ((renderer?.get("text") as? JsonObject)?.get("runs")) as? JsonArray
+            runs?.joinToString("") { run ->
+                ((run as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty()
+            }
+        }
+        val title = texts.firstOrNull()?.trim().orEmpty()
+        if (title.isEmpty()) return null
+        val id = row.text(
+            "navigationEndpoint", "browseEndpoint", "browseId",
+        ) ?: row.text(
+            "overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
+            "playNavigationEndpoint", "browseEndpoint", "browseId",
+        ) ?: return null
+        val thumbnail = row.text("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails", "0", "url")
+        return RemoteBrowse(
+            id = id,
+            title = title,
+            subtitle = texts.getOrNull(1)?.trim().orEmpty(),
+            thumbnailUrl = thumbnail,
+            kind = kindOf(id),
+        )
+    }
+
+    /**
+     * What a browse id points at, read from the id itself rather than from the subtitle:
+     * the subtitle is localised, so a phone set to Arabic says "فنان" where the same row in
+     * English says "Artist", and neither is a stable thing to branch on.
+     */
+    private fun kindOf(id: String): BrowseKind = when {
+        id.startsWith("UC") -> BrowseKind.ARTIST
+        id.startsWith("MPRE") -> BrowseKind.ALBUM
+        id.startsWith("VL") || id.startsWith("PL") -> BrowseKind.PLAYLIST
+        else -> BrowseKind.OTHER
     }
 
     private fun songRow(row: JsonObject): RemoteSong? {

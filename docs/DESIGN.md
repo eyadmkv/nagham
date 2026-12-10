@@ -297,9 +297,27 @@ touch target is 48dp high.
 grab handle in `outline-variant` at 10dp from the top. Header row: title 18/700, counter
 12/500 in `on-surface-variant`, "تعديل" action 13/600 in `primary`.
 
-**Search field** — 52dp high, 26dp radius, `surface-container-high`, 20dp search glyph,
-text 15, placeholder in `on-surface-variant`, and a trailing clear button when the field has
-content. "إلغاء" sits outside the field in `primary` at 14/600.
+**Search field** — 52dp high, 26dp radius, `surface-container-high`, 20dp search glyph at
+the leading edge (it is also the submit button, since it is the affordance everywhere else),
+text 15/500, placeholder in `on-surface-variant`, and a 28dp clear button at the trailing edge
+when the field has content. No "إلغاء" beside it: the clear button empties the field, which is
+the only thing إلغاء did, and one control beats two that do the same job.
+
+**Segmented control** — 42dp track, 21dp radius, `surface-container-high`, 4dp inset. The
+selected segment is a full-height pill in `secondary-container` with its label at 600 in
+`on-secondary-container`; unselected labels are 12/500 in `on-surface`. Two options split the
+track evenly; more than two take the width their labels need and scroll, with the trailing
+28dp faded out so the cut lands between words rather than through one. Selection changes
+colour over 150ms; nothing slides.
+
+**Search row** — 60dp, 52dp artwork at 6dp radius, title 16/600, second line 14 in
+`on-surface-variant`, trailing duration 12 tabular, then a 36dp overflow button whose glyph
+sits 8dp from the screen edge. Divider starts at 84dp (gutter 16 + art 52 + gap 14) and stops
+at 16dp. The row is the app's shared row: every list is meant to end up on it.
+
+**Row sheet** — the overflow of a list row: grab handle, the row itself (52dp artwork, title
+16/600, second line 14), then one 52dp row per action at 14.5 in `on-surface`. Only actions
+the app can carry out are ever listed.
 
 **Empty state** — centred, 24dp glyph in `on-surface-variant`, a title at 16/600, one line
 of body at 13 in `on-surface-variant`, and at most one filled button. Never an illustration.
@@ -413,8 +431,15 @@ Stayed Material, because it is Nagham's and because the phone is Android:
 - The 6dp artwork radius, hairlines and flat tonal surfaces.
 - Arabic RTL as the native layout, with the transport mirrored, which no iOS music app does.
 
-Rejected: glass on cards and list rows, icon-only toolbars with no labels in the navigation
-bar, and the iOS-style segmented control (chips do the same job in Material).
+Rejected: glass on cards and list rows, and icon-only toolbars with no labels in the
+navigation bar.
+
+Revisited: the iOS-style segmented control. It was rejected here on the grounds that chips do
+the same job in Material, and that holds where the choices are free-form — artist chips, filter
+tags. It does not hold where the choices are one axis with one answer and the answer is
+persistent: which source a search goes to, and which of the five result filters is on. There
+chips would read as removable tags and would take a second row of chrome. The control is in
+§8 with the reference build's metrics, and it is the only place a segmented control appears.
 
 ## 10. Iconography
 

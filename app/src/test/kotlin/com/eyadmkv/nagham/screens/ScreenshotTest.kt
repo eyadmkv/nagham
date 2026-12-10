@@ -17,6 +17,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.gestures.scrollBy
@@ -76,6 +77,14 @@ import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
+import com.eyadmkv.nagham.NaghamApp
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.data.streaming.RemoteBrowse
+import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.data.streaming.StreamingRepository
+import io.mockk.coEvery
+import io.mockk.mockk
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -170,6 +179,11 @@ class ScreenshotTest {
 
     private fun shot(name: String, content: @Composable () -> Unit) {
         rule.setContent { NaghamTheme(dynamic = false) { content() } }
+        capture(name)
+    }
+
+    /** The frame the screen is on right now, written where the test workflow uploads it. */
+    private fun capture(name: String) {
         rule.mainClock.advanceTimeBy(600)
         rule.waitForIdle()
         val view = rule.activity.window.decorView
@@ -295,17 +309,122 @@ class ScreenshotTest {
             onOpenPlayer = {},
             bottomInset = 22.dp,
         ) {
+            // Streaming off and a query already in the field: the library answers per keystroke,
+            // so this draws the result rows without a network call, which a screenshot cannot make.
             SearchScreen(
                 state = state,
                 player = player,
                 arabicDigits = true,
-                onPlay = { _, _ -> },
+                streamingEnabled = false,
+                onPlayLocal = { _, _ -> },
+                onPlayStream = { _, _ -> },
+                onDownload = {},
+                onOpenAlbum = {},
+                onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
                 initialQuery = "مريم",
             )
         }
     }
+
+    /**
+     * The YouTube side, with its filter row over a page of results: 59-search-youtube.png.
+     *
+     * The page is canned in this test and nowhere else. SearchScreen reaches
+     * NaghamApp.instance.streaming where it uses it, and the vendored client cannot be built in
+     * this JVM at all (it is compiled for a newer one), so the lazy delegate behind
+     * NaghamApp.streaming is swapped for a fake for the length of this test. No app code, no
+     * stub in the app.
+     */
+    @Test
+    fun searchYoutube() {
+        fakeStreaming(youtubePage())
+        rule.setContent {
+            NaghamTheme(dynamic = false) {
+                NaghamScaffold(
+                    active = Destination.Search,
+                    player = player,
+                    onSelect = {},
+                    onTogglePlay = {},
+                    onNext = {},
+                    onOpenPlayer = {},
+                    bottomInset = 22.dp,
+                ) {
+                    SearchScreen(
+                        state = state,
+                        player = player,
+                        arabicDigits = true,
+                        streamingEnabled = true,
+                        onPlayLocal = { _, _ -> },
+                        onPlayStream = { _, _ -> },
+                        onDownload = {},
+                        onOpenAlbum = {},
+                        onMore = {},
+                        topInset = 26.dp,
+                        bottomPadding = 174.dp,
+                        initialQuery = "مريم",
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        // The field arrives holding the query, so the screen asks YouTube for it once on its own
+        // and the fake answers; the shot is the page that came back, under the All filter.
+        rule.waitUntil(6_000L) { rule.onAllNodesWithText("مريم وخصوص").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(6_000L) { rule.onAllNodesWithText("لخفة").fetchSemanticsNodes().isNotEmpty() }
+        capture("59-search-youtube")
+    }
+
+    /** The source switch, which only shows while the field is empty: 60-search-source-switch.png. */
+    @Test
+    fun searchSourceSwitch() = shot("60-search-source-switch") {
+        NaghamScaffold(
+            active = Destination.Search,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            SearchScreen(
+                state = state,
+                player = player,
+                arabicDigits = true,
+                streamingEnabled = true,
+                onPlayLocal = { _, _ -> },
+                onPlayStream = { _, _ -> },
+                onDownload = {},
+                onOpenAlbum = {},
+                onMore = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    /** A fake streaming repository, installed only inside this test class. */
+    private fun fakeStreaming(page: RemotePage) {
+        val fake = mockk<StreamingRepository>(relaxed = true)
+        coEvery { fake.search(any(), any(), any()) } returns Result.success(page)
+        val delegate = NaghamApp::class.java.getDeclaredField("streaming\$delegate")
+        delegate.isAccessible = true
+        delegate.set(NaghamApp.instance, lazyOf(fake))
+    }
+
+    /** One page shaped like a YouTube search answer, so the rows are the screen's own. */
+    private fun youtubePage() = RemotePage(
+        songs = listOf(
+            RemoteSong("yt-1", "مريم وخصوص", "مريم طالح", "لخفة", 267_000, art("lekhfa")),
+            RemoteSong("yt-2", "سر", "مريم طالح", "سر", 7_000, art("masroof")),
+            RemoteSong("yt-3", "نساي", "مريم طالح", "نساي", 214_000, art("nesay")),
+        ),
+        browse = listOf(
+            RemoteBrowse("MPRE-1", "لخفة", "ألبوم · مريم طالح", art("lekhfa"), BrowseKind.ALBUM),
+            RemoteBrowse("UC-1", "مريم طالح", "فنان", art("omk"), BrowseKind.ARTIST),
+        ),
+    )
 
     @Test
     fun folders() = shot("04-folders") {
