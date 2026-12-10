@@ -200,11 +200,17 @@ object MusicShelfParser {
     /**
      * Words that name a count, as whole words. "10M views", "7.2 مليون مشاهدة", "106 مليون مشاهد
      * شهريًا". A video row puts one where an album would sit, and it is not an album.
+     *
+     * "عملية تشغيل" is the one YouTube uses for plays, and it is the one that reached the artist
+     * line: an album page sends no per-track artist at all, so its row is [title, empty, play
+     * count] and the empty column is dropped on the way in. Without these words the count took
+     * the artist's place and the row read "52 مليون عملية تشغيل" under every track.
      */
     private val countWords = setOf(
         "view", "views", "viewer", "viewers", "subscriber", "subscribers", "audience",
         "listener", "listeners", "play", "plays",
         "مشاهدة", "مشاهد", "مشاهدات", "مشترك", "مشتركين", "مستمع", "مستمعين",
+        "تشغيل", "عمليات",
     )
 
     /** True for a play or subscriber count: a fact about the row, never its album. */

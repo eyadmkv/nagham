@@ -347,7 +347,10 @@ fun AlbumScreen(
                         val playing = player.isPlaying && track.isThePlayingTrack(player)
                         GroupRow(
                             title = track.title,
-                            subtitle = if (track.artist != album.artist) track.artist else "",
+                            // BitChord puts the artist on this line, so the line always carries one.
+                            // An album page sends no per-track artist, so the album's own artist
+                            // stands in; a track credited to someone else keeps its own name.
+                            subtitle = track.artist.ifBlank { album.artist },
                             artUri = null,
                             height = 60.dp,
                             artSize = 0.dp,

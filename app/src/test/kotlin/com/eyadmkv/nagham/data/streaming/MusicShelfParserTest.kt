@@ -145,10 +145,28 @@ class MusicShelfParserTest {
         assertThat(MusicShelfParser.isCountLabel("Nour El Ain")).isFalse()
         assertThat(MusicShelfParser.isCountLabel("106 مليون مشاهد شهريًا")).isTrue()
         assertThat(MusicShelfParser.isCountLabel("12.6M monthly audience")).isTrue()
+        // The word YouTube uses for plays, which is the one an album page sends.
+        assertThat(MusicShelfParser.isCountLabel("52 مليون عملية تشغيل")).isTrue()
+        assertThat(MusicShelfParser.isCountLabel("5.3 مليون عملية تشغيل")).isTrue()
+        assertThat(MusicShelfParser.isCountLabel("113 ألف عملية تشغيل")).isTrue()
         // A name that merely contains one of the words is a name, not a count.
         assertThat(MusicShelfParser.isCountLabel("The Interview Show")).isFalse()
         assertThat(MusicShelfParser.isCountLabel("The Interview Show 2024")).isFalse()
         assertThat(MusicShelfParser.isCountLabel("2024 Interview Show")).isFalse()
+    }
+
+    /**
+     * An album page's track row, as YouTube Music sends it: the title, an empty column where a
+     * search row would carry the artist, and the play count after it.
+     */
+    private val albumTrackRow = """{"contents":{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"oh yeah?"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"52 \u0645\u0644\u064a\u0648\u0646 \u0639\u0645\u0644\u064a\u0629 \u062a\u0634\u063a\u064a\u0644"}]}}}],"fixedColumns":[{"musicResponsiveListItemFixedColumnRenderer":{"text":{"runs":[{"text":"2:51"}]}}}],"playlistItemData":{"videoId":"CCCCCCCCCCC"}}}]}}}""".trimIndent()
+
+    @Test
+    fun `an album page's play count never lands in the artist`() {
+        val song = MusicShelfParser.parse(albumTrackRow).songs.single()
+
+        assertThat(song.artist).isEmpty()
+        assertThat(song.album).isNull()
     }
 
     @Test
