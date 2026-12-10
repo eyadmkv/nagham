@@ -112,6 +112,12 @@ fun BrowseScreen(
         AppleArtistArtRepository.clip(name) { titles }
     },
     initialPage: RemotePage? = null,
+    /**
+     * The page's scroll position. Remembered here by default; a caller can hand one in to open the
+     * page part-way down, which is what a render of the block below the songs needs.
+     */
+    listState: androidx.compose.foundation.lazy.LazyListState =
+        androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     var songList by remember(browseId) { mutableStateOf(initialPage?.songs.orEmpty()) }
     var rowList by remember(browseId) { mutableStateOf(initialPage?.browse.orEmpty()) }

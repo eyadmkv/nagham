@@ -497,6 +497,61 @@ class ScreenshotTest {
         }
     }
 
+    /**
+     * The same artist page, opened at its foot: the artist's own words and the header's numbers,
+     * which sit under the songs. Scrolled rather than reordered, so what is rendered is the page
+     * he will get, only further down.
+     */
+    @Test
+    fun browseArtistAbout() = shot("63-browse-artist-about") {
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "\u0645\u0631\u064a\u0643\u0627 \u0648\u062e\u0648\u0641", "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d", "\u0644\u062e\u0641\u0629", 226_000, null),
+            ),
+            browse = emptyList(),
+            sections = listOf(
+                RemoteSection(
+                    "\u0627\u0644\u0623\u0644\u0628\u0648\u0645\u0627\u062a",
+                    listOf(
+                        RemoteBrowse("MPREb_2", "\u0637\u0631\u064a\u0642", "\u0623\u0644\u0628\u0648\u0645 \u00b7 2024", null, BrowseKind.ALBUM),
+                    ),
+                ),
+            ),
+            subscriberText = "7.56 \u0645\u0644\u064a\u0648\u0646",
+            listenersText = "50.9 \u0645\u0644\u064a\u0648\u0646 \u0645\u0634\u0627\u0647\u062f \u0634\u0647\u0631\u064a\u064b\u0627",
+            description = "\u0645\u0637\u0631\u0628\u0629 \u0645\u0635\u0631\u064a\u0629\u060c \u0623\u0648\u0644 \u0623\u0644\u0628\u0648\u0645 \u0644\u0647\u0627 \u0635\u062f\u0631 \u0639\u0627\u0645 2019\u060c \u0648\u062a\u063a\u0646\u064a \u0628\u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0627\u0644\u0641\u0635\u062d\u0649 \u0648\u0627\u0644\u0639\u0627\u0645\u064a\u0629.",
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "UC_demo_about",
+                kind = BrowseKind.ARTIST,
+                title = "\u0645\u0631\u064a\u0645 \u0635\u0627\u0644\u062d",
+                subtitle = "\u0641\u0646\u0627\u0646",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                clip = { _, _ -> null },
+                listState = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 99),
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
     @Test
     fun library() = shot("02-library") {
         NaghamScaffold(
