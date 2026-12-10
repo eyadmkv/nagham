@@ -102,8 +102,11 @@ object SpotifyCanvasQuery {
         // plain MP4 URL this client expects. Describe it rather than collapse it into "none".
         val detail = "type=${canvas.text("type")} fileId=${canvas.text("fileId")} url=${canvas.text("url")}"
         val url = canvas.text("url")?.takeIf { it.startsWith("https://") } ?: return Answer.NoCanvas(detail)
-        // Some canvases are still images; this plays video only.
-        if (!VIDEO_URL.containsMatchIn(url)) return Answer.NoCanvas(detail)
+        // Some canvases are still images; this plays video only. Asked of the path alone: a
+        // `?name=clip.mp4` in the query made a .jpg read as a video.
+        if (!VIDEO_URL.containsMatchIn(url.substringBefore('?').substringBefore('#'))) {
+            return Answer.NoCanvas(detail)
+        }
         return Answer.Found(url, canvas.text("type"))
     }
 
