@@ -79,9 +79,8 @@ import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
-import androidx.test.core.app.ApplicationProvider
-import coil3.Coil
 import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.AfterClass
 import org.junit.Before
@@ -107,16 +106,20 @@ class ScreenshotTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     /**
-     * Coil decodes on Dispatchers.IO by default and Robolectric does not wait for that thread, so
-     * every row captured came out with the placeholder instead of the artwork the mockup shows.
-     * Unconfined decodes on the calling thread, so the frame that is drawn already has the art.
+     * Coil fetches and decodes off the calling thread by default and Robolectric does not wait
+     * for that thread, so every row captured came out with the placeholder instead of the artwork
+     * the mockup shows. Unconfined runs both on the calling thread, so the frame that is drawn
+     * already has the art. Coil 3 replaced the Coil singleton with SingletonImageLoader and the
+     * single dispatcher setting with one per stage.
      */
     @Before
     fun coilResolvesBeforeTheFrameIsDrawn() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        Coil.setImageLoader(
-            ImageLoader.Builder(context).dispatcher(Dispatchers.Unconfined).build(),
-        )
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context)
+                .fetcherCoroutineContext(Dispatchers.Unconfined)
+                .decoderCoroutineContext(Dispatchers.Unconfined)
+                .build()
+        }
     }
 
     private val artDir = File("../mockups/art")
