@@ -47,7 +47,10 @@ import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
-import com.eyadmkv.nagham.ui.screens.NowPlayingScreen
+import com.eyadmkv.nagham.data.player.SongAdapter
+import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
+import com.eyadmkv.nagham.ui.player.playerScreenState
 import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
@@ -85,6 +88,8 @@ private fun NaghamRoot() {
     val app = context.applicationContext as NaghamApp
     val vm: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory(app))
     val state by vm.state.collectAsState()
+    installNaghamPlayerHost(app)
+    installNaghamAppUi()
     val prefs by vm.prefs.collectAsState()
     val player by vm.playback.collectAsState()
     val update by vm.update.collectAsState()
@@ -113,7 +118,8 @@ private fun NaghamRoot() {
     // The screen the player is on, resolved once for the favourite toggle.
     var downloadsFilter by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(0) }
     var playerSharedAxis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val currentTrackId = state.library.tracks.firstOrNull { it.title == player.title }?.id
+    val currentTrack = state.library.tracks.firstOrNull { it.title == player.title }
+    val currentTrackId = currentTrack?.id
     val cycleSort: () -> Unit = {
         vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" })
     }
@@ -671,15 +677,31 @@ private fun NaghamRoot() {
                         androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 30))
                     }
                 },
-                // The player runs its own exit (shrink into the sleeve, or a fade when it has no
-                // origin), so the host adds nothing on top: a second transition here was what put
-                // half a player over half a home screen.
-                popExitTransition = { androidx.compose.animation.ExitTransition.None },
+                // The new player does not run an exit of its own yet (the container transform is
+                // still to come), so the host fades it out. Left at None it would vanish instantly.
+                popExitTransition = {
+                    androidx.compose.animation.fadeOut(
+                        androidx.compose.animation.core.tween(if (prefs.reduceMotion) 120 else 180),
+                    )
+                },
             ) {
-                NowPlayingScreen(
-                    player = player,
+                // The strip under the artist reads the words for this song, and the player is the
+                // first place they are seen; until now only the lyrics screen asked for them.
+                androidx.compose.runtime.LaunchedEffect(currentTrack?.id) {
+                    vm.loadLyrics(currentTrack)
+                }
+                PlayerScreen(
+                    state = playerScreenState(
+                        player = player,
+                        song = currentTrack?.let { SongAdapter.fromTrack(it) },
+                        // Nagham's own message, and only while it has nothing to play, which is
+                        // when the old screen showed it.
+                        failureText = player.failure
+                            ?.takeIf { player.durationMs <= 0L }
+                            ?.let { com.eyadmkv.nagham.ui.streamFailureText(it) },
+                    ),
                     arabicDigits = prefs.arabicIndicDigits,
-                    onBack = { nav.popBackStack() },
+                    onClose = { nav.popBackStack() },
                     onToggle = { vm.playbackConnection().toggle() },
                     onNext = { vm.playbackConnection().next() },
                     onPrevious = { vm.playbackConnection().previous() },
@@ -688,19 +710,27 @@ private fun NaghamRoot() {
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
                     onLyrics = { nav.navigate("sheet/lyrics") },
                     onQueue = { nav.navigate("queue") },
-                    onTimer = { nav.navigate("sheet/timer") },
-                    onMore = { nav.navigate("sheet/more") },
+                    // Nagham has no audio-output screen: the session's output follows the phone's
+                    // own routing, and nothing in the app picks a device. The chip is drawn and
+                    // does nothing until there is somewhere for it to go.
+                    onAudioOutput = {},
                     favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
-                    origin = androidx.compose.runtime.remember {
-                        // Consume the origin either way; the slide uses it, the morph needs it.
-                        com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
-                            .takeIf { !playerSharedAxis }
-                    },
-                    startProgress = androidx.compose.runtime.remember {
-                        com.eyadmkv.nagham.ui.components.ContainerOrigin.takeStartProgress()
-                    },
+                    onMore = { nav.navigate("sheet/more") },
+                    lyrics = words,
+                    topInset = topInset,
+                    bottomInset = bottomInset,
                 )
+                // The sleeve the player grew out of is consumed either way, so the next open does
+                // not animate from a rectangle that belongs to a screen that is long gone.
+                // Remembered, so it runs once per open rather than on every pass. Lint wants a
+                // remember block to return something other than Unit; the origin it hands back is
+                // that value, unused because consuming it is the whole point.
+                @Suppress("UNUSED_VARIABLE")
+                val sleeveOrigin = androidx.compose.runtime.remember {
+                    com.eyadmkv.nagham.ui.components.ContainerOrigin.take()
+                    com.eyadmkv.nagham.ui.components.ContainerOrigin.takeStartProgress()
+                }
             }
         }
     }
