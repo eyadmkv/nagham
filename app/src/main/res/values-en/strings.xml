@@ -361,4 +361,6 @@
     <string name="lyrics_provider_found">Found</string>
     <string name="lyrics_provider_not_fetched">Not fetched</string>
     <string name="lyrics_provider_not_found">Not found</string>
+    <string name="artwork_theme_title">Follow album art</string>
+    <string name="artwork_theme_note">Use colours from the current track’s cover</string>
 </resources>

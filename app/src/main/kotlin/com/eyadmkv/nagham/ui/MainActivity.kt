@@ -166,7 +166,12 @@ private fun NaghamRoot() {
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    NaghamTheme(palette = prefs.palette, customAccent = prefs.customAccent) {
+    NaghamTheme(
+        palette = prefs.palette,
+        customAccent = prefs.customAccent,
+        playingArtwork = (player.artUri ?: currentTrack?.artUri)?.takeIf { prefs.followArtwork },
+        reduceArtworkMotion = prefs.reduceMotion,
+    ) {
     NaghamScaffold(
         active = active,
         player = player,
@@ -345,6 +350,7 @@ private fun NaghamRoot() {
                     onCycleSort = { vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" }) },
                     paletteLabel = Palettes.label(prefs.palette),
                     onOpenPalette = { nav.navigate("palette") },
+                    onFollowArtworkChange = vm::setFollowArtwork,
                     onResumeChange = { vm.setResume(it) },
                     reduceMotion = prefs.reduceMotion,
                     onReduceMotionChange = { vm.setReduceMotion(it) },

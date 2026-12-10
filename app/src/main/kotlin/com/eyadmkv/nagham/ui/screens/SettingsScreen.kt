@@ -96,6 +96,7 @@ fun SettingsScreen(
     onCycleQuality: () -> Unit = {},
     onOpenStreamSearch: () -> Unit = {},
     onOpenPalette: () -> Unit = {},
+    onFollowArtworkChange: (Boolean) -> Unit = {},
     onCheckUpdate: () -> Unit = {},
     onInstallUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -123,6 +124,14 @@ fun SettingsScreen(
             SettingsRow(Ic.globe, S.s119, value = languageLabel, onClick = onOpenLanguage)
             RowDivider()
             SettingsRow(Ic.sliders, S.s220, value = paletteLabel, onClick = onOpenPalette)
+            RowDivider()
+            SwitchRow(
+                icon = Ic.disc,
+                title = com.eyadmkv.nagham.ui.Localized.str(com.eyadmkv.nagham.R.string.artwork_theme_title),
+                subtitle = com.eyadmkv.nagham.ui.Localized.str(com.eyadmkv.nagham.R.string.artwork_theme_note),
+                checked = prefs.followArtwork,
+                onChange = onFollowArtworkChange,
+            )
             RowDivider()
             SettingsRow(Ic.fileText, S.s077, value = digitsLabel, onClick = onToggleDigits)
             RowDivider()

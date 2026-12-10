@@ -21,6 +21,7 @@ data class Prefs(
     val dynamicColour: Boolean = true,
     val reduceMotion: Boolean = false,
     val palette: String = "auto",
+    val followArtwork: Boolean = false,
     val customAccent: Int = 0xFF29A383.toInt(),
     val onlineLyrics: Boolean = false,
     /** On by default, as the app has shipped: the switch in Settings turns streaming off. */
@@ -47,6 +48,7 @@ class Settings(private val context: Context) {
     private val dynamicKey = booleanPreferencesKey("dynamic_colour")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
     private val paletteKey = stringPreferencesKey("palette")
+    private val followArtworkKey = booleanPreferencesKey("follow_artwork")
     private val customAccentKey = intPreferencesKey("custom_accent")
     private val onlineLyricsKey = booleanPreferencesKey("online_lyrics")
     private val streamingKey = booleanPreferencesKey("streaming")
@@ -63,6 +65,7 @@ class Settings(private val context: Context) {
             dynamicColour = p[dynamicKey] ?: true,
             reduceMotion = p[reduceMotionKey] ?: false,
             palette = p[paletteKey] ?: "auto",
+            followArtwork = p[followArtworkKey] ?: false,
             customAccent = p[customAccentKey] ?: 0xFF29A383.toInt(),
             onlineLyrics = p[onlineLyricsKey] ?: false,
             streaming = p[streamingKey] ?: true,
@@ -78,6 +81,7 @@ class Settings(private val context: Context) {
     suspend fun setFont(value: String) = context.dataStore.edit { it[fontKey] = value }
     suspend fun setDynamicColour(value: Boolean) = context.dataStore.edit { it[dynamicKey] = value }
     suspend fun setReduceMotion(value: Boolean) = context.dataStore.edit { it[reduceMotionKey] = value }
+    suspend fun setFollowArtwork(value: Boolean) = context.dataStore.edit { it[followArtworkKey] = value }
     suspend fun setPalette(value: String) = context.dataStore.edit { it[paletteKey] = value }
     suspend fun setCustomAccent(value: Int) = context.dataStore.edit { it[customAccentKey] = value }
     suspend fun setOnlineLyrics(value: Boolean) = context.dataStore.edit { it[onlineLyricsKey] = value }

@@ -131,7 +131,19 @@ fun rememberArtworkPalette(
         divider = scheme.outline,
     )
 
-    val spec: AnimationSpec<Color> = if (reduceAnimation || knownUpFront) {
+    return animateArtworkPalette(target, reduceAnimation || knownUpFront)
+}
+
+/** The app theme keeps the exact selected fallback until an artwork seed exists. */
+@Composable
+internal fun rememberArtworkThemePalette(imageUrl: String, dark: Boolean, reduceMotion: Boolean): ArtworkPalette? {
+    val seed = rememberArtworkSeed(imageUrl, PLAYER_ART_PX) ?: return null
+    return animateArtworkPalette(seed.toPalette(dark), reduceMotion)
+}
+
+@Composable
+private fun animateArtworkPalette(target: ArtworkPalette, snapColours: Boolean): ArtworkPalette {
+    val spec: AnimationSpec<Color> = if (snapColours) {
         snap()
     } else {
         tween(TINT_FADE_MS)

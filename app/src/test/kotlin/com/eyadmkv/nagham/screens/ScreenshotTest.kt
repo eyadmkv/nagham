@@ -1018,6 +1018,68 @@ class ScreenshotTest {
     }
 
 
+    @Test fun artworkCoolDark() = artworkAlbum("103-artwork-cool-dark", 0xFF20295C, 0xFF507AFF, true)
+    @Test fun artworkWarmDark() = artworkAlbum("104-artwork-warm-dark", 0xFF783629, 0xFFF18232, true)
+    @Test fun artworkGreyDark() = artworkAlbum("105-artwork-grey-dark", 0xFF4A4A4A, 0xFF888888, true)
+    @Test fun artworkCoolLight() = artworkAlbum("106-artwork-cool-light", 0xFF20295C, 0xFF507AFF, false)
+    @Test fun artworkWarmLight() = artworkAlbum("107-artwork-warm-light", 0xFF783629, 0xFFF18232, false)
+    @Test fun artworkGreyLight() = artworkAlbum("108-artwork-grey-light", 0xFF4A4A4A, 0xFF888888, false)
+
+    private fun artworkAlbum(name: String, base: Long, detail: Long, dark: Boolean) {
+        val file = File(rule.activity.cacheDir, "$name.png")
+        val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(base.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = detail.toInt(); strokeWidth = 10f }
+        canvas.drawCircle(168f, 94f, 44f, paint)
+        canvas.drawLine(26f, 212f, 228f, 212f, paint)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        val cover = file.toURI().toString()
+        val track = tracks.first().copy(artUri = cover)
+        val fixturePlayer = player.copy(artUri = cover)
+        val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
+        rule.setContent {
+            NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
+                val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                // The decoded theme has a 0.13 / 0.91 HSL lightness, distinct from the base
+                // theme. Don't draw an untinted first frame if the quantizer is still running.
+                androidx.compose.runtime.SideEffect {
+                    val lightness = (maxOf(surface.red, surface.green, surface.blue) +
+                        minOf(surface.red, surface.green, surface.blue)) / 2
+                    tinted.set(kotlin.math.abs(lightness - if (dark) 0.13f else 0.91f) < 0.01f)
+                    if (base == 0xFF4A4A4AL && tinted.get()) {
+                        org.junit.Assert.assertEquals(surface.red, surface.green, 0.01f)
+                        org.junit.Assert.assertEquals(surface.green, surface.blue, 0.01f)
+                    }
+                }
+                NaghamScaffold(
+                    active = Destination.Library,
+                    player = fixturePlayer,
+                    onSelect = {}, onTogglePlay = {}, onNext = {}, onOpenPlayer = {},
+                    bottomInset = 22.dp,
+                    reduceMotion = true,
+                ) {
+                    AlbumScreen(
+                        album = library.albums.first().copy(artUri = cover),
+                        tracks = listOf(track), player = fixturePlayer, arabicDigits = true,
+                        onPlay = { _, _ -> }, onBack = {}, topInset = 26.dp, bottomPadding = 174.dp,
+                    )
+                }
+            }
+        }
+        rule.waitUntil(timeoutMillis = 15_000) { tinted.get() }
+        capture(name)
+    }
+
+    @Test
+    fun artworkThemeSetting() = shot("109-artwork-theme-setting") {
+        SettingsScreen(
+            prefs = Prefs(followArtwork = true), state = state, onBack = {}, onRescan = {},
+            topInset = 26.dp, bottomPadding = 174.dp,
+        )
+    }
+
     /**
      * The artwork palette's output for three different covers, dark and light, drawn from fixed
      * colours so the derivation can be seen before any screen consumes it. Each block is the page

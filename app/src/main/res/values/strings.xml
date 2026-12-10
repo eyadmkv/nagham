@@ -362,4 +362,6 @@
     <string name="lyrics_provider_found">جابها</string>
     <string name="lyrics_provider_not_fetched">لسه ماجابهاش</string>
     <string name="lyrics_provider_not_found">مالقاهاش</string>
+    <string name="artwork_theme_title">اتّباع غلاف الألبوم</string>
+    <string name="artwork_theme_note">تتغيّر الألوان مع غلاف الأغنية الحالية</string>
 </resources>
