@@ -605,7 +605,7 @@ private fun AboutBlock(
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
         if (!text.isNullOrBlank()) {
             Text(
-                text,
+                providerDigits(text, arabicDigits),
                 style = NaghamType.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 3,
