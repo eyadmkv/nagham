@@ -130,6 +130,10 @@ android {
                 // And the task is never restored from cache: a cached run would hand the check a
                 // stamp from whichever commit filled the cache.
                 it.outputs.cacheIf { false }
+                // The commit is an input, not just something the run writes down. Without this a
+                // commit that changes no test input leaves the task UP-TO-DATE, and the check
+                // would be handed yesterday's stamp for today's HEAD.
+                it.inputs.property("nagham.gitSha", gitSha)
             }
         }
     }
