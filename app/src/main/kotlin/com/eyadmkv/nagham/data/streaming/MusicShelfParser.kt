@@ -66,8 +66,9 @@ object MusicShelfParser {
         }
 
         walk(root)
-        // An artist page keeps its numbers and its own words in the header, not in a row.
-        val header = immersiveHeader(root)
+        // An artist page keeps its numbers and its own words in the header, not in a row; an album
+        // page keeps the artist it credits there too, and states it on no row at all.
+        val header = pageHeader(root)
         return RemotePage(
             songs = songs.values.toList(),
             continuation = continuation,
@@ -271,14 +272,20 @@ object MusicShelfParser {
         return url.replaceRange(match.range, "=w$min-h$min")
     }
 
-    /** The artist page's own header, the only place its numbers and its description live. */
-    private fun immersiveHeader(root: JsonObject): JsonObject? {
+    /**
+     * The page's own header: the artist page's, which is the only place its numbers and its
+     * description live, or the album and playlist page's, which is where the artist it credits is
+     * stated.
+     */
+    private fun pageHeader(root: JsonObject): JsonObject? {
         var found: JsonObject? = null
         fun visit(element: JsonElement?) {
             if (found != null) return
             when (element) {
                 is JsonObject -> {
-                    val header = element["musicImmersiveHeaderRenderer"] as? JsonObject
+                    val header = (element["musicImmersiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicResponsiveHeaderRenderer"] as? JsonObject)
+                        ?: (element["musicDetailHeaderRenderer"] as? JsonObject)
                     if (header != null) {
                         found = header
                         return
