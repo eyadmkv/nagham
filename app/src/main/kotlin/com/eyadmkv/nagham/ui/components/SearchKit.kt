@@ -134,7 +134,7 @@ fun SearchField(
                     .clickable { onQueryChange("") },
                 contentAlignment = Alignment.Center,
             ) {
-                Ic(Ic.close, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+                Ic(Ic.close, 18.dp, MaterialTheme.colorScheme.onSurfaceVariant, S.s232)
             }
         }
     }
