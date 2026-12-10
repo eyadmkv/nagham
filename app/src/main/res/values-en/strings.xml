@@ -305,4 +305,5 @@
     <string name="album_artist">Artist</string>
     <string name="album_local_source">On this device</string>
     <string name="album_no_match">Nothing in this album matches</string>
+    <string name="t_audio_output">Audio output</string>
 </resources>

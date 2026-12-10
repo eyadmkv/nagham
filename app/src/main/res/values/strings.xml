@@ -305,4 +305,5 @@
     <string name="album_artist">الفنان</string>
     <string name="album_local_source">جهازي</string>
     <string name="album_no_match">مفيش حاجة في الألبوم بالاسم ده</string>
+    <string name="t_audio_output">إخراج الصوت</string>
 </resources>
