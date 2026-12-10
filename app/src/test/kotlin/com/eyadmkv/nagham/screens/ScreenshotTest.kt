@@ -837,6 +837,16 @@ class ScreenshotTest {
             SearchEntry("mzika", SearchEntryKind.TRACK, SearchSource.YOUTUBE, "مزيكا وخوف", "مريم صالح", art("lekhfa")),
             SearchEntry("maryam", SearchEntryKind.ARTIST, SearchSource.YOUTUBE, "مريم صالح", "فنان · ٥٫٢ مليون مستمع شهريًا", art("lekhfa")),
         ).forEach(history::record)
+        // The store writes in the background and the screen reads the flow it publishes, so a
+        // capture taken now can land between two writes and show one row where the mockup has
+        // five. A second instance reads the same store from disk and never holds the optimistic
+        // value, so five rows there means five rows are on disk.
+        val probe = com.eyadmkv.nagham.data.prefs.SearchHistory(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        )
+        kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeout(10_000) { probe.recent.first { it.size == 5 } }
+        }
         try {
             shot("03-search-idle") {
                 NaghamScaffold(

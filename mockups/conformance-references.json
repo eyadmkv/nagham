@@ -20,11 +20,9 @@
     {"shot": "13-account", "screen": "Account", "language": "ar", "state": "no-account notice", "status": "measured", "reference": "48-account.png"},
     {"shot": "14-radio", "screen": "Radio", "language": "ar", "state": "station list", "status": "measured", "reference": "49-radio.png"},
     {"shot": "15-credits", "screen": "Credits", "language": "ar", "state": "provider credits", "status": "measured", "reference": "34-credits.png"},
-    {"shot": "16-lyrics", "screen": "Lyrics", "language": "ar", "state": "playing with lyrics", "status": "pending", "reference": null, "reason": "being rebuilt from BitChord and the owner's YouTube Music capture (10 Dec 2026); 46-lyrics.png is not the target"},
     {"shot": "17-first-run", "screen": "First run", "language": "ar", "state": "permission ask", "status": "measured", "reference": "13-first-run.png"},
     {"shot": "18-folder", "screen": "Folder contents", "language": "ar", "state": "one folder open", "status": "measured", "reference": "12-folder-contents.png"},
     {"shot": "19-sheet-playlist", "screen": "Add to playlist (sheet)", "language": "ar", "state": "sheet open over the player", "status": "measured", "reference": "14-sheet-add-to-playlist.png"},
-    {"shot": "20-sheet-lyrics", "screen": "Lyrics sheet (empty state)", "language": "ar", "state": "empty state", "status": "pending", "reference": null, "reason": "the lyrics screen is being rebuilt; the sheet's future is part of that work"},
     {"shot": "21-sheet-timer", "screen": "Sleep timer (sheet)", "language": "ar", "state": "choices", "status": "measured", "reference": "16-sheet-timer.png"},
     {"shot": "22-new-playlist", "screen": "New playlist (sheet)", "language": "ar", "state": "name field", "status": "measured", "reference": "11-playlist-create.png"},
     {"shot": "09-about", "screen": "About", "language": "ar", "state": "about screen", "status": "measured", "reference": "33-about.png"}
