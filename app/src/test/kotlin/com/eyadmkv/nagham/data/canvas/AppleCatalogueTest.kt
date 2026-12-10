@@ -6,6 +6,7 @@ import com.eyadmkv.nagham.data.streaming.RemotePage
 import com.eyadmkv.nagham.data.streaming.RemoteSection
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -70,6 +71,18 @@ class AppleCatalogueTest {
               "motionArtistSquare1x1":{"video":"https://example.test/clip.m3u8"}}}}}]</script>
             </body></html>
         """.trimIndent()
+        // Step by step, so a failure names the step rather than the whole chain.
+        val data = AppleCatalogue.pageData(html)
+        assertNotNull("pageData found no embedded page data", data)
+        val header = AppleCatalogue.findHeader(data)
+        assertNotNull("findHeader found no artist header", header)
+        assertEquals(
+            "https://example.test/clip.m3u8",
+            header?.optJSONObject("videoArtwork")
+                ?.optJSONObject("dictionary")
+                ?.optJSONObject("motionArtistSquare1x1")
+                ?.optString("video"),
+        )
         assertEquals("https://example.test/clip.m3u8", AppleArtistArtRepository.clipOf(html))
     }
 
