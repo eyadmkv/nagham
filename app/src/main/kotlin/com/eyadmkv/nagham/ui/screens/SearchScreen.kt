@@ -90,6 +90,8 @@ fun SearchScreen(
     onPlayStream: (List<RemoteSong>, Int) -> Unit,
     onDownload: (RemoteSong) -> Unit,
     onOpenAlbum: (Album) -> Unit,
+    /** A YouTube album, artist or playlist row: its own page, not the same search again. */
+    onOpenBrowse: (RemoteBrowse) -> Unit,
     onMore: (RowTarget) -> Unit,
     /** "yt" or "lib" when another screen asked for a particular source, else empty. */
     requestedSource: String = "",
@@ -214,6 +216,28 @@ fun SearchScreen(
             page = outcome.getOrNull()
             failure = outcome.exceptionOrNull()?.toStreamFailure()
         }
+    }
+
+    /**
+     * A YouTube album, artist or playlist row: kept as a recent search, then opened. The recent
+     * entry is what BitChord remembers for these rows, and the page is what the row is for.
+     */
+    fun openBrowse(item: RemoteBrowse) {
+        history.record(
+            SearchEntry(
+                id = item.id,
+                kind = when (item.kind) {
+                    BrowseKind.ARTIST -> SearchEntryKind.ARTIST
+                    BrowseKind.ALBUM -> SearchEntryKind.ALBUM
+                    else -> SearchEntryKind.PLAYLIST
+                },
+                source = SearchSource.YOUTUBE,
+                title = item.title,
+                subtitle = item.subtitle,
+                artwork = item.thumbnailUrl,
+            ),
+        )
+        onOpenBrowse(item)
     }
 
     fun reopen(entry: SearchEntry) {
@@ -649,7 +673,7 @@ fun SearchScreen(
                             item = albums[index],
                             showDivider = index != albums.lastIndex,
                             onMore = onMore,
-                            onClick = { reopen(it) },
+                            onClick = { openBrowse(it) },
                         )
                     }
                 }
@@ -661,7 +685,7 @@ fun SearchScreen(
                             item = artists[index],
                             showDivider = index != artists.lastIndex,
                             onMore = onMore,
-                            onClick = { reopen(it) },
+                            onClick = { openBrowse(it) },
                         )
                     }
                 }
@@ -673,7 +697,7 @@ fun SearchScreen(
                             item = playlists[index],
                             showDivider = index != playlists.lastIndex,
                             onMore = onMore,
-                            onClick = { reopen(it) },
+                            onClick = { openBrowse(it) },
                         )
                     }
                 }
@@ -698,17 +722,17 @@ fun SearchScreen(
 
 /**
  * An artist, album or playlist row from YouTube: the same 52dp row as a song, without a
- * duration, because there is nothing to play from here yet.
+ * duration, because there is nothing to play from here.
  *
- * A tap searches the name again, which is what the reference does with a recent row and the
- * closest honest thing to opening it until a browse screen exists for these pages.
+ * A tap opens the row's own page. It used to search the name again, which is what shipped in
+ * 1.1.0 and what the person who reported it called a dead row.
  */
 @Composable
 private fun BrowseRow(
     item: RemoteBrowse,
     showDivider: Boolean,
     onMore: (RowTarget) -> Unit,
-    onClick: (SearchEntry) -> Unit,
+    onClick: (RemoteBrowse) -> Unit,
 ) {
     SearchResultRow(
         title = item.title,
@@ -726,22 +750,7 @@ private fun BrowseRow(
                 ),
             )
         },
-        onClick = {
-            onClick(
-                SearchEntry(
-                    id = item.id,
-                    kind = when (item.kind) {
-                        BrowseKind.ARTIST -> SearchEntryKind.ARTIST
-                        BrowseKind.ALBUM -> SearchEntryKind.ALBUM
-                        else -> SearchEntryKind.PLAYLIST
-                    },
-                    source = SearchSource.YOUTUBE,
-                    title = item.title,
-                    subtitle = item.subtitle,
-                    artwork = item.thumbnailUrl,
-                ),
-            )
-        },
+        onClick = { onClick(item) },
     )
 }
 

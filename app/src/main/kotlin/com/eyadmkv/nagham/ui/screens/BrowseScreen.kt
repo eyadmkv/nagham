@@ -1,0 +1,325 @@
+package com.eyadmkv.nagham.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.data.streaming.RemoteBrowse
+import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.data.streaming.StreamFailure
+import com.eyadmkv.nagham.data.streaming.toStreamFailure
+import com.eyadmkv.nagham.playback.PlayerUiState
+import com.eyadmkv.nagham.ui.S
+import com.eyadmkv.nagham.ui.components.Artwork
+import com.eyadmkv.nagham.ui.components.CircleActionBtn
+import com.eyadmkv.nagham.ui.components.FilledButton
+import com.eyadmkv.nagham.ui.components.Ic
+import com.eyadmkv.nagham.ui.components.SearchResultRow
+import com.eyadmkv.nagham.ui.components.SectionHead
+import com.eyadmkv.nagham.ui.formatDuration
+import com.eyadmkv.nagham.ui.formatSpan
+import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
+import com.eyadmkv.nagham.ui.songs
+import com.eyadmkv.nagham.ui.streamFailureText
+import com.eyadmkv.nagham.ui.theme.NaghamType
+
+/**
+ * The page a search row opens: the row that was tapped as the header, the page's own songs
+ * under it, and the page's albums and playlists as rows below those.
+ *
+ * The shape is BitChord's release page (DetailScreen.kt at 06b6585): sleeve, title, the credit
+ * line under it, the facts line, then shuffle and play, then the songs. Its own page also
+ * carries a save-to-library circle; Nagham has no YouTube library to save into, so that control
+ * is not drawn rather than drawn dead, which is the arrangement BitChord itself uses on a page
+ * it cannot save.
+ *
+ * A tap on a song plays the page from that row, and a tap on a row inside the page opens that
+ * page, which is what BitChord does with both. The songs are drawn with the same row component
+ * the search screen uses, so a row looks the same wherever it is found.
+ */
+@Composable
+fun BrowseScreen(
+    browseId: String,
+    kind: BrowseKind,
+    title: String,
+    subtitle: String,
+    artwork: String?,
+    player: PlayerUiState,
+    arabicDigits: Boolean,
+    load: suspend (String, String?) -> Result<RemotePage>,
+    onPlayStream: (List<RemoteSong>, Int) -> Unit,
+    onOpenBrowse: (RemoteBrowse) -> Unit,
+    onMore: (RowTarget) -> Unit,
+    onBack: () -> Unit,
+    topInset: Dp,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier,
+    /**
+     * A page the caller already holds. The screenshot harness passes one so a render never waits
+     * on a request; the app passes nothing and the page is read from [load].
+     */
+    initialPage: RemotePage? = null,
+) {
+    var songList by remember(browseId) { mutableStateOf(initialPage?.songs.orEmpty()) }
+    var rowList by remember(browseId) { mutableStateOf(initialPage?.browse.orEmpty()) }
+    var continuation by remember(browseId) { mutableStateOf(initialPage?.continuation) }
+    var busy by remember(browseId) { mutableStateOf(initialPage == null) }
+    var loadingMore by remember(browseId) { mutableStateOf(false) }
+    var failure by remember(browseId) { mutableStateOf<StreamFailure?>(null) }
+    var generation by remember(browseId) { mutableStateOf(0) }
+
+    LaunchedEffect(browseId) {
+        if (initialPage != null) return@LaunchedEffect
+        busy = true
+        failure = null
+        val mine = ++generation
+        val outcome = load(browseId, null)
+        // A newer page owns the screen now: this answer is not the one being read.
+        if (mine != generation) return@LaunchedEffect
+        busy = false
+        outcome
+            .onSuccess { page ->
+                songList = page.songs
+                rowList = page.browse
+                continuation = page.continuation
+            }
+            .onFailure { failure = it.toStreamFailure() }
+    }
+
+    val listState = rememberLazyListState()
+    val totalMs = songList.sumOf { it.durationMs }
+    val facts = buildList {
+        if (songList.isNotEmpty()) {
+            add(songs(songList.size, arabicDigits))
+            if (totalMs > 0) add(formatSpan(totalMs, arabicDigits))
+        }
+    }.joinToString(" · ")
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
+        contentPadding = PaddingValues(bottom = bottomPadding),
+    ) {
+        item(key = "toolbar") {
+            Row(
+                Modifier.fillMaxWidth().padding(top = topInset).height(52.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Ic(Ic.chevronRight, 22.dp, MaterialTheme.colorScheme.onSurface, S.s178)
+                }
+            }
+        }
+
+        item(key = "header") {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Artwork(
+                    uri = artwork,
+                    size = 224.dp,
+                    corner = 8.dp,
+                    placeholderGlyph = 48.dp,
+                )
+                Text(
+                    title,
+                    style = NaghamType.albumHeroTitle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp),
+                )
+                if (subtitle.isNotBlank()) {
+                    Text(
+                        subtitle,
+                        style = NaghamType.albumArtistLine,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 24.dp, end = 24.dp)
+                            // The same placement the album page uses: Cairo's line box is taller
+                            // than the reference's gaps, and a lineHeight below it does not move
+                            // the glyph, so the credit and facts lines are placed explicitly.
+                            .offset(y = (-9).dp),
+                    )
+                }
+                if (facts.isNotBlank()) {
+                    Text(
+                        facts,
+                        style = NaghamType.albumMetaLine,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp).offset(y = (-10).dp),
+                    )
+                }
+
+                if (songList.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        CircleActionBtn(
+                            Ic.shuffle,
+                            S.s188,
+                            onClick = { onPlayStream(songList.shuffled(), 0) },
+                        )
+                        FilledButton(
+                            label = S.s152,
+                            glyph = Ic.play,
+                            onClick = { onPlayStream(songList, 0) },
+                            height = 52.dp,
+                            glyphSize = 20.dp,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+
+        if (busy) {
+            item(key = "loading") {
+                Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
+            }
+        }
+
+        failure?.let { problem ->
+            item(key = "failure") {
+                Text(
+                    streamFailureText(problem),
+                    style = NaghamType.body,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+                )
+            }
+        }
+
+        if (!busy && failure == null && songList.isEmpty() && rowList.isEmpty()) {
+            item(key = "empty") {
+                Text(
+                    S.s211,
+                    style = NaghamType.body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                )
+            }
+        }
+
+        if (songList.isNotEmpty()) {
+            itemsIndexed(songList, key = { _, song -> "s${song.videoId}" }) { index, song ->
+                val playing = player.title == song.title && player.title.isNotEmpty()
+                SearchResultRow(
+                    title = song.title,
+                    subtitle = listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.album)
+                        .joinToString(" · "),
+                    artwork = song.thumbnailUrl ?: artwork,
+                    duration = if (song.durationMs > 0) formatDuration(song.durationMs, arabicDigits) else null,
+                    playing = playing && player.isPlaying,
+                    showDivider = index != songList.lastIndex,
+                    onMore = {
+                        onMore(
+                            RowTarget(
+                                title = song.title,
+                                subtitle = song.artist,
+                                artwork = song.thumbnailUrl,
+                                song = song,
+                            ),
+                        )
+                    },
+                    onClick = { onPlayStream(songList, index) },
+                )
+            }
+        }
+
+        if (rowList.isNotEmpty()) {
+            item(key = "rows-head") {
+                Column {
+                    Spacer(Modifier.height(12.dp))
+                    SectionHead(if (kind == BrowseKind.ARTIST) S.s052 else S.t_search_playlists)
+                }
+            }
+            itemsIndexed(rowList, key = { _, row -> "b${row.id}" }) { index, row ->
+                SearchResultRow(
+                    title = row.title,
+                    subtitle = row.subtitle,
+                    artwork = row.thumbnailUrl,
+                    duration = null,
+                    playing = false,
+                    showDivider = index != rowList.lastIndex,
+                    onMore = {
+                        onMore(RowTarget(title = row.title, subtitle = row.subtitle, artwork = row.thumbnailUrl))
+                    },
+                    onClick = { onOpenBrowse(row) },
+                )
+            }
+        }
+
+        val token = continuation
+        if (token != null && !busy) {
+            item(key = "more") {
+                LaunchedEffect(token) {
+                    loadingMore = true
+                    val mine = generation
+                    val outcome = load(browseId, token)
+                    loadingMore = false
+                    if (mine != generation) return@LaunchedEffect
+                    outcome.onSuccess { page ->
+                        songList = songList + page.songs.filterNot { next -> songList.any { it.videoId == next.videoId } }
+                        rowList = rowList + page.browse.filterNot { next -> rowList.any { it.id == next.id } }
+                        continuation = page.continuation
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(56.dp), contentAlignment = Alignment.Center) {
+                    if (loadingMore) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+        }
+    }
+}

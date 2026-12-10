@@ -57,6 +57,8 @@ import com.eyadmkv.nagham.ui.screens.PaletteCustomScreen
 import com.eyadmkv.nagham.ui.screens.PaletteScreen
 import com.eyadmkv.nagham.ui.screens.PlaylistScreen
 import com.eyadmkv.nagham.ui.screens.QueueScreen
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
@@ -277,6 +279,9 @@ private fun NaghamRoot() {
                     },
                     onDownload = { song -> vm.download(song) },
                     onOpenAlbum = { album -> nav.navigate("album/${album.id}") },
+                    // A YouTube album, artist or playlist row opens its page instead of
+                    // searching its own name again, which is what it did on 1.1.0.
+                    onOpenBrowse = { row -> nav.navigate(browseRoute(row)) },
                     onMore = { target ->
                         rowTarget = target
                         nav.navigate("sheet/row")
@@ -367,6 +372,51 @@ private fun NaghamRoot() {
                         bottomPadding = 152.dp + bottomInset,
                     )
                 }
+            }
+            // The page a YouTube search row opens: BitChord's release page shape read from the
+            // provider by browse id. The header rides in the route so a page restored after
+            // process death still has its title and sleeve while the request is in flight.
+            composable(
+                "browse/{id}?title={title}&sub={sub}&art={art}&kind={kind}",
+                arguments = listOf(
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("sub") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("art") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("kind") { type = NavType.StringType; defaultValue = "OTHER" },
+                ),
+            ) { entry ->
+                val args = entry.arguments
+                val browseId = args?.getString("id").orEmpty()
+                BrowseScreen(
+                    browseId = browseId,
+                    kind = BrowseKind.entries.firstOrNull { it.name == args?.getString("kind") }
+                        ?: BrowseKind.OTHER,
+                    title = args?.getString("title").orEmpty(),
+                    subtitle = args?.getString("sub").orEmpty(),
+                    artwork = args?.getString("art")?.takeIf { it.isNotBlank() },
+                    player = player,
+                    arabicDigits = prefs.arabicIndicDigits,
+                    load = { id, token -> app.streaming.browse(id, token) },
+                    onPlayStream = { songs, index ->
+                        // A file on the phone always wins over a stream, the same rule search
+                        // uses: the stream is the fallback, not the first answer.
+                        val song = songs[index]
+                        val local = com.eyadmkv.nagham.data.streaming.LocalFirst.match(song, state.library.tracks)
+                        if (local != null) {
+                            app.playback.play(state.library.tracks, state.library.tracks.indexOf(local))
+                        } else {
+                            app.playback.playStream(songs, index)
+                        }
+                    },
+                    onOpenBrowse = { row -> nav.navigate(browseRoute(row)) },
+                    onMore = { target ->
+                        rowTarget = target
+                        nav.navigate("sheet/row")
+                    },
+                    onBack = { nav.popBackStack() },
+                    topInset = topInset,
+                    bottomPadding = 152.dp + bottomInset,
+                )
             }
             composable("artist/{name}") { entry ->
                 val name = entry.arguments?.getString("name").orEmpty()
@@ -1002,3 +1052,14 @@ private fun sheetOut(reduce: Boolean) =
     if (reduce) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))
     else androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.spring(0.85f, 500f, androidx.compose.ui.unit.IntOffset(1, 1))) { it } +
         androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200))
+
+/**
+ * The route for one browse page. Every part of the header is encoded, so an Arabic title, a
+ * slash in a name or a long artwork url cannot break the path or the query.
+ */
+private fun browseRoute(row: com.eyadmkv.nagham.data.streaming.RemoteBrowse): String =
+    "browse/" + android.net.Uri.encode(row.id) +
+        "?title=" + android.net.Uri.encode(row.title) +
+        "&sub=" + android.net.Uri.encode(row.subtitle) +
+        "&art=" + android.net.Uri.encode(row.thumbnailUrl.orEmpty()) +
+        "&kind=" + row.kind.name

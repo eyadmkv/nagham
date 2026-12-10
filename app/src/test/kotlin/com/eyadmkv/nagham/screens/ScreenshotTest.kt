@@ -45,6 +45,11 @@ import com.eyadmkv.nagham.ui.S
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
 import com.eyadmkv.nagham.ui.components.NaghamSwitch
+import com.eyadmkv.nagham.data.streaming.BrowseKind
+import com.eyadmkv.nagham.data.streaming.RemoteBrowse
+import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.RemoteSong
+import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
@@ -540,6 +545,7 @@ class ScreenshotTest {
                 onPlayStream = { _, _ -> },
                 onDownload = {},
                 onOpenAlbum = {},
+                onOpenBrowse = {},
                 onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
@@ -580,6 +586,7 @@ class ScreenshotTest {
                         onPlayStream = { _, _ -> },
                         onDownload = {},
                         onOpenAlbum = {},
+                onOpenBrowse = {},
                         onMore = {},
                         topInset = 26.dp,
                         bottomPadding = 174.dp,
@@ -617,6 +624,7 @@ class ScreenshotTest {
                 onPlayStream = { _, _ -> },
                 onDownload = {},
                 onOpenAlbum = {},
+                onOpenBrowse = {},
                 onMore = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
@@ -941,6 +949,53 @@ class ScreenshotTest {
                 player = player,
                 arabicDigits = true,
                 onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    /**
+     * The page a YouTube row opens: the tapped row as the header, the page's songs under it and
+     * the page's own albums below. The page is handed in rather than fetched, so the render never
+     * waits on a request - the app reads it through streaming.browse instead.
+     */
+    @Test
+    fun browse() = shot("61-browse") {
+        val page = RemotePage(
+            songs = listOf(
+                RemoteSong("v1", "مريكا وخوف", "مريم صالح", "لخفة", 226_000, null),
+                RemoteSong("v2", "لونا", "مريم صالح", "لخفة", 198_000, null),
+                RemoteSong("v3", "سهران", "مريم صالح", "لخفة", 244_000, null),
+            ),
+            browse = listOf(
+                RemoteBrowse("MPREb_other", "أغانٍ أخرى", "ألبوم", null, BrowseKind.ALBUM),
+            ),
+            continuation = null,
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            BrowseScreen(
+                browseId = "MPREb_demo",
+                kind = BrowseKind.ALBUM,
+                title = "لخفة",
+                subtitle = "مريم صالح",
+                artwork = null,
+                player = player,
+                arabicDigits = true,
+                load = { _, _ -> Result.success(page) },
+                initialPage = page,
+                onPlayStream = { _, _ -> },
+                onOpenBrowse = {},
+                onMore = {},
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 174.dp,

@@ -209,4 +209,31 @@ class MusicShelfParserTest {
     fun `a row with no thumbnail keeps a null cover`() {
         assertThat(MusicShelfParser.parse(songRow("Amr Diab")).songs.single().thumbnailUrl).isNull()
     }
+
+    /**
+     * An album page as the browse endpoint returns it: the rows sit under a musicShelfRenderer in
+     * a two-column section list, not under a search tab, and each row carries the release's own id
+     * in its play button. A page a search row opens comes back in this shape, so the walker has to
+     * read songs out of it or every album page would open empty.
+     */
+    private val albumPage = """{"contents": {"twoColumnBrowseResultsRenderer": {"secondaryContents": {"sectionListRenderer": {"contents": [{"musicShelfRenderer": {"contents": [
+        {"musicResponsiveListItemRenderer": {"flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Ya Msafer"}]}}}, {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Amr Diab"}, {"text": " • "}, {"text": "3:41"}]}}}], "overlay": {"musicItemThumbnailOverlayRenderer": {"content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchEndpoint": {"videoId": "AAAAAAAAAAA"}}}}}}, "thumbnail": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://img.example/a.jpg"}]}}}}},
+        {"musicResponsiveListItemRenderer": {"flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Tamally Maak"}]}}}, {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Amr Diab"}, {"text": " • "}, {"text": "1:02:03"}]}}}], "overlay": {"musicItemThumbnailOverlayRenderer": {"content": {"musicPlayButtonRenderer": {"playNavigationEndpoint": {"watchEndpoint": {"videoId": "BBBBBBBBBBB"}}}}}}}}
+    ], "continuations": [{"nextContinuationData": {"continuation": "ALBUM-NEXT"}}]}}]}}}}]}}}""".trimIndent()
+
+    @Test
+    fun `an album page reads as songs, not as an empty page`() {
+        val page = MusicShelfParser.parse(albumPage)
+
+        assertThat(page.songs).hasSize(2)
+        assertThat(page.songs[0].videoId).isEqualTo("AAAAAAAAAAA")
+        assertThat(page.songs[0].title).isEqualTo("Ya Msafer")
+        assertThat(page.songs[0].durationMs).isEqualTo(221_000L)
+        assertThat(page.songs[1].videoId).isEqualTo("BBBBBBBBBBB")
+    }
+
+    @Test
+    fun `an album page's continuation is kept, so the page can be paged`() {
+        assertThat(MusicShelfParser.parse(albumPage).continuation).isEqualTo("ALBUM-NEXT")
+    }
 }
