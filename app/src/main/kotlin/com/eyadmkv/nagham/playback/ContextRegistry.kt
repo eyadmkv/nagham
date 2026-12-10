@@ -148,6 +148,10 @@ class ContextRegistry(
         songs: List<Song>,
         continuationToken: String? = null,
     ): ContextSnapshot {
+        // The same checks restore() applies: a context registered with a blank key or a song with no
+        // video id cannot be matched by a continuation, and the rows it builds answer to one key.
+        require(contextToken.isNotBlank()) { "contextToken must not be blank" }
+        require(sourceKey.isNotBlank()) { "sourceKey must not be blank" }
         val snapshot = synchronized(lock) {
             val token = continuationToken.normalizedToken()
             val version = newVersionLocked()
@@ -482,7 +486,10 @@ class ContextRegistry(
 
         fun immutableSongs(songs: Collection<Song>): List<Song> {
             val byVideoId = LinkedHashMap<String, Song>(songs.size)
-            songs.forEach { byVideoId.putIfAbsent(it.contextEntryKey(), it) }
+            songs.forEach {
+                require(it.contextEntryKey().isNotBlank()) { "songs must not contain blank video ids" }
+                byVideoId.putIfAbsent(it.contextEntryKey(), it)
+            }
             return Collections.unmodifiableList(byVideoId.values.toList())
         }
 
