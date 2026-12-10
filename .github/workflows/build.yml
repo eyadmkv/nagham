@@ -35,6 +35,16 @@ jobs:
       - name: Assemble release (unsigned)
         run: ./gradlew :app:assembleRelease --stacktrace
 
+      # The same check the release workflow runs before it publishes: a serializable model whose
+      # generated serializer R8 stripped is a crash on open, and the phone is the wrong place to
+      # find that out. See scripts/check_r8_mapping.py.
+      - name: Check the R8 mapping keeps every serializer
+        run: |
+          set -euo pipefail
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          python3 scripts/check_r8_mapping.py \
+            app/build/outputs/mapping/release/mapping.txt --apk "$apk"
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
