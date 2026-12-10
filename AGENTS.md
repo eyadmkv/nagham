@@ -51,6 +51,14 @@ There are 23 skills, in the order to read them for this app:
 When a skill is added or removed, update `skills/README.md` and this list in the same commit. A
 skill that is installed but not listed here, or listed but not installed, is a bug.
 
+## Subagents
+
+The 166 subagents from `eyadmkv/subagents` are copied into `.claude/agents/`, one folder per
+collection category. Each file keeps its upstream frontmatter and name, so Claude Code loads them
+as they are and you can ask for one by name. `INDEX.md` in `eyadmkv/subagents` says what every one
+does. The copy is pinned to that repo at commit `6919d34`: updating it means copying a newer commit
+in, never editing the files here.
+
 ## Hard rules for this repository
 
 - **Identity.** The application id is `com.eyadmkv.nagham`. The package names, the signing
