@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.eyadmkv.nagham.ui.player.rememberIsForeground
+import com.eyadmkv.nagham.ui.rememberIsForeground
 import kotlin.math.abs
 
 /**
