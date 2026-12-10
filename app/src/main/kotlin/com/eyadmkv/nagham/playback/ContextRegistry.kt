@@ -428,7 +428,9 @@ class ContextRegistry(
 
     private fun notifyGrowth(snapshot: ContextSnapshot) {
         val listeners = synchronized(lock) { growthListeners.values.toList() }
-        listeners.forEach { it(snapshot) }
+        // The update is already committed by the time this runs, so a listener that throws must not
+        // turn a successful append into a failure for the caller, and must not stop the others.
+        listeners.forEach { listener -> runCatching { listener(snapshot) } }
     }
 
     private fun newVersionLocked(): Long {
