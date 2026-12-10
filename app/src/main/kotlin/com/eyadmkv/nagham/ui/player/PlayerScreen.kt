@@ -22,6 +22,12 @@ import com.eyadmkv.nagham.data.lyrics.Lyrics
 import com.eyadmkv.nagham.data.lyrics.asPaneLines
 import com.eyadmkv.nagham.data.player.LikeStatus
 import com.eyadmkv.nagham.data.player.PlaybackPosition
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 
 /** The three doors under the player. Kept for the app's navigation; the lifted screen owns its own. */
 enum class PlayerChip { Queue, Lyrics, Output }
@@ -70,6 +76,37 @@ fun PlayerScreen(
     // timings, the mapping never changes while the same words are on screen.
     val paneLyrics = remember(lyrics) { lyrics?.asPaneLines() }
     val configuration = LocalConfiguration.current
+    // The pill at the top of the lifted screen is drawn as a handle, and BitChord collapses the
+    // player when it is dragged down. That gesture lives in BitChord's own host, which was not
+    // copied, and the screen itself exposes no collapse callback at all — so the seam puts it
+    // back, calling the same close the app already passes in. It is armed only in the strip above
+    // the artwork: the lyrics list scrolls vertically right under this modifier, and a detector
+    // over the whole screen would eat that scroll.
+    val density = LocalDensity.current
+    val dismissAfter = with(density) { 72.dp.toPx() }
+    val handleZone = with(density) { 120.dp.toPx() }
+    var dragged by remember { mutableFloatStateOf(0f) }
+    var armed by remember { mutableStateOf(false) }
+    val collapseDrag = modifier.pointerInput(Unit) {
+        detectVerticalDragGestures(
+            onDragStart = { offset ->
+                armed = offset.y <= handleZone
+                dragged = 0f
+            },
+            onDragCancel = {
+                armed = false
+                dragged = 0f
+            },
+            onDragEnd = {
+                if (armed && dragged > dismissAfter) onClose()
+                armed = false
+                dragged = 0f
+            },
+            onVerticalDrag = { _, amount ->
+                if (armed) dragged = (dragged + amount).coerceAtLeast(0f)
+            },
+        )
+    }
     // BitChord's screens copy a Material type style and change only its size — the artist line is
     // titleLarge at 20sp. Nagham's own titleLarge carries a line height sized for 17sp, so the
     // copied size clipped the descenders. The player gets a typography whose line heights follow
@@ -153,7 +190,7 @@ fun PlayerScreen(
         onDismissLyricsOffset = {},
         windowWidth = configuration.screenWidthDp.dp,
         windowHeight = configuration.screenHeightDp.dp,
-        modifier = modifier,
+        modifier = collapseDrag,
     )
     }
 }
