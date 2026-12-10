@@ -591,6 +591,11 @@ private fun NaghamRoot() {
                         commit()
                     }
                 }
+                // A scan that failed never sets scanned, so the wait above would sit on nothing.
+                // Let the button answer again instead: the next tap retries the scan.
+                LaunchedEffect(state.loading) {
+                    if (waitingForScan && !state.loading && !state.scanned) waitingForScan = false
+                }
                 NewPlaylistSheet(
                     name = newName,
                     onNameChange = { newName = it },
