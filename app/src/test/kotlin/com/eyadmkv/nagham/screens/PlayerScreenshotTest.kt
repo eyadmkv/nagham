@@ -37,6 +37,8 @@ import com.eyadmkv.nagham.ui.player.LyricsStatusWithChange
 import com.eyadmkv.nagham.ui.player.SyncedLyricsPanel
 import com.eyadmkv.nagham.ui.player.artworkMeshColors
 import com.eyadmkv.nagham.ui.player.PlayerScreen
+import com.eyadmkv.nagham.ui.Localized
+import com.eyadmkv.nagham.ui.Locales
 import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
@@ -371,19 +373,30 @@ class PlayerScreenshotTest {
     }
 
     @Test
-    fun playerLatin() = shot("42-player-en") {
-        PlayerScreen(
-            state = latin,
-            arabicDigits = false,
-            onClose = {},
-            onToggle = {},
-            onNext = {},
-            onPrevious = {},
-            onSeek = {},
-            onShuffle = {},
-            onRepeat = {},
-            lyrics = latinLyrics,
-        )
+    fun playerLatin() {
+        // The name says en, so the UI has to be English. arabicDigits = false only changes the
+        // numerals: the locale still defaulted to Arabic, so this rendered Arabic labels in an RTL
+        // layout under Latin metadata.
+        val previous = Localized.locale
+        Localized.locale = Locales.EN
+        try {
+            shot("42-player-en") {
+                PlayerScreen(
+                    state = latin,
+                    arabicDigits = false,
+                    onClose = {},
+                    onToggle = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onSeek = {},
+                    onShuffle = {},
+                    onRepeat = {},
+                    lyrics = latinLyrics,
+                )
+            }
+        } finally {
+            Localized.locale = previous
+        }
     }
 
     // ---- artwork: a sleeve that is mostly grey with one strong colour ----
