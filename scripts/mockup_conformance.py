@@ -13,8 +13,15 @@ apart they are, and writes the evidence into app/build/mockup-conformance/.
 
 A check refuses a render set that cannot be tied to HEAD: the tests stamp the commit they drew
 from into app/build/screens/renders.json, and a stamp that is missing, from a dirty tree, from an
-unreadable git or from another commit is refused by name. --allow-stale-renders measures anyway,
-for a local look that proves nothing about HEAD.
+unreadable git or from a commit that could have changed a pixel is refused by name.
+--allow-stale-renders measures anyway, for a local look that proves nothing about HEAD.
+
+The tie is to what the harness draws, not to the revision number. A commit that touches none of
+RENDER_SOURCES below cannot change a pixel, which is what lets the baseline commit be checked
+against the render set its parent drew: writing a number into mockups/conformance-baseline.json
+moves HEAD without moving the screens. The moment a commit touches a source the screens are drawn
+from, or the working tree holds an uncommitted change to one, the renders on disk are refused
+again, so the exception cannot be widened into "any newer commit will do".
 
 Checking and writing the baseline are separate runs on purpose: a check that could also rewrite
 the file it compares against would leave a passing number behind on a failing run. The write
@@ -28,6 +35,7 @@ has a reference; it is never allowed to set a baseline, because a number taken f
 unapproved target would bless the wrong design.
 """
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -47,6 +55,20 @@ BASELINE = os.path.join(ROOT, "mockups", "conformance-baseline.json")
 
 # A per-channel difference at or below this is antialiasing, not a design difference.
 TOLERANCE = 10
+
+# Everything a change to which can change what the harness draws. The conformance harness, the
+# mockups and this script are deliberately absent: they change how the screens are measured or
+# compared, not the pixels Robolectric produces.
+RENDER_SOURCES = (
+    "app/src/main",
+    "app/src/test",
+    "app/build.gradle.kts",
+    "build.gradle.kts",
+    "settings.gradle.kts",
+    "gradle.properties",
+    "gradle/libs.versions.toml",
+    "gradle/wrapper",
+)
 # How far past its baseline a screen may drift, in percentage points, before the check fails.
 SLACK = 1.0
 # Coarse grid used to say where a screen differs, in cells of 90x90 px at 3x.
@@ -75,6 +97,39 @@ def git_head():
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() if out.returncode == 0 else None
+
+
+def source_tree(rev):
+    """A hash of the files that decide what the harness draws, as of [rev].
+
+    Two commits with the same tree here cannot have produced different screens, whatever else
+    changed between them. None when git cannot answer, which the caller refuses on rather than
+    treating as a match.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", ROOT, "ls-tree", "-r", rev, "--"] + list(RENDER_SOURCES),
+            capture_output=True, text=True, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    return hashlib.sha256(out.stdout.encode("utf-8", "replace")).hexdigest()
+
+
+def dirty_render_sources():
+    """Render sources with uncommitted changes in the working tree, as paths."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", ROOT, "status", "--porcelain", "--"] + list(RENDER_SOURCES),
+            capture_output=True, text=True, timeout=20,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if out.returncode != 0:
+        return []
+    return [line[3:] for line in out.stdout.splitlines() if line.strip()]
 
 
 def stamped_commit():
@@ -187,9 +242,39 @@ def _stamp_refusal_message(head):
             "--allow-stale-renders to measure without that proof." % commit[:7]
         )
     if commit != head:
+        drawn = source_tree(commit)
+        now = source_tree(head)
+        if drawn is None or now is None:
+            return (
+                "the renders were drawn at %s and HEAD is %s, and the sources that decide what "
+                "the harness draws cannot be compared between them, so they cannot be tied to "
+                "this revision. Run the screenshot tests again, then check."
+                % (commit[:7], head[:7])
+            )
+        if drawn != now:
+            return (
+                "the renders were drawn at %s and HEAD is %s, and the sources the harness draws "
+                "from have changed between the two: they are not this revision's screens. Run "
+                "the screenshot tests again, then check." % (commit[:7], head[:7])
+            )
+        # Same render sources: nothing between the two commits can have changed a pixel, so this
+        # is still the set HEAD draws. That is what a baseline-only commit relies on.
+        changed = dirty_render_sources()
+        if changed:
+            return (
+                "the renders were drawn at %s, HEAD is %s with the same render sources, but the "
+                "working tree has uncommitted changes under %s: the renders on disk are not what "
+                "this tree draws. Commit or discard them and run the screenshot tests again."
+                % (commit[:7], head[:7], ", ".join(changed[:3]) + (" and more" if len(changed) > 3 else ""))
+            )
+        return None
+    changed = dirty_render_sources()
+    if changed:
         return (
-            "the renders were drawn at %s and HEAD is %s: they are not this revision's screens. "
-            "Run the screenshot tests again, then check." % (commit[:7], head[:7])
+            "the renders were drawn at %s, but the working tree has uncommitted changes under "
+            "%s, so they are not what this tree draws. Commit or discard them and run the "
+            "screenshot tests again."
+            % (commit[:7], ", ".join(changed[:3]) + (" and more" if len(changed) > 3 else ""))
         )
     return None
 
