@@ -82,7 +82,7 @@ object MusicShelfParser {
             "overlay", "musicItemThumbnailOverlayRenderer", "content", "musicPlayButtonRenderer",
             "playNavigationEndpoint", "browseEndpoint", "browseId",
         ) ?: return null
-        val thumbnail = row.lastThumbnail()
+        val thumbnail = bestThumbnail(row)
         return RemoteBrowse(
             id = id,
             title = title,
@@ -119,8 +119,11 @@ object MusicShelfParser {
 
         val parts = texts.getOrNull(1).orEmpty().split("•").map { it.trim() }.filter { it.isNotEmpty() }
         val durationMs = parts.lastOrNull()?.let { duration(it) } ?: 0L
-        val artist = parts.firstOrNull().orEmpty()
-        val album = parts.getOrNull(1)?.takeIf { duration(it) == null }
+        // The column opens with the result type ("Song • Amr Diab • Nour El Ain • 3:41"). Read
+        // as it comes, that type is the artist, and the player prints "Song" under the title.
+        val named = parts.filter { duration(it) == null && !isTypeLabel(it) && !isCountLabel(it) }
+        val artist = named.firstOrNull().orEmpty()
+        val album = named.getOrNull(1)
 
         val videoId = row.text("playlistItemData", "videoId")
             ?: row.text(
@@ -130,7 +133,7 @@ object MusicShelfParser {
             ?: row.text("navigationEndpoint", "watchEndpoint", "videoId")
             ?: return null
 
-        val thumbnail = row.lastThumbnail()
+        val thumbnail = bestThumbnail(row)
 
         return RemoteSong(
             videoId = videoId,
@@ -155,28 +158,69 @@ object MusicShelfParser {
     }
 
     /**
-     * The largest thumbnail a row carries. The array is ordered smallest first, so index 0 - which
-     * is what this used to take - is a 60px square drawn full-bleed behind the player.
+     * The result types YouTube Music puts at the front of a row's second column. The label comes
+     * back in the language the request asked for, so it is matched in the ones the app asks for.
      */
-    private fun JsonObject.lastThumbnail(): String? {
-        val list = arrayAt("thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails")
-            ?: return null
-        return list.asReversed().firstNotNullOfOrNull { entry ->
-            ((entry as? JsonObject)?.get("url") as? JsonPrimitive)?.contentOrNull
-                ?.takeIf { it.isNotBlank() }
-        }
+    private val typeLabels = setOf(
+        "song", "video", "single", "album", "ep", "playlist", "podcast", "show", "live", "artist",
+        "أغنية", "فيديو", "ألبوم", "أسطوانة", "قائمة تشغيل", "بث", "فنان",
+    )
+
+    /** True for "Song", "Video" and their translations: a row's kind, never a name. */
+    fun isTypeLabel(value: String): Boolean = value.trim().lowercase() in typeLabels
+
+    /**
+     * Words a play count is made of, in the languages the app asks for: "10M views",
+     * "7.2 مليون مشاهدة". A video row puts one where an album would sit, and it is not an album.
+     */
+    private val countWords = listOf("view", "subscrib", "audience", "مشاهد", "مشترك", "مستمع")
+
+    /** True for a play or subscriber count: a fact about the row, never its album. */
+    fun isCountLabel(value: String): Boolean {
+        val text = value.trim().lowercase()
+        return countWords.any { text.contains(it) }
     }
 
-    private fun JsonObject.arrayAt(vararg path: String): JsonArray? {
-        var current: JsonElement = this
-        for (step in path) {
-            current = when (val node = current) {
-                is JsonObject -> node[step] ?: return null
-                is JsonArray -> node.getOrNull(step.toIntOrNull() ?: return null) ?: return null
-                else -> return null
+    /**
+     * The largest picture the row offers.
+     *
+     * The thumbnails array runs smallest first, and entry zero is the 60px one. The player asks
+     * YouTube for whatever size it draws (see `Song.artworkAt`), but a cover already cached as a
+     * file cannot be resized, and the media session, the mini player and the search rows draw this
+     * url as it is. So the row keeps the biggest picture it was given.
+     */
+    private fun bestThumbnail(row: JsonObject): String? {
+        val music = row["thumbnail"] as? JsonObject ?: return null
+        val renderer = music["musicThumbnailRenderer"] as? JsonObject ?: return null
+        val thumb = renderer["thumbnail"] as? JsonObject ?: return null
+        val thumbnails = thumb["thumbnails"] as? JsonArray ?: return null
+        return largestThumbnail(thumbnails)
+    }
+
+    /** The biggest url in a thumbnails array; an unstated size, and a tie, go to the later entry. */
+    fun largestThumbnail(thumbnails: JsonArray): String? =
+        thumbnails
+            .mapIndexedNotNull { index, element ->
+                val entry = element as? JsonObject ?: return@mapIndexedNotNull null
+                val url = (entry["url"] as? JsonPrimitive)?.contentOrNull ?: return@mapIndexedNotNull null
+                val width = (entry["width"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+                val height = (entry["height"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+                Triple(url, width * height, index)
             }
-        }
-        return current as? JsonArray
+            .maxWithOrNull(compareBy({ it.second }, { it.third }))
+            ?.first
+            ?.let { upscaleThumbnail(it) }
+
+    /**
+     * YouTube serves one picture at any size, with the size written into the url
+     * ("=w60-h60-l90-rj"). The array's largest entry is a row's size, and everything that draws the
+     * url as it is inherits it, so the size is raised here rather than the picture swapped.
+     */
+    fun upscaleThumbnail(url: String, min: Int = 544): String {
+        val match = Regex("=w(\\d+)-h(\\d+)").find(url) ?: return url
+        val width = match.groupValues[1].toIntOrNull() ?: return url
+        if (width >= min) return url
+        return url.replaceRange(match.range, "=w$min-h$min")
     }
 
     private fun JsonObject.text(vararg path: String): String? {
