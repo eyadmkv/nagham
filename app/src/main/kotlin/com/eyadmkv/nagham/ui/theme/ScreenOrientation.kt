@@ -1,5 +1,16 @@
 package com.eyadmkv.nagham.ui.theme
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.provider.Settings
+import android.view.OrientationEventListener
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+
 /**
  * Turns the screen for a music video, as YouTube does: the full-screen button
  * asks for landscape, leaving full screen asks for portrait. Either is only a
@@ -12,16 +23,6 @@ interface ScreenOrientation {
     fun portrait()
 }
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.content.pm.ActivityInfo
-import android.provider.Settings
-import android.view.OrientationEventListener
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 
 private class ActivityOrientation(private val activity: Activity) : ScreenOrientation {
     /** What the activity asked for before the first nudge, given back at the end. */
