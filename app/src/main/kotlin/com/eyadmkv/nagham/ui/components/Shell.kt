@@ -468,22 +468,33 @@ fun BottomStack(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (isCollapsed) {
-                    CollapsedBar(
-                        active = active,
-                        player = player,
-                        onSelect = onSelect,
-                        onTogglePlay = onTogglePlay,
-                        onOpenPlayer = onOpenPlayer,
-                        onExpand = onExpand,
-                    )
+                    // The bar reads the reduce-motion setting for its fill, and this stack sits
+                    // outside the provider NaghamScaffold sets above the content. The pill below
+                    // is left where it was, reading what it always read.
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduce,
+                    ) {
+                        CollapsedBar(
+                            active = active,
+                            player = player,
+                            onSelect = onSelect,
+                            onTogglePlay = onTogglePlay,
+                            onOpenPlayer = onOpenPlayer,
+                            onExpand = onExpand,
+                        )
+                    }
                 } else {
                     if (player.title.isNotEmpty()) {
-                        PlayerCapsule(
-                            player = player,
-                            onToggle = onTogglePlay,
-                            onNext = onNext,
-                            onClick = onOpenPlayer,
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduce,
+                        ) {
+                            PlayerCapsule(
+                                player = player,
+                                onToggle = onTogglePlay,
+                                onNext = onNext,
+                                onClick = onOpenPlayer,
+                            )
+                        }
                     }
                     PillNav(active = active, onSelect = onSelect)
                 }
