@@ -520,7 +520,9 @@ class QueueWindow(
         }
 
         if (activeCycleId == Long.MAX_VALUE || entry.cycleId != activeCycleId + 1L) return false
-        val nextOrder = plannedOrder(entry.cycleId)
+        // Only a cycle that was looked ahead and kept can be committed. Building the plan here let a
+        // caller commit an entry it never read, moving the window into a cycle nobody asked for.
+        val nextOrder = plannedCycles[entry.cycleId] ?: return false
         val position = nextOrder.indexOf(entry.canonicalIndex)
         if (position < 0) return false
         selectPlannedCycle(entry.cycleId, nextOrder, position)
