@@ -541,7 +541,11 @@ class ScreenshotTest {
                 load = { _, _ -> Result.success(page) },
                 initialPage = page,
                 clip = { _, _ -> null },
-                listState = androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 99),
+                // Remembered: a fresh state on every recomposition would put the list back at
+                // the top on each frame, which is what the first attempt at this render did.
+                listState = androidx.compose.runtime.remember {
+                    androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 99)
+                },
                 onPlayStream = { _, _ -> },
                 onOpenBrowse = {},
                 onMore = {},
