@@ -1022,7 +1022,7 @@ class ScreenshotTest {
     @Test
     fun chromeScrim() = shot("100-chrome-scrim") {
         val many = (1..12).map { i ->
-            t(i, "track " + i, "مريم صالح", "لخفة", 200_000 + i, i, "Music/لخفة/").copy(trackNumber = i)
+            t(i.toLong(), "track " + i, "مريم صالح", "لخفة", 200_000L + i, i.toLong(), "Music/لخفة/")
         }
         NaghamScaffold(
             active = Destination.Library,
