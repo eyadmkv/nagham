@@ -1,17 +1,19 @@
 {
   "note": "The diff percentage each measured screen had in the render set this file was last written from, recorded against the commit below. It is a drift alarm, not an approval: a screen that sits at 28% is not 72% conformant, it is 28% away from its mockup and no further away than it was that day. Screens marked pending in conformance-references.json are deliberately absent: their approved reference is being replaced, so a number from today would bless the wrong design. references and references_index are the digests of the mockups and of the mapping these numbers were measured against: a check refuses to measure against a reference that has moved since, because the number would no longer mean what it says.",
   "tolerance": 10,
-  "measured_at": "79c54b7e02e69f455deafc51ecd80017e9f2961a",
+  "measured_at": "9edd5f548ed18534dce0c733d622e1d465e041e7",
   "verified": true,
   "screens": {
     "01-home": 36.58,
     "23-home-collapsed": 41.22,
     "02-library": 41.87,
+    "03-search": 15.01,
     "03-search-idle": 11.61,
     "04-folders": 24.84,
     "05-settings": 24.27,
     "22-palette": 11.85,
     "23-palette-custom": 36.25,
+    "06-now-playing": 93.8,
     "07-album": 31.38,
     "08-artist": 30.97,
     "10-playlist": 22.77,
@@ -31,11 +33,13 @@
     "39-home-editorial.png": "031039a41e4eab70833f7c150f6e73a44acc550bfc0a0ee42453934b1575f002",
     "40-home-collapsed.png": "ba45fbdfdca246539461c9de56daccb4cd2903cd63753c48a509a22e5598cb25",
     "31-library-after.png": "95688223a634fb8fce5453fdbad4657b9816a23e3bdd8f0133b234602e49a157",
+    "63-search-results.png": "09c06778f9570cbdd0e00325952cce4d12e6e8a916854debc391a10596666f87",
     "55-search-recents.png": "600defb4cd482de1892028a31dd09b1fe792c386cef0fdc1ed788cd5925c4254",
     "06-folders.png": "74bbc3372caf02bce59d9763f0cda5728aa760c42b97902dbd28e37b828c1795",
     "32-settings-after.png": "b01c3540b5aafab41c8a4c96c0c55e75d397ad46be1d1e9b650a070267eb6eaa",
     "20-palette.png": "7221716c68c15a6d5157ad677c90f178d0190b58a12979a7e588482e2f1184a2",
     "21-palette-custom.png": "7267b1827d95263068da383825aada2f130be1eba0f1db3a7c816e91d92d135e",
+    "62-now-playing.png": "005825f6c6847ec6dbee13c09f4e0c41e44aafa243e13b91fec7ea1fbe450811",
     "42-album.png": "fd8251290150ecfb3dd42ec24fecdf1f4bd4d11fc3fcef8fcf2c9a974694f41e",
     "43-artist.png": "d735d7d539c0b5e47c3c6d8102d24687c07d581aa08b1d8b9ae5f566c76c1c33",
     "44-playlist.png": "9972d43f4f5da1c5b1d0d35e9fb130dda6dce16e1e31b565ae916644b879e92f",
@@ -51,5 +55,5 @@
     "11-playlist-create.png": "2e877ddc08185f6ee7e1315a9e00fa5279da4ac02f33c1640df5216923bc7b70",
     "33-about.png": "3d109df650c126a93a7033f64204c32719ab127b806018899aa381c21952d6be"
   },
-  "references_index": "81d3f9982b9d189653736f9ec215cfee427b6751129703c35210a852d7666e7d"
+  "references_index": "2e0305a8c1878247d2f7a3e5a7bf65b413da476c86e1b91118e361e328eb0017"
 }
