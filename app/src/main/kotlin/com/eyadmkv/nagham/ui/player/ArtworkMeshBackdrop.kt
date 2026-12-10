@@ -367,6 +367,10 @@ internal fun rememberArtworkMesh(
     var mesh by remember(imageUrl, clipKey) {
         mutableStateOf(seed ?: clipMeshFor(clipKey) ?: imageUrl?.let(meshCache::get))
     }
+    // Once a valid frame has published a mesh it owns the backdrop for this clip. The still
+    // decode that lands afterwards is older information and used to replace the clip's colours
+    // with the sleeve's until another frame arrived.
+    var frameOwnsMesh by remember(imageUrl, clipKey) { mutableStateOf(false) }
 
     LaunchedEffect(imageUrl, artPx, clipKey) {
         if (imageUrl == null || mesh != null) return@LaunchedEffect
@@ -383,7 +387,7 @@ internal fun rememberArtworkMesh(
             val bitmap = (result as? SuccessResult)?.image?.toImageBitmap()
             if (bitmap != null) {
                 val found = cacheStillMesh(imageUrl, bitmap)
-                if (found != null) mesh = found
+                if (found != null && !frameOwnsMesh) mesh = found
                 // A cover that decoded but had no mesh in it — see [meshOf] —
                 // is an answer, not a failure. Asking again gets the same one.
                 return@LaunchedEffect
@@ -401,6 +405,7 @@ internal fun rememberArtworkMesh(
             if (isLikelyBlackFrame(frame)) null else meshOf(frame, imageUrl?.hashCode() ?: 0)
         } ?: return@LaunchedEffect
         mesh = found
+        frameOwnsMesh = true
         if (clipKey != null) lastClipMesh = ClipMesh(clipKey, found)
     }
     return mesh
