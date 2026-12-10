@@ -257,57 +257,40 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     /**
-     * Builds a playlist from an imported `.m3u8`: entries match by absolute path first, then by
-     * the "artist - title" the file carried, so a file moved to another device still lands.
+     * Adds an imported `.m3u8` to a playlist: the one the person is looking at when [intoPlaylistId]
+     * names one, a new one otherwise. Entries match by absolute path first, then by the
+     * "artist - title" their `#EXTINF` line carried, then by the tail of a path, so a file written
+     * on another device with relative paths still lands.
      */
-    fun importPlaylist(name: String, entries: List<String>, titles: List<String>) = viewModelScope.launch {
+    fun importPlaylist(
+        name: String,
+        entries: List<Pair<String, String?>>,
+        intoPlaylistId: Long? = null,
+    ) = viewModelScope.launch {
         val library = _state.value.library.tracks
         val byPath = library.associateBy { it.path }
         val byName = library.associateBy { it.artist + " - " + it.title }
-        val picked = entries.mapNotNull { entry ->
-            byPath[entry] ?: byName[entry] ?: library.firstOrNull { it.path.endsWith("/" + entry) }
-        }.ifEmpty {
-            titles.mapNotNull { byName[it] }
+        val picked = entries.mapNotNull { (entry, title) ->
+            byPath[entry]
+                ?: title?.let { byName[it] }
+                ?: library.firstOrNull { it.path.endsWith("/" + entry) }
         }.distinctBy { it.id }
+        if (picked.isEmpty()) return@launch
         val dao = app.database.dao()
         // One transaction: the playlist only becomes visible once every imported track is in,
-        // so a later append can never be overwritten by the rest of the import.
+        // and an append can never be overwritten by the rest of the import.
         app.database.withTransaction {
-            val id = dao.upsertPlaylist(
-                com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { S.s200 }),
-            )
+            val id = intoPlaylistId?.takeIf { dao.playlistExists(it) > 0 }
+                ?: dao.upsertPlaylist(
+                    com.eyadmkv.nagham.data.db.PlaylistEntity(name = name.ifBlank { S.s200 }),
+                )
+            var next = dao.lastPosition(id) + 1
             dao.upsertPlaylistTracks(
-                picked.mapIndexed { index, track ->
+                picked.map { track ->
                     com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
                         playlistId = id,
-                        position = index,
-                        trackId = track.id,
-                    )
-                },
-            )
-        }
-    }
-
-    fun addToPlaylist(playlistId: Long, trackId: Long) = addTracksToPlaylist(playlistId, listOf(trackId))
-
-    /**
-     * Appends every track in one transaction. Positions are read and written inside the same
-     * serialized block, so two adds can never allocate the same position and a whole album
-     * lands or none of it does.
-     */
-    fun addTracksToPlaylist(playlistId: Long, trackIds: List<Long>) = viewModelScope.launch {
-        if (trackIds.isEmpty()) return@launch
-        val dao = app.database.dao()
-        app.database.withTransaction {
-            // A playlist deleted between the tap and this write takes nothing with it.
-            if (dao.playlistExists(playlistId) == 0) return@withTransaction
-            var next = dao.lastPosition(playlistId) + 1
-            dao.upsertPlaylistTracks(
-                trackIds.map { trackId ->
-                    com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
-                        playlistId = playlistId,
                         position = next++,
-                        trackId = trackId,
+                        trackId = track.id,
                     )
                 },
             )

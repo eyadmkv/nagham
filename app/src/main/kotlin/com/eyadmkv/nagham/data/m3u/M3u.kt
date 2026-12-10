@@ -40,6 +40,32 @@ object M3u {
         return entries
     }
 
+    /**
+     * Every entry with the "Artist - Title" line that introduced it, in one pass.
+     *
+     * A file from another player usually holds relative paths, and those name nothing on this
+     * device; the title beside each one is what makes the import land. The old reader parsed
+     * that title and threw it away.
+     */
+    fun readWithTitles(text: String): List<Pair<String, String?>> {
+        val entries = mutableListOf<Pair<String, String?>>()
+        var pendingTitle: String? = null
+        text.lineSequence().forEach { raw ->
+            val line = raw.trim().trimEnd('\r')
+            when {
+                line.isEmpty() || line.startsWith("#EXTM3U") -> Unit
+                line.startsWith("#EXTINF:") ->
+                    pendingTitle = line.substringAfter(',', "").trim().ifBlank { null }
+                line.startsWith("#") -> Unit
+                else -> {
+                    entries += line to pendingTitle
+                    pendingTitle = null
+                }
+            }
+        }
+        return entries
+    }
+
     /** The "Artist - Title" a line carried, when the file had one. */
     fun titles(text: String): List<String> =
         text.lineSequence()

@@ -462,8 +462,8 @@ private fun NaghamRoot() {
                         val name = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.').orEmpty()
                         vm.importPlaylist(
                             name = name,
-                            entries = com.eyadmkv.nagham.data.m3u.M3u.read(text),
-                            titles = com.eyadmkv.nagham.data.m3u.M3u.titles(text),
+                            entries = com.eyadmkv.nagham.data.m3u.M3u.readWithTitles(text),
+                            intoPlaylistId = playlist?.id,
                         )
                     }
                 }

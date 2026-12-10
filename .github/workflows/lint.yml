@@ -26,10 +26,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # The gates that matter for this app: hardcoded strings (every string is in
-      # resources, in three locales) and any added permission (the app makes no
-      # network call until the YouTube Music phase, and the update gate's INTERNET
-      # is the only one it is ever allowed).
+      # What this step actually is: lintDebug over the debug variant, reporting what the
+      # default lint configuration reports. It is not a gate on hardcoded strings - every
+      # string is in resources by convention, and lint's HardcodedText check does not apply
+      # to Compose - and it is not a gate on added permissions. Neither gate exists in this
+      # repo; a permission gate would have to diff the merged manifest against a list.
       - name: Lint
         run: ./gradlew :app:lintDebug --stacktrace
 
