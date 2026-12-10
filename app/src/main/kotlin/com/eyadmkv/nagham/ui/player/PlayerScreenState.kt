@@ -88,6 +88,9 @@ fun playerScreenState(
         videoId = "",
         title = player.title,
         artist = player.artist,
+        // Without this the album was null on every item the queue had not been read back for,
+        // which is exactly the moment after a restore the fallback exists for.
+        albumName = player.album,
         thumbnailUrl = player.artUri,
     )
     return PlayerScreenState(

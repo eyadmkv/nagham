@@ -146,6 +146,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -243,6 +244,8 @@ internal const val SEEK_SETTLE_TIMEOUT_MS = 4_000L
 
 private val THUMB_SIZE = 54.dp
 private val HEADER_HEIGHT = 70.dp
+/** Room for the album line under the credits, when the item has one. */
+private val ALBUM_LINE_HEIGHT = 16.dp
 private val ART_TITLE_GAP = 20.dp
 
 /** How much lower the sleeve's foot (stats, Best Part) sits over full-screen art than on the card. */
@@ -4177,7 +4180,10 @@ fun NowPlayingScreen(
                                         constraints.constrainHeight(placeable.height),
                                     ) { placeable.placeRelative(start, 0) }
                                 }
-                                .height(HEADER_HEIGHT)
+                                // One line taller when there is an album to name: two 20sp
+                                // lines and a caption do not fit the header's own height, and
+                                // squeezing them in clipped the artist's descenders.
+                                .height(HEADER_HEIGHT + if (song.albumName.isNullOrBlank()) 0.dp else ALBUM_LINE_HEIGHT)
                                 // Where the dismiss band ends — see its top on the
                                 // artwork above. Taken from the row rather than added up
                                 // from the sleeve so the gap between the two is inside
@@ -4260,6 +4266,22 @@ fun NowPlayingScreen(
                                             startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                             onOpenArtist = onOpenArtist,
                                         )
+                                        // The album, when the item carries one. A stream's
+                                        // provider often does not, and a blank line would read as
+                                        // a value that failed rather than one that was never
+                                        // there, so the line is drawn only when it has text.
+                                        song.albumName?.takeIf { it.isNotBlank() }?.let { album ->
+                                            Text(
+                                                text = album,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = chromeWhite(0.45f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .additiveChrome(LocalPlayerChrome.current),
+                                            )
+                                        }
                                     }
                                 }
                             }

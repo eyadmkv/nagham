@@ -32,6 +32,13 @@ data class PlayerUiState(
     val isPlaying: Boolean = false,
     val title: String = "",
     val artist: String = "",
+    /**
+     * The item's album title, when the item carries one. The media item has always had it
+     * (`setAlbumTitle`); the state dropped it on the way to the player, so the album was never
+     * drawn even for a track that had one. Null means the item carries none - a stream's provider
+     * often does not - and the player draws no album line at all.
+     */
+    val album: String? = null,
     val artUri: String? = null,
     val positionMs: Long = 0L,
     /**
@@ -149,6 +156,7 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 isPlaying = c.isPlaying,
                 title = item?.mediaMetadata?.title?.toString() ?: "",
                 artist = item?.mediaMetadata?.artist?.toString() ?: "",
+                album = item?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() },
                 artUri = item?.mediaMetadata?.artworkUri?.toString(),
                 positionMs = positionMs,
                 sampledAtNanos = sampledAtNanos,

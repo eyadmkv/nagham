@@ -305,7 +305,15 @@ fun stringArrayResource(vararg keys: String): List<String> = keys.flatMap { key 
 fun stringResource(key: String, vararg args: Any): String {
     val text = stringResource(key)
     if (args.isEmpty()) return text
-    val formatted = runCatching { String.format(text, *args) }.getOrDefault(text)
+    // A key with no Nagham wording resolves through [pending], whose label carries no
+    // placeholder: String.format then returned the label alone and the value vanished, which is
+    // how the player's origin caption lost the name it was asked for. Appending keeps the value
+    // whatever the label turns out to be.
+    val formatted = if (text.contains('%')) {
+        runCatching { String.format(text, *args) }.getOrDefault(text)
+    } else {
+        (listOf(text) + args.map { it.toString() }).joinToString(" ")
+    }
     // String.format always prints Latin digits, whatever the app's setting is, so the one number
     // in the player that would ignore it - a queue count, a track number - is converted here.
     return if (com.eyadmkv.nagham.ui.LocalArabicDigits.current) {

@@ -522,4 +522,30 @@ class PlayerScreenshotTest {
             capture("52-fade-%02d".format(frame))
         }
     }
+
+    /**
+     * The player's ... sheet, with every action Nagham can actually do on a stream: share it,
+     * keep it offline, open its album, and the sleep timer. The header names the song rather than
+     * the sheet, so there is no "More" row inside the More sheet.
+     */
+    @Test
+    fun playerMenu() = shot("53-player-menu") {
+        com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
+            player = com.eyadmkv.nagham.playback.PlayerUiState(
+                connected = true,
+                isPlaying = true,
+                title = "El Khat Dah Khaty",
+                artist = "Cairokee",
+                album = "El Khat Dah Khaty",
+                artUri = art("sahran"),
+                isStream = true,
+                mediaId = "24117RN76G",
+            ),
+            onShare = {},
+            onOpenAlbum = {},
+            onOpenTimer = {},
+            onDownload = {},
+            onClose = {},
+        )
+    }
 }

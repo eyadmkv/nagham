@@ -218,8 +218,13 @@ fun LanguageSheet(
 
 
 /**
- * The overflow menu behind the ellipsis every screen carries. Two actions that exist today:
- * share what is playing, and jump to its album. Nothing is listed that does not work.
+ * The overflow menu behind the ellipsis. Titled with the song it acts on, as the ported player's
+ * menu is, rather than with "More": a row naming the sheet inside the sheet says nothing about
+ * what the actions below it will touch.
+ *
+ * Every action here is one Nagham already implements, wired to the same code the row sheet uses:
+ * share what is playing, keep it offline (or delete what was kept), open its album, and the sleep
+ * timer. Nothing is listed that does not work, and nothing is listed twice.
  */
 @Composable
 fun MoreSheet(
@@ -248,7 +253,13 @@ fun MoreSheet(
         if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)
         if (onOpenTimer != null) add(S.t_sleep_timer to onOpenTimer)
     }
-    PlayerSheet(title = S.s123, player = player, onClose = onClose, sheetHeight = (96 + rows.size * 52).dp, topInset = topInset) {
+    PlayerSheet(
+        title = player.title.ifBlank { S.s123 },
+        player = player,
+        onClose = onClose,
+        sheetHeight = (96 + rows.size * 52).dp,
+        topInset = topInset,
+    ) {
         Spacer(Modifier.height(2.dp))
         rows.forEach { (label, action) ->
             Row(
