@@ -779,6 +779,79 @@ class ScreenshotTest {
         assert(kotlin.math.abs(committed - 0.6f) < 0.05f) { "drag seek gave $committed" }
     }
 
+    /**
+     * The album page he photographed, in Arabic, with the fix in place: its rows have no artist of
+     * their own, so each is drawn with the artist the page header credits.
+     */
+    @Test
+    fun albumRowsWithThePageArtist() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("98-album-rows-after") {
+            NaghamScaffold(
+                active = Destination.Library,
+                player = player,
+                onSelect = {},
+                onTogglePlay = {},
+                onNext = {},
+                onOpenPlayer = {},
+                bottomInset = 22.dp,
+            ) {
+                BrowseScreen(
+                    browseId = "MPREb_demo",
+                    kind = BrowseKind.ALBUM,
+                    title = "Oh yeah?",
+                    subtitle = "ألبوم • Steve Lacy • 2026",
+                    artwork = null,
+                    player = player,
+                    arabicDigits = true,
+                    load = { _, _ -> Result.success(RemotePage(albumRowsAsSent, pageArtist = "Steve Lacy")) },
+                    initialPage = RemotePage(albumRowsAsSent, pageArtist = "Steve Lacy"),
+                    onPlayStream = { _, _ -> },
+                    onOpenBrowse = {},
+                    onMore = {},
+                    onBack = {},
+                    topInset = 26.dp,
+                    bottomPadding = 24.dp,
+                )
+            }
+        }
+    }
+
+    /** The same page as it is drawn today: the play count where the artist goes. */
+    @Test
+    fun albumRowsWithTheCount() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("99-album-rows-before") {
+            NaghamScaffold(
+                active = Destination.Library,
+                player = player,
+                onSelect = {},
+                onTogglePlay = {},
+                onNext = {},
+                onOpenPlayer = {},
+                bottomInset = 22.dp,
+            ) {
+                BrowseScreen(
+                    browseId = "MPREb_demo",
+                    kind = BrowseKind.ALBUM,
+                    title = "Oh yeah?",
+                    subtitle = "ألبوم • Steve Lacy • 2026",
+                    artwork = null,
+                    player = player,
+                    arabicDigits = true,
+                    load = { _, _ -> Result.success(RemotePage(albumRowsWithTheCount)) },
+                    initialPage = RemotePage(albumRowsWithTheCount),
+                    onPlayStream = { _, _ -> },
+                    onOpenBrowse = {},
+                    onMore = {},
+                    onBack = {},
+                    topInset = 26.dp,
+                    bottomPadding = 24.dp,
+                )
+            }
+        }
+    }
+
     /** English is LTR: the same touch maps the other way round, in the bar and in the gesture. */
     @Test
     fun seekFollowsLayoutDirection() {
@@ -1678,4 +1751,42 @@ private fun downloadedTasks(tracks: List<Track>): List<com.eyadmkv.nagham.downlo
             totalBytes = track.size,
         )
     }
+
+/**
+ * The album page's rows, as YouTube sends them: no artist on a row, the play count in its place.
+ * The first title is the mixed one from the phone, a Latin name with an Arabic credit in brackets.
+ */
+private val albumRowsAsSent = listOf(
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v1",
+        title = "oh yeah?",
+        artist = "",
+        album = null,
+        durationMs = 171_000L,
+        thumbnailUrl = null,
+    ),
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v2",
+        title = "is it cool? (بمشاركة SZA)",
+        artist = "",
+        album = null,
+        durationMs = 215_000L,
+        thumbnailUrl = null,
+    ),
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v3",
+        title = "the feeling",
+        artist = "",
+        album = null,
+        durationMs = 190_000L,
+        thumbnailUrl = null,
+    ),
+)
+
+/** The same page with the count where the artist was, which is the state he photographed. */
+private val albumRowsWithTheCount = listOf(
+    albumRowsAsSent[0].copy(artist = "52 مليون عملية تشغيل"),
+    albumRowsAsSent[1].copy(artist = "5.3 مليون عملية تشغيل"),
+    albumRowsAsSent[2].copy(artist = "3.1 مليون عملية تشغيل"),
+)
 }
