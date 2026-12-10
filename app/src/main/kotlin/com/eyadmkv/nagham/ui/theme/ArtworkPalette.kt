@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import coil3.compose.LocalPlatformContext
-import androidx.palette.graphics.ColorUtils
+import androidx.core.graphics.ColorUtils
 import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import com.eyadmkv.nagham.ui.graphics.paletteSwatches
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
@@ -156,7 +156,7 @@ fun rememberArtworkPalette(
 @Composable
 fun rememberArtworkTopBandLuminance(
     imageUrl: String?,
-    artPx: Int = CARD_ART_PX,
+    artPx: Int = PLAYER_ART_PX,
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
 
 @Composable
