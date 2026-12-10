@@ -779,6 +779,40 @@ class ScreenshotTest {
         assert(kotlin.math.abs(committed - 0.6f) < 0.05f) { "drag seek gave $committed" }
     }
 
+    /**
+     * The four shapes of string the direction defect separates, drawn in Arabic: one that begins
+     * with a digit, one with Arabic, one with Latin, and one that mixes a bracketed Arabic credit
+     * into a Latin title. Each is laid out in its own direction or none of this is fixed.
+     */
+    @Test
+    fun textDirectionPerString() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("97-text-direction") {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.fillMaxSize(),
+            ) {
+                val rows = listOf(
+                    "52 مليون عملية تشغيل" to "a title that begins with a digit",
+                    "مريكا وخوف" to "a title that begins with Arabic",
+                    "Oh yeah?" to "a title that begins with Latin",
+                    "is it cool? (بمشاركة SZA)" to "a Latin title with an Arabic credit in brackets",
+                )
+                rows.forEach { (title, subtitle) ->
+                    com.eyadmkv.nagham.ui.components.SearchResultRow(
+                        title = title,
+                        subtitle = subtitle,
+                        artwork = null,
+                        duration = "3:41",
+                        playing = false,
+                        showDivider = true,
+                        onMore = {},
+                        onClick = {},
+                    )
+                }
+            }
+        }
+    }
+
     /** English is LTR: the same touch maps the other way round, in the bar and in the gesture. */
     @Test
     fun seekFollowsLayoutDirection() {
