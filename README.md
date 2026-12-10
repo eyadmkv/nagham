@@ -110,6 +110,9 @@ You need JDK 17 and the Android SDK with platform 37.1 and build-tools 37.0.0.
 ./gradlew :app:connectedDebugAndroidTest   # instrumented tests, needs a device or emulator
 ```
 
+The unit and Robolectric tests need JDK 21: the vendored streaming client is compiled for
+class-file 65, so the test doubles need 21. The app still compiles to Java 17.
+
 A release build needs a keystore that is not in this repository: create `keystore.properties` with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. CI signs from Actions secrets, and
 `.github/workflows/release.yml` publishes the APK and the matching source tarball on a `v*` tag.
