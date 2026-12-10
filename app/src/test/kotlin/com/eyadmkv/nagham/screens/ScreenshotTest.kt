@@ -80,8 +80,8 @@ import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.eyadmkv.nagham.ui.theme.Palettes
 import androidx.test.core.app.ApplicationProvider
-import coil.Coil
-import coil.ImageLoader
+import coil3.Coil
+import coil3.ImageLoader
 import kotlinx.coroutines.Dispatchers
 import org.junit.AfterClass
 import org.junit.Before
@@ -303,10 +303,10 @@ class ScreenshotTest {
     @Composable
     private fun PlayerBehind(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) {
-            NowPlayingScreen(
-                player = player,
+            PlayerScreen(
+                state = playerScreenState(player, SongAdapter.fromTrack(tracks.first())),
                 arabicDigits = true,
-                onBack = {},
+                onClose = {},
                 onToggle = {},
                 onNext = {},
                 onPrevious = {},
