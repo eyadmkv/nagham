@@ -36,14 +36,14 @@ CLASS_LINE = re.compile(r"^(\S+) -> (\S+):$")
 MEMBER_LINE = re.compile(r"^ {4}(.+?) -> (\S+)$")
 SERIALIZABLE = re.compile(r"@(?:kotlinx\.serialization\.)?Serializable\b")
 DECLARATION = re.compile(
-    r"\b(?:data\s+|sealed\s+|abstract\s+|open\s+|value\s+|enum\s+|annotation\s+)*"
-    r"(?:class|object|interface)\s+([A-Za-z_][A-Za-z0-9_]*)"
+    r"\b((?:data\s+|sealed\s+|abstract\s+|open\s+|value\s+|enum\s+|annotation\s+)*"
+    r"(?:class|object|interface))\s+([A-Za-z_][A-Za-z0-9_]*)"
 )
 PACKAGE = re.compile(r"^package\s+([\w.]+)", re.MULTILINE)
 
 
 def serializable_classes(src_root):
-    """Every @Serializable class the app declares, as fully qualified names."""
+    """Every @Serializable class the app declares: {fully qualified name: is an enum}."""
     found = {}
     for directory, _, files in os.walk(src_root):
         for name in files:
@@ -62,7 +62,7 @@ def serializable_classes(src_root):
                 declaration = DECLARATION.search(tail[:400])
                 if declaration is None:
                     continue
-                found[prefix + declaration.group(1)] = path
+                found[prefix + declaration.group(2)] = "enum" in declaration.group(1).split()
     return found
 
 
@@ -114,6 +114,7 @@ def main(argv):
 
     problems = []
     for name in sorted(models):
+        is_enum = models[name]
         obfuscated = classes.get(name)
         if obfuscated is None:
             problems.append(name + " is not in the mapping at all")
@@ -123,17 +124,29 @@ def main(argv):
                 name + " was renamed to " + obfuscated[0]
                 + "; a report from this build would name the obfuscated class"
             )
-        serializer = classes.get(name + "$$serializer")
-        if serializer is None:
+        accessors = list(obfuscated[1]) + list(classes.get(name + "$Companion", ("", []))[1])
+        generated = classes.get(name + "$$serializer")
+        if is_enum:
+            # An enum has no generated serializer class: kotlinx builds an EnumSerializer from the
+            # constants, in the accessor or a cached field. Any surviving reference to it is what
+            # keeps the enum serializable, so that is what is checked.
+            if not any("serializer" in member.lower() for member, _ in accessors):
+                problems.append(
+                    name + " is an enum with no serializer reference left in it or its companion"
+                )
+            continue
+        if generated is None:
             problems.append(name + "$$serializer was removed: the reflective lookup is back")
             continue
-        if serializer[0] != name + "$$serializer":
-            problems.append(name + "$$serializer was renamed to " + serializer[0])
-        if not any("KSerializer serializer(" in member for member, _ in serializer[1]):
-            problems.append(name + "$$serializer has no serializer() method left")
+        if generated[0] != name + "$$serializer":
+            problems.append(name + "$$serializer was renamed to " + generated[0])
+        kept = [member for member, _ in generated[1]]
+        for needed in ("getDescriptor(", "serialize(", "deserialize("):
+            if not any(needed in member for member in kept):
+                problems.append(name + "$$serializer lost " + needed[:-1] + "()")
 
     for name in sorted(models):
-        print("kept  " + name + " -> " + classes.get(name, ("missing", []))[0])
+        print("mapped  " + name + " -> " + classes.get(name, ("missing", []))[0])
 
     if args.apk:
         found = map_id_of(args.apk)
