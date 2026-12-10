@@ -52,6 +52,9 @@
 .np-controls button{border:0;background:none;color:var(--on-surface);padding:0;display:flex;align-items:center;justify-content:center}
 .np-controls .skip{width:52px;height:52px}
 .np-controls .skip svg{width:30px;height:30px;stroke-width:1.7}
+/* The transport mirrors in RTL: previous sits on the right and points right, next on the left
+   and points left, so both skip glyphs are drawn mirrored. docs/screens/04-now-playing.md, RTL. */
+.np-controls .skip svg{transform:scaleX(-1)}
 .np-controls .playfab{width:68px;height:68px;border-radius:34px;background:var(--primary);color:var(--on-primary);
   box-shadow:0 14px 30px -10px color-mix(in srgb,var(--primary) 58%,transparent),0 2px 6px rgba(0,0,0,.35)}
 .np-controls .playfab svg{width:27px;height:27px;stroke-width:2.3;fill:currentColor;stroke:none}
