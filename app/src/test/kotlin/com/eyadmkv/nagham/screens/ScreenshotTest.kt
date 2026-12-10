@@ -29,6 +29,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -44,8 +45,10 @@ import com.eyadmkv.nagham.data.prefs.Prefs
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.S
+import com.eyadmkv.nagham.ui.components.Artwork
 import com.eyadmkv.nagham.ui.components.Destination
 import com.eyadmkv.nagham.ui.components.NaghamScaffold
+import com.eyadmkv.nagham.ui.components.TrackRow
 import com.eyadmkv.nagham.ui.components.NaghamSwitch
 import com.eyadmkv.nagham.data.streaming.BrowseKind
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
@@ -109,7 +112,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.pm.ProviderInfo
+import android.content.res.AssetFileDescriptor
+import android.database.Cursor
+import android.net.Uri
+import android.os.ParcelFileDescriptor
 import java.io.File
+import java.io.FileNotFoundException
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.robolectric.shadows.ShadowContentResolver
+
+/** The authority a device answers album art from, served off-device by [ScreenshotTest]. */
+private const val MEDIA_AUTHORITY = "media"
 
 /**
  * Renders the real screens at the mockup resolution (411x891dp, 420dpi -> 1080x2340px) so a
@@ -130,6 +147,12 @@ class ScreenshotTest {
      * already has the art. Coil 3 replaced the Coil singleton with SingletonImageLoader and the
      * single dispatcher setting with one per stage.
      */
+    /** Every capture starts in the app's own language, whatever the test before it left behind. */
+    @Before
+    fun everyCaptureStartsInTheAppLanguage() {
+        HarnessLocale.reset()
+    }
+
     @Before
     fun coilResolvesBeforeTheFrameIsDrawn() {
         // setSafe throws once the singleton has been read, and another screenshot class draws
@@ -141,10 +164,70 @@ class ScreenshotTest {
                 .decoderCoroutineContext(Dispatchers.Unconfined)
                 .build()
         }
+        // The rows ask the media authority for their sleeve and nothing answers it in a JVM test,
+        // so every capture drew the placeholder under the art. Serving it here is what makes the
+        // captures the screens a phone shows; see AlbumArtAuthority.
+        ShadowContentResolver.registerProviderInternal(
+            MEDIA_AUTHORITY,
+            AlbumArtAuthority(artDir, sleeveByAlbumId).apply {
+                attachInfo(rule.activity, ProviderInfo().apply { authority = MEDIA_AUTHORITY })
+            },
+        )
+    }
+
+    /**
+     * The media authority, answered off-device.
+     *
+     * `Track.artUri` is `content://media/external/audio/albumart/<albumId>` (Models.kt), which is
+     * what a device hands a row, and Coil 3.0.4 resolves it with
+     * ContentResolver.openAssetFileDescriptor, never openInputStream. A provider keeps the capture
+     * honest in a way a fixture that handed the composable a file path would not: the row asks for
+     * the URI it asks for on a phone, and the answer arrives the same way, as an AssetFileDescriptor
+     * over a file. If the app ever changes how it asks for art, these captures change with it.
+     */
+    private class AlbumArtAuthority(
+        private val artDir: File,
+        private val sleeveByAlbumId: Map<Long, String>,
+    ) : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun getType(uri: Uri) = "image/jpeg"
+
+        override fun openAssetFile(uri: Uri, mode: String): AssetFileDescriptor {
+            val name = sleeveByAlbumId[uri.lastPathSegment?.toLongOrNull()]
+                ?: throw FileNotFoundException("no sleeve for $uri")
+            val file = File(artDir, "$name.jpg")
+            if (!file.isFile) throw FileNotFoundException("missing art ${file.path}")
+            return AssetFileDescriptor(
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY),
+                0,
+                file.length(),
+            )
+        }
+
+        override fun query(
+            uri: Uri,
+            projection: Array<String>?,
+            selection: String?,
+            args: Array<String>?,
+            sort: String?,
+        ): Cursor? = null
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<String>?): Int = 0
+
+        override fun delete(uri: Uri, selection: String?, args: Array<String>?): Int = 0
     }
 
     private val artDir = File("../mockups/art")
     private fun art(name: String): String = File(artDir, "$name.jpg").absoluteFile.toURI().toString()
+
+    /** The album ids the fixture declares, keyed by album name. */
+    private val albumIdByName = mapOf("لخفة" to 10L, "روحا" to 11L, "سهران" to 12L, "سر" to 13L)
+
+    /** The sleeve each declared album id answers with, from the same art the mockups draw. */
+    private val sleeveByAlbumId = mapOf(10L to "lekhfa", 11L to "roma", 12L to "sahran", 13L to "syrr")
 
     /** A line-synced entry, and a word-synced one for the highlight shot. */
     private fun line(start: Long, text: String): LyricLine {
@@ -160,7 +243,10 @@ class ScreenshotTest {
             title = title,
             artist = artist,
             album = album,
-            albumId = 10L + id,
+            // The id the media authority answers for this album, so the row's artUri resolves the
+            // way it does on a device. An album with no sleeve gets an id outside the served set
+            // instead of borrowing another album's.
+            albumId = albumIdByName[album] ?: (200L + id),
             durationMs = dur,
             trackNumber = added.toInt(),
             year = 2021,
@@ -271,6 +357,7 @@ class ScreenshotTest {
                 appendLine("  \"commit\": $commitJson,")
                 appendLine("  \"dirty\": $dirtyJson,")
                 appendLine("  \"drawn_at\": \"${java.time.Instant.now()}\",")
+                appendLine("  \"locale\": \"${HarnessLocale.STARTING}\",")
                 appendLine("  \"shots\": [${shots.joinToString(", ") { "\"$it\"" }}]")
                 appendLine("}")
             }
@@ -1090,6 +1177,59 @@ class ScreenshotTest {
             topInset = 26.dp,
             bottomInset = 22.dp,
         )
+        }
+    }
+
+    /**
+     * The authority answers a row's own art URI, which every sleeve in the captures depends on.
+     * No screenshot: when this fails, it explains the placeholders all at once.
+     */
+    @Test
+    fun theMediaAuthorityAnswersARowArtUri() {
+        val uri = Uri.parse(t(1, "مريكا وخوف", "مريم صالح", "لخفة", 226_000, 12, "Music/لخفة/").artUri)
+        val descriptor = rule.activity.contentResolver.openAssetFileDescriptor(uri, "r")
+        assertNotNull("the served authority did not answer $uri", descriptor)
+        descriptor!!.use { assertTrue("the descriptor carries no art", it.length > 0) }
+    }
+
+    /**
+     * A row whose album the authority serves, beside the same composable handed a file URI. The
+     * row's sleeve arrives through the provider from the row's own artUri, which is the path the
+     * screen takes on a device.
+     */
+    @Test
+    fun trackRowDrawsTheSleeveTheAuthorityServes() = shot("24-track-art-served") {
+        Column {
+            TrackRow(
+                track = t(4, "الفقد", "مريم صالح", "سر", 302_000, 9, "Download/"),
+                index = 1,
+                isCurrent = false,
+                isPlaying = false,
+                arabicDigits = true,
+                onClick = {},
+            )
+            // The control: the same composable, handed a file URI instead of a content one.
+            Artwork(uri = art("syrr"), size = 48.dp, corner = 4.dp)
+        }
+    }
+
+    /**
+     * A row for an album the fixture has no sleeve for. The placeholder stays, because the harness
+     * must not invent art the fixture does not have; that is the difference between a fixture gap
+     * and a product defect, and it is visible here instead of being guessed at.
+     */
+    @Test
+    fun trackRowKeepsThePlaceholderForAnAlbumWithNoSleeve() = shot("25-track-art-unsleeved") {
+        Column {
+            TrackRow(
+                track = t(5, "بتوحشني", "محمد حماقي", "بتوحشني", 231_000, 8, "Music/حماقي/"),
+                index = 1,
+                isCurrent = false,
+                isPlaying = false,
+                arabicDigits = true,
+                onClick = {},
+            )
+            Artwork(uri = art("syrr"), size = 48.dp, corner = 4.dp)
         }
     }
 
