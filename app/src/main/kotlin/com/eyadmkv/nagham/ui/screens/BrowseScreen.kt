@@ -135,19 +135,6 @@ fun BrowseScreen(
     // else, and a later page must not wipe what the first one said.
     var pageArtist by remember(browseId) { mutableStateOf(initialPage?.pageArtist) }
 
-    /**
-     * The list as the player should receive it.
-     *
-     * The capsule's second line is the player's own artist field, not a row's subtitle, so the
-     * fallback has to travel with the song: an album page sends no per-track artist, and once the
-     * play count stops taking the artist's place those tracks have nothing there. Without this the
-     * row shows the album's artist and the capsule goes blank on the same track.
-     */
-    fun withPageArtist(list: List<RemoteSong>): List<RemoteSong> {
-        val page = pageArtist
-        if (page.isNullOrBlank()) return list
-        return list.map { if (it.artist.isNotBlank()) it else it.copy(artist = page) }
-    }
     // Only an artist page has the motion header, and only once the page has titles to prove a
     // same-named Apple artist against. A release page never asks.
     LaunchedEffect(browseId, kind, sectionList.size, songList.size) {
@@ -278,12 +265,12 @@ fun BrowseScreen(
                         CircleActionBtn(
                             Ic.shuffle,
                             S.s188,
-                            onClick = { onPlayStream(withPageArtist(songList.shuffled()), 0) },
+                            onClick = { onPlayStream(songsWithPageArtist(songList.shuffled(), pageArtist), 0) },
                         )
                         FilledButton(
                             label = S.s152,
                             glyph = Ic.play,
-                            onClick = { onPlayStream(withPageArtist(songList), 0) },
+                            onClick = { onPlayStream(songsWithPageArtist(songList, pageArtist), 0) },
                             height = 52.dp,
                             glyphSize = 20.dp,
                             modifier = Modifier.weight(1f),
@@ -379,7 +366,7 @@ fun BrowseScreen(
                             ),
                         )
                     },
-                    onClick = { onPlayStream(withPageArtist(songList), index) },
+                    onClick = { onPlayStream(songsWithPageArtist(songList, pageArtist), index) },
                 )
             }
         }
@@ -660,4 +647,17 @@ private fun AboutBlock(
             }
         }
     }
+}
+
+/**
+ * The list as the player should receive it.
+ *
+ * The capsule's second line is the player's own artist field, not a row's subtitle, so the
+ * fallback has to travel with the song: an album page sends no per-track artist, and once the
+ * play count stops taking the artist's place those tracks have nothing there. Without this the
+ * row shows the album's artist and the capsule goes blank on the same track.
+ */
+internal fun songsWithPageArtist(list: List<RemoteSong>, pageArtist: String?): List<RemoteSong> {
+    if (pageArtist.isNullOrBlank()) return list
+    return list.map { if (it.artist.isNotBlank()) it else it.copy(artist = pageArtist) }
 }
