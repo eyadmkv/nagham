@@ -303,7 +303,15 @@ class QueueWindow(
         }
         if (count <= 0 || logicalOrder.isEmpty()) return emptyList()
 
-        val result = ArrayList<QueueWindowEntry>(count)
+        // Sized from what this window can return, not from what was asked for: a caller passing a
+        // huge count over a short window allocated the whole request up front and then filled one
+        // entry of it.
+        val capacity = if (repeatAll) {
+            minOf(count, logicalOrder.size)
+        } else {
+            minOf(count, (logicalOrder.size - fromPos).coerceAtLeast(0))
+        }
+        val result = ArrayList<QueueWindowEntry>(capacity)
         var cycle = activeCycleId
         var orderForCycle = logicalOrder
         var position = fromPos
