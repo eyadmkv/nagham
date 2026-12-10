@@ -112,7 +112,14 @@ class NavBarSignal(private val density: Float) {
         }
 }
 
-/** Null outside [NaghamScaffold], where there is no bar to collapse. */
+/**
+ * Null outside [NaghamScaffold], where there is no bar to collapse.
+ *
+ * The scaffold provides this and nothing in the app reads it. It is a test seam: ScreenshotTest
+ * reads it to hold the live [NavBarSignal] and assert what the bar does across a scroll, so a
+ * screen test does not have to plumb the signal through. Not dead production code, and not a
+ * public entry point either: do not start reading it from app code.
+ */
 val LocalNavBarSignal = staticCompositionLocalOf<NavBarSignal?> { null }
 
 /**
