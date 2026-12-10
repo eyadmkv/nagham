@@ -165,8 +165,10 @@ class LyricsRepository(
         return lyrics.takeIf { !it.isEmpty }
     }
 
-    private fun onlineEnabled(): Boolean {
-        val prefs = runCatching { kotlinx.coroutines.runBlocking { settings.flow.first() } }.getOrNull() ?: return false
+    private suspend fun onlineEnabled(): Boolean {
+        // A DataStore read is a disk read. runBlocking here blocked whatever called it, and the
+        // caller is a viewModelScope launch on Main.
+        val prefs = runCatching { settings.flow.first() }.getOrNull() ?: return false
         if (!prefs.onlineLyrics) return false
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         val network = manager.activeNetwork ?: return false
