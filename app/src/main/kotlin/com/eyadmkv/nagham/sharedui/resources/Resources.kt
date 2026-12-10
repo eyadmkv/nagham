@@ -264,5 +264,13 @@ fun stringArrayResource(vararg keys: String): List<String> = keys.flatMap { key 
 @Composable
 fun stringResource(key: String, vararg args: Any): String {
     val text = stringResource(key)
-    return if (args.isEmpty()) text else runCatching { String.format(text, *args) }.getOrDefault(text)
+    if (args.isEmpty()) return text
+    val formatted = runCatching { String.format(text, *args) }.getOrDefault(text)
+    // String.format always prints Latin digits, whatever the app's setting is, so the one number
+    // in the player that would ignore it - a queue count, a track number - is converted here.
+    return if (com.eyadmkv.nagham.ui.LocalArabicDigits.current) {
+        com.eyadmkv.nagham.ui.arabicDigits(formatted)
+    } else {
+        formatted
+    }
 }

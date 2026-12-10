@@ -857,6 +857,8 @@ fun NowPlayingScreen(
     playedBy: String? = null,
     isPlaying: Boolean,
     isLoading: Boolean,
+    /** The app's Arabic-Indic digit setting, for the scrubber's two times. */
+    arabicDigits: Boolean = false,
     /**
      * The playhead, read only where it is drawn — never here. Passed as the
      * object rather than its value because a value read at this level is a
@@ -2283,6 +2285,7 @@ fun NowPlayingScreen(
                     onOpenQuality = { showVideoQuality = true },
                     scrubber = {
                         PlayerScrubber(
+                            arabicDigits = arabicDigits,
                             shown = shown,
                             durationMs = durationMs,
                             loading = versionAligning || audioVersionSwitching,
@@ -2562,6 +2565,7 @@ fun NowPlayingScreen(
                             },
                             scrubber = {
                                 PlayerScrubber(
+                            arabicDigits = arabicDigits,
                                     shown = shown,
                                     durationMs = durationMs,
                                     loading = versionAligning || audioVersionSwitching,
@@ -4616,6 +4620,7 @@ fun NowPlayingScreen(
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
                     PlayerScrubber(
+                            arabicDigits = arabicDigits,
                         shown = shown,
                         durationMs = durationMs,
                         loading = versionSwitching,

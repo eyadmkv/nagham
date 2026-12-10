@@ -12,6 +12,16 @@ fun arabicDigits(input: String): String = buildString {
     }
 }
 
+/**
+ * The app's Arabic-Indic digit setting, as the player sees it.
+ *
+ * The copied player formats numbers deep inside composables that take no parameters from the
+ * app, so the setting reaches them here: PlayerScreen provides it once for the whole screen and
+ * the shared string formatter reads it. The scrubber takes it as a parameter instead, because
+ * that call site is the app's own.
+ */
+val LocalArabicDigits = androidx.compose.runtime.compositionLocalOf { true }
+
 /** `٫` for the decimal and `٬` for thousands (COPY.md rule 8). */
 fun arabicSeparators(input: String): String =
     input.replace('.', '٫').replace(',', '٬')

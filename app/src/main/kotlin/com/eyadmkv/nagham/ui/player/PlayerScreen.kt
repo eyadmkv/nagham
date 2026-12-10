@@ -131,10 +131,16 @@ fun PlayerScreen(
         labelMedium = base.labelMedium.roomy(),
         labelSmall = base.labelSmall.roomy(),
     )
+    // The setting reaches the whole screen from here, so the numbers the copied composables
+    // format themselves follow it too. The scrubber takes the same value as a parameter.
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.eyadmkv.nagham.ui.LocalArabicDigits provides arabicDigits,
+    ) {
     MaterialTheme(typography = playerType) {
     NowPlayingScreen(
         song = song,
         isPlaying = state.isPlaying,
+        arabicDigits = arabicDigits,
         // A track that failed used to be reported through this flag, so a stream that died came
         // out as a spinner that never stopped — the release notes' "reads as buffering". BitChord's
         // screen has no failure slot, and the app has no snackbar host to put one in, so the flag
@@ -195,5 +201,6 @@ fun PlayerScreen(
         windowHeight = configuration.screenHeightDp.dp,
         modifier = collapseDrag,
     )
+    }
     }
 }
