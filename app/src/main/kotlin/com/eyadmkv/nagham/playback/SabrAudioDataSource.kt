@@ -29,6 +29,7 @@ class SabrPlaybackException(val failure: StreamFailure, cause: Throwable? = fail
  * its loading thread, never on the main thread), and it keeps buffering honest: nothing is read
  * ahead of the player by more than the channel in the session holds.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class SabrAudioDataSource(private val session: SabrSession) : BaseDataSource(/* isNetwork = */ true) {
 
     private val clock = SabrByteClock(session.bitrateBps)

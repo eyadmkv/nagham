@@ -112,7 +112,14 @@ class NavBarSignal(private val density: Float) {
         }
 }
 
-/** Null outside [NaghamScaffold], where there is no bar to collapse. */
+/**
+ * Null outside [NaghamScaffold], where there is no bar to collapse.
+ *
+ * The scaffold provides this and nothing in the app reads it. It is a test seam: ScreenshotTest
+ * reads it to hold the live [NavBarSignal] and assert what the bar does across a scroll, so a
+ * screen test does not have to plumb the signal through. Not dead production code, and not a
+ * public entry point either: do not start reading it from app code.
+ */
 val LocalNavBarSignal = staticCompositionLocalOf<NavBarSignal?> { null }
 
 /**
@@ -502,8 +509,7 @@ fun NaghamScaffold(
     val signal = remember(density) { NavBarSignal(density) }
     // A new screen starts with the bar out; only a scroll collapses it.
     androidx.compose.runtime.LaunchedEffect(active) { signal.expand() }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val rubber = remember(density) { RubberBandState(density, scope) }
+    val rubber = remember(density) { RubberBandState(density) }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.eyadmkv.nagham.ui.theme.LocalReduceMotion provides reduceMotion,
@@ -514,8 +520,11 @@ fun NaghamScaffold(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .nestedScroll(signal.connection)
+                    // The band is the outer connection on purpose. It consumes the pull, so a
+                    // connection inside it would never see the overscroll: the pill restores
+                    // itself from that leftover, and it was dead while the band sat inside.
                     .nestedScroll(rubber.connection)
+                    .nestedScroll(signal.connection)
                     .clipToBounds()
                     .graphicsLayer { translationY = if (reduceMotion) 0f else rubber.offset.value },
             ) { content() }

@@ -121,6 +121,15 @@ import kotlin.math.roundToInt
  * A downward *fling* has to be caught in the pre-phase, before the sheet sees
  * it, but only at the top of the list — otherwise the queue could never fling.
  */
+/**
+ * Keeps a pull inside the player's own list instead of letting it reach the scaffold.
+ *
+ * Returning the whole leftover is deliberate, and it is the opposite of what the scaffold's
+ * rubber band does on a normal screen: on the queue and on the lyrics panel, dragging past the end
+ * must not bounce the whole player under the finger. The cost is that the band never fires there
+ * and the nav pill cannot restore itself from a pull - neither surface shows the pill, so nothing
+ * is lost. Do not "fix" this into a partial return without deciding that the player should move.
+ */
 internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollConnection {
     override fun onPostScroll(
         consumed: Offset,
