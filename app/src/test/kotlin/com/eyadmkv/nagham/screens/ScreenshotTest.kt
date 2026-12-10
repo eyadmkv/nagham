@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsToggleable
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -432,7 +433,8 @@ class ScreenshotTest {
             }
         }
         for (label in listOf("تقليل الحركة", "كلمات من الشبكة", "استئناف من حيث توقفت")) {
-            rule.onNodeWithText(label).performScrollTo().performClick()
+            // The row is the switch: one target, and it reports its state to TalkBack.
+            rule.onNodeWithText(label).performScrollTo().assertIsToggleable().performClick()
         }
         assert(hits == listOf("motion:true", "lyrics:true", "resume:false")) { "got $hits" }
     }

@@ -336,9 +336,9 @@ class PlaybackConnection(private val context: Context, private val settings: Set
         val c = controller ?: return
         if (!QueueCheckpoint.due(lastSavedPositionMs, c.currentPosition, force)) return
         val saved = snapshot() ?: return
-        // Only a write that landed moves the marker, so a failed one is retried on the next tick
-        // instead of the position looking saved for the rest of the session.
-        if (queueStore.save(saved)) lastSavedPositionMs = saved.positionMs
+        // Only a write that landed moves the marker. A failed one clears it, so the next tick tries
+        // the same position again even when the player has not moved, forced save or not.
+        lastSavedPositionMs = if (queueStore.save(saved)) saved.positionMs else -1L
     }
 
     /**

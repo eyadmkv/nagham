@@ -56,9 +56,13 @@ const val SwitchThumbTag = "switch-thumb"
 /** Test tag on the switch track, so a test can prove the thumb stays inside it. */
 const val SwitchTrackTag = "switch-track"
 
-/** The one switch in the app: 44x26 pill; the thumb travels from the leading to the trailing edge when on. */
+/**
+ * The one switch in the app: 44x26 pill; the thumb travels from the leading to the trailing edge
+ * when on. [onChange] is null when the row around it is the control: then this draws the state and
+ * takes no input, so the row is one target and TalkBack reads the state from the row.
+ */
 @Composable
-fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun NaghamSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
     val track = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest
     val thumb = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.outline
     val reduce = com.eyadmkv.nagham.ui.theme.LocalReduceMotion.current
@@ -81,7 +85,7 @@ fun NaghamSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifi
             .testTag(SwitchTrackTag)
             .clip(RoundedCornerShape(13.dp))
             .background(track)
-            .clickable { onChange(!checked) },
+            .then(if (onChange != null) Modifier.clickable { onChange(!checked) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Box(

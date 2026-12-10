@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -235,12 +237,21 @@ private fun SettingsRow(
     subtitle: String? = null,
     value: String? = null,
     onClick: (() -> Unit)? = null,
+    /** Set for a switch row: the row then reports itself as a switch with that state. */
+    checked: Boolean? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                when {
+                    checked != null && onClick != null ->
+                        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = { onClick() })
+                    onClick != null -> Modifier.clickable(onClick = onClick)
+                    else -> Modifier
+                }
+            )
             .heightIn(min = 52.dp)
             .padding(horizontal = RowInset, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -329,6 +340,8 @@ private fun SwitchRow(
         title = title,
         subtitle = subtitle,
         onClick = { onChange(!checked) },
-        trailing = { NaghamSwitch(checked = checked, onChange = onChange) },
+        checked = checked,
+        // Visual only: the row is the switch, so there is one target and one announced state.
+        trailing = { NaghamSwitch(checked = checked, onChange = null) },
     )
 }
