@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -283,9 +284,13 @@ fun AlbumScreen(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                // 42-album sets the artist and the facts line tight under the title. Cairo's own
+                // line box is taller than those gaps, and a lineHeight below the font's own box does
+                // not move the glyph, so each line is placed with the offset the reference wants.
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 24.dp, end = 24.dp)
+                    .offset(y = (-9).dp)
                     .clickable(enabled = album.artist.isNotBlank()) { onOpenArtist(album.artist) },
             )
             Text(
@@ -295,11 +300,11 @@ fun AlbumScreen(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp).offset(y = (-10).dp),
             )
 
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 15.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

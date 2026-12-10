@@ -89,15 +89,12 @@ object NaghamType {
     val playerTitle = cairo(24f, FontWeight.Bold, 29f)
     /** Album header title: 22/700 centred (docs/screens/03-album.md). */
     val albumTitle = cairo(22f, FontWeight.Bold, 28f)
-    // The three album-header lines carry leading below their size on purpose: 42-album sets the
-    // title, artist and facts line tight under the sleeve, and Cairo's own line box is much taller
-    // than the design's gaps. The gaps live in the leading here, not in padding on the screen.
     /** The album page's title over the big cover: 26/700 centred, the YouTube Music reference. */
-    val albumHeroTitle = cairo(26f, FontWeight.Bold, 26f, 0.26f)
+    val albumHeroTitle = cairo(26f, FontWeight.Bold, 32f, 0.26f)
     /** The artist under it: 15/400, one step under the title rather than list-sized. */
-    val albumArtistLine = cairo(15f, FontWeight.Normal, 16f)
+    val albumArtistLine = cairo(15f, FontWeight.Normal, 21f)
     /** Year · tracks · length · source: 12/400, quieter than the artist. */
-    val albumMetaLine = cairo(12f, FontWeight.Normal, 13f)
+    val albumMetaLine = cairo(12f, FontWeight.Normal, 16f)
     /** Collection header over a sleeve (playlist, folder): 22dp bold, as the mockups set it. */
     val collectionTitle = cairo(22f, FontWeight.Bold, 26f)
     val playerSub = cairo(12.5f, FontWeight.Normal, 17f)
