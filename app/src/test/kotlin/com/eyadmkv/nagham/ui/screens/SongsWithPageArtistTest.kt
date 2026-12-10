@@ -43,6 +43,6 @@ class SongsWithPageArtistTest {
         val out = songsWithPageArtist(listOf(song("")), "Steve Lacy")
         assertEquals("v1", out.single().videoId)
         assertEquals("oh yeah?", out.single().title)
-        assertEquals(200_000, out.single().durationMs)
+        assertEquals(200_000L, out.single().durationMs)
     }
 }
