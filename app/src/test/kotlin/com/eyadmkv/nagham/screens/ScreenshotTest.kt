@@ -1385,7 +1385,7 @@ class ScreenshotTest {
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
         val cover = file.toURI().toString()
-        val track = tracks.first().copy(artUri = cover)
+        val track = tracks.first()
         val fixturePlayer = player.copy(artUri = cover)
         val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
         rule.setContent {
@@ -1423,10 +1423,15 @@ class ScreenshotTest {
 
     @Test
     fun artworkThemeSetting() = shot("109-artwork-theme-setting") {
-        SettingsScreen(
-            prefs = Prefs(followArtwork = true), state = state, onBack = {}, onRescan = {},
-            topInset = 26.dp, bottomPadding = 174.dp,
-        )
+        NaghamScaffold(
+            active = Destination.Settings, player = player,
+            onSelect = {}, onTogglePlay = {}, onNext = {}, onOpenPlayer = {}, bottomInset = 22.dp,
+        ) {
+            SettingsScreen(
+                prefs = Prefs(followArtwork = true), state = state, onBack = {}, onRescan = {},
+                topInset = 26.dp, bottomPadding = 174.dp,
+            )
+        }
     }
 
     /**
