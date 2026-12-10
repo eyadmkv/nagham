@@ -563,26 +563,37 @@ private fun NaghamRoot() {
                 exitTransition = { androidx.compose.animation.ExitTransition.None },
             ) { entry ->
                 var newName by remember { mutableStateOf("") }
+                // Whatever the caller asked for is what gets seeded, and nothing else: an empty
+                // selection makes an empty playlist instead of quietly picking up whatever the
+                // player happens to hold.
+                val asked = remember(entry) {
+                    entry.arguments?.getString("ids").orEmpty()
+                        .split(',').mapNotNull { it.trim().toLongOrNull() }
+                }
+                // The ids are checked against a library that has finished scanning, so a track
+                // the scan retired is never stored and counted but unshowable. A request that
+                // arrives mid-scan waits for the scan instead of being thrown away.
+                var waitingForScan by remember { mutableStateOf(false) }
+                val commit: () -> Unit = {
+                    val known = state.library.tracks
+                    val seeds = asked.filter { id -> known.any { it.id == id } }
+                    vm.createPlaylist(newName, seeds) { id ->
+                        newName = ""
+                        nav.popBackStack()
+                        nav.navigate("playlist/$id")
+                    }
+                }
+                LaunchedEffect(state.loading, waitingForScan) {
+                    if (waitingForScan && !state.loading) {
+                        waitingForScan = false
+                        commit()
+                    }
+                }
                 NewPlaylistSheet(
                     name = newName,
                     onNameChange = { newName = it },
                     onCreate = {
-                        // Whatever the caller asked for is what gets seeded, and nothing else:
-                        // an empty selection makes an empty playlist instead of quietly picking
-                        // up whatever the player happens to hold.
-                        // Checked again here, but only against a library that has actually
-                        // loaded: a rescan can retire an id, while a scan still running knows
-                        // nothing yet and must not throw the selection away.
-                        val asked = entry.arguments?.getString("ids").orEmpty()
-                            .split(',').mapNotNull { it.trim().toLongOrNull() }
-                        val known = state.library.tracks
-                        val seeds = if (state.loading || known.isEmpty()) asked
-                        else asked.filter { id -> known.any { it.id == id } }
-                        vm.createPlaylist(newName, seeds) { id ->
-                            newName = ""
-                            nav.popBackStack()
-                            nav.navigate("playlist/$id")
-                        }
+                        if (asked.isNotEmpty() && state.loading) waitingForScan = true else commit()
                     },
                     onCancel = { nav.popBackStack() },
                     topInset = topInset,
