@@ -102,7 +102,9 @@ Said plainly, so nobody installs it expecting otherwise:
 
 ## Build from source
 
-You need JDK 17 and the Android SDK with platform 37.1 and build-tools 37.0.0.
+You need JDK 21 and the Android SDK with platform 37.1 and build-tools 37.0.0. The app compiles
+to Java 17 bytecode, but the build and its tests run on 21: the screenshot tests load a vendored
+client that a 17 JVM cannot run at all (see `ScreenshotTest.searchYoutube`).
 
 ```
 ./gradlew :app:assembleDebug          # debug APK
