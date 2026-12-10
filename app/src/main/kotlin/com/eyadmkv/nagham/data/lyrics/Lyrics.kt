@@ -3,7 +3,13 @@ package com.eyadmkv.nagham.data.lyrics
 import com.eyadmkv.nagham.ui.S
 
 /** One word inside a line, when the source carries word timings. */
-data class LyricWord(val text: String, val startMs: Long, val endMs: Long)
+data class LyricWord(
+    val text: String,
+    val startMs: Long,
+    val endMs: Long,
+    /** Where the word starts in its line's text, when the source says so. */
+    val startChar: Int? = null,
+)
 
 /**
  * One line of words. A line-synced source fills only [startMs] and [text]; a word-synced source

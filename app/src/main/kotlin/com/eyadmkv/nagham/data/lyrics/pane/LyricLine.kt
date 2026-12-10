@@ -24,6 +24,11 @@ data class LyricWord(
     val endMs: Long,
     val text: String,
     val syllables: List<LyricSyllable> = emptyList(),
+    /**
+     * Where the word starts in its line's text, when the source said so. Used only after it is
+     * checked against the text at that position; a source that disagrees falls back to the walk.
+     */
+    val startChar: Int? = null,
 ) {
     /**
      * How many of [text]'s characters have been sung at [positionMs], as a
@@ -74,7 +79,11 @@ data class LyricWord(
                 endChar = (moved[it.endChar] - lead).coerceAtMost(trimmed.length),
             )
         }
-        return copy(text = trimmed, syllables = LyricSyllable.normalized(parts, trimmed.length))
+        return copy(
+            text = trimmed,
+            syllables = LyricSyllable.normalized(parts, trimmed.length),
+            startChar = startChar?.let { moved[it].coerceAtMost(text.length) - lead },
+        )
     }
 }
 
@@ -173,7 +182,11 @@ data class LyricLine(
     val wordSpans: List<IntRange> by lazy(LazyThreadSafetyMode.NONE) {
         var offset = 0
         words.map { word ->
-            val start = text.indexOf(word.text, offset).takeIf { it >= 0 } ?: offset
+            // The source's own offset when it still points at this word, and otherwise the walk. A
+            // line can repeat a word, and a line that says it once untimed and once inside a span
+            // gives the walk two places to choose from: it always takes the earlier one.
+            val hinted = word.startChar?.takeIf { it >= offset && text.startsWith(word.text, it) }
+            val start = hinted ?: text.indexOf(word.text, offset).takeIf { it >= 0 } ?: offset
             val end = start + word.text.length
             offset = end
             start until end
