@@ -222,6 +222,30 @@ private fun naghamString(key: String): String? = when (key) {
     "widget_previous" -> S.s108
     "this_phone", "personal_phone" -> S.t_audio_output
     "failed" -> S.s265
+    // The queue's own actions and the player's state labels. "mixing" stays on [pending]: that is
+    // BitChord's AutoMix, which Nagham does not ship.
+    "queue_selected_count" -> S.queue_selected_count
+    "queue_select_all" -> S.queue_select_all
+    "queue_selection_remove" -> S.queue_selection_remove
+    "add_to_queue" -> S.add_to_queue
+    "play_next" -> S.play_next
+    "remove_from_queue" -> S.remove_from_queue
+    "up_next" -> S.up_next
+    "next_in_queue" -> S.next_in_queue
+    "queue_add_all_to_playlist" -> S.queue_add_all_to_playlist
+    "repeat_off" -> S.repeat_off
+    "repeat_one" -> S.repeat_one
+    "repeat_all" -> S.repeat_all
+    "shuffle_on" -> S.shuffle_on
+    "shuffle_off" -> S.shuffle_off
+    "autoplay_on" -> S.autoplay_on
+    "autoplay_off" -> S.autoplay_off
+    "lossless" -> S.lossless
+    "hi_res_lossless" -> S.hi_res_lossless
+    "high_quality" -> S.high_quality
+    "mono" -> S.mono
+    "stereo" -> S.stereo
+    "playing_from" -> S.playing_from
     else -> null
 }
 
