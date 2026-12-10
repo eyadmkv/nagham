@@ -1,5 +1,6 @@
 package com.eyadmkv.nagham.ui.screens
 
+import com.eyadmkv.nagham.ui.Display
 import com.eyadmkv.nagham.ui.isThePlayingTrack
 import com.eyadmkv.nagham.ui.S
 
@@ -128,7 +129,11 @@ fun AlbumScreen(
         val ordered = if (sortAz) tracks.sortedBy { it.title.lowercase() } else albumOrder
         val q = query.trim()
         if (q.isEmpty()) ordered
-        else ordered.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+        // The artist the row shows is the one a search for it has to find: a track with no usable
+        // artist of its own is drawn with the album's, so that is what its line is matched against.
+        else ordered.filter {
+            it.title.contains(q, true) || rowArtist(it, album).contains(q, true)
+        }
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -347,7 +352,10 @@ fun AlbumScreen(
                         val playing = player.isPlaying && track.isThePlayingTrack(player)
                         GroupRow(
                             title = track.title,
-                            subtitle = if (track.artist != album.artist) track.artist else "",
+                            // BitChord puts the artist on this line, so the line always carries one.
+                            // An album page sends no per-track artist, so the album's own artist
+                            // stands in; a track credited to someone else keeps its own name.
+                            subtitle = rowArtist(track, album),
                             artUri = null,
                             height = 60.dp,
                             artSize = 0.dp,
@@ -416,6 +424,18 @@ fun AlbumScreen(
             Spacer(Modifier.height(bottomPadding))
         }
     }
+}
+
+/**
+ * The artist a track row shows. A track whose own credit is missing shows the album's artist: blank
+ * is the obvious missing one, and `<unknown>` is the one MediaStore leaves on a file with no artist
+ * tag. Both are missing, so both take the album's name rather than writing a placeholder on the row.
+ */
+private fun rowArtist(track: Track, album: Album): String {
+    val own = track.artist.trim()
+    if (own.isNotEmpty() && !Display.isNoise(own)) return own
+    val fromAlbum = album.artist.trim()
+    return if (Display.isNoise(fromAlbum)) "" else fromAlbum
 }
 
 /** The app's own share shape: one plain-text credit through the system chooser. */

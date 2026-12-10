@@ -782,6 +782,79 @@ class ScreenshotTest {
     }
 
     /**
+     * The album page he photographed, in Arabic, with the fix in place: its rows have no artist of
+     * their own, so each is drawn with the artist the page header credits.
+     */
+    @Test
+    fun albumRowsWithThePageArtist() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("98-album-rows-after") {
+            NaghamScaffold(
+                active = Destination.Library,
+                player = player,
+                onSelect = {},
+                onTogglePlay = {},
+                onNext = {},
+                onOpenPlayer = {},
+                bottomInset = 22.dp,
+            ) {
+                BrowseScreen(
+                    browseId = "MPREb_demo",
+                    kind = BrowseKind.ALBUM,
+                    title = "Oh yeah?",
+                    subtitle = "ألبوم • Steve Lacy • 2026",
+                    artwork = null,
+                    player = player,
+                    arabicDigits = true,
+                    load = { _, _ -> Result.success(RemotePage(albumRowsAsSent, pageArtist = "Steve Lacy")) },
+                    initialPage = RemotePage(albumRowsAsSent, pageArtist = "Steve Lacy"),
+                    onPlayStream = { _, _ -> },
+                    onOpenBrowse = {},
+                    onMore = {},
+                    onBack = {},
+                    topInset = 26.dp,
+                    bottomPadding = 24.dp,
+                )
+            }
+        }
+    }
+
+    /** The same page as it is drawn today: the play count where the artist goes. */
+    @Test
+    fun albumRowsWithTheCount() {
+        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
+        shot("99-album-rows-before") {
+            NaghamScaffold(
+                active = Destination.Library,
+                player = player,
+                onSelect = {},
+                onTogglePlay = {},
+                onNext = {},
+                onOpenPlayer = {},
+                bottomInset = 22.dp,
+            ) {
+                BrowseScreen(
+                    browseId = "MPREb_demo",
+                    kind = BrowseKind.ALBUM,
+                    title = "Oh yeah?",
+                    subtitle = "ألبوم • Steve Lacy • 2026",
+                    artwork = null,
+                    player = player,
+                    arabicDigits = true,
+                    load = { _, _ -> Result.success(RemotePage(albumRowsWithTheCount)) },
+                    initialPage = RemotePage(albumRowsWithTheCount),
+                    onPlayStream = { _, _ -> },
+                    onOpenBrowse = {},
+                    onMore = {},
+                    onBack = {},
+                    topInset = 26.dp,
+                    bottomPadding = 24.dp,
+                )
+            }
+        }
+    }
+
+    /**
      * The four shapes of string the direction defect separates, drawn in Arabic: one that begins
      * with a digit, one with Arabic, one with Latin, and one that mixes a bracketed Arabic credit
      * into a Latin title. Each is laid out in its own direction or none of this is fixed.
@@ -1028,6 +1101,9 @@ class ScreenshotTest {
             t(1, "مريكا وخوف", "مريم صالح", "لخفة", 226_000, 1, "Music/لخفة/").copy(trackNumber = 1),
             t(7, "لونا", "مريم صالح", "لخفة", 198_000, 2, "Music/لخفة/").copy(trackNumber = 2),
             t(8, "سهران", "مريم صالح", "لخفة", 244_000, 3, "Music/لخفة/").copy(trackNumber = 3),
+            // A file with no artist tag keeps MediaStore's placeholder. It is not blank, so a
+            // plain isBlank check would draw it on the row; the row shows the album's artist.
+            t(9, "طريق", "<unknown>", "لخفة", 211_000, 4, "Music/لخفة/").copy(trackNumber = 4),
         )
         NaghamScaffold(
             active = Destination.Library,
@@ -1058,7 +1134,7 @@ class ScreenshotTest {
      * the capsule, level with its second line, before the scrim covered the whole stack.
      */
     @Test
-    fun chromeScrim() = shot("100-chrome-scrim") {
+    fun chromeScrim = shot("100-chrome-scrim") {
         val many = (1..12).map { i ->
             t(i.toLong(), "track " + i, "مريم صالح", "لخفة", 200_000L + i, i.toLong(), "Music/لخفة/")
         }
@@ -1080,6 +1156,38 @@ class ScreenshotTest {
                 onBack = {},
                 topInset = 26.dp,
                 bottomPadding = 152.dp,
+            )
+        }
+    }
+
+    /**
+     * A file with no artist tag. MediaStore leaves `<unknown>` on it, which is not blank, so the
+     * row used to draw the placeholder and the name line then suppressed it: the line went empty
+     * on an album whose artist is known. One row, so it is the first thing the frame shows.
+     */
+    @Test
+    fun albumUnknownArtist = shot("101-album-unknown-artist") {
+        val untagged = listOf(
+            t(9, "طريق", "<unknown>", "لخفة", 211_000, 4, "Music/لخفة/").copy(trackNumber = 1),
+        )
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AlbumScreen(
+                album = library.albums.first(),
+                tracks = untagged,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 174.dp,
             )
         }
     }
@@ -1748,4 +1856,42 @@ private fun downloadedTasks(tracks: List<Track>): List<com.eyadmkv.nagham.downlo
             totalBytes = track.size,
         )
     }
+
+/**
+ * The album page's rows, as YouTube sends them: no artist on a row, the play count in its place.
+ * The first title is the mixed one from the phone, a Latin name with an Arabic credit in brackets.
+ */
+private val albumRowsAsSent = listOf(
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v1",
+        title = "oh yeah?",
+        artist = "",
+        album = null,
+        durationMs = 171_000L,
+        thumbnailUrl = null,
+    ),
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v2",
+        title = "is it cool? (بمشاركة SZA)",
+        artist = "",
+        album = null,
+        durationMs = 215_000L,
+        thumbnailUrl = null,
+    ),
+    com.eyadmkv.nagham.data.streaming.RemoteSong(
+        videoId = "v3",
+        title = "the feeling",
+        artist = "",
+        album = null,
+        durationMs = 190_000L,
+        thumbnailUrl = null,
+    ),
+)
+
+/** The same page with the count where the artist was, which is the state he photographed. */
+private val albumRowsWithTheCount = listOf(
+    albumRowsAsSent[0].copy(artist = "52 مليون عملية تشغيل"),
+    albumRowsAsSent[1].copy(artist = "5.3 مليون عملية تشغيل"),
+    albumRowsAsSent[2].copy(artist = "3.1 مليون عملية تشغيل"),
+)
 }
