@@ -48,13 +48,17 @@ class MediaStoreRepository(private val context: Context) {
             "(${MediaStore.Audio.Media.IS_MUSIC} != 0) OR " +
                 "(${MediaStore.Audio.Media.MIME_TYPE} LIKE 'audio/%' AND ${MediaStore.Audio.Media.DURATION} > 30000)"
         val out = ArrayList<Track>()
-        context.contentResolver.query(
+        // A null cursor is the provider failing, not an empty library: treat it as a failed scan
+        // so a caller never validates a selection against a library that was never read. A real
+        // cursor with no rows is still a successful, empty scan.
+        val cursor = context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             projection,
             selection,
             null,
             "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC",
-        )?.use { c ->
+        ) ?: error("MediaStore returned no cursor for the audio query")
+        cursor.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
@@ -77,6 +81,7 @@ class MediaStoreRepository(private val context: Context) {
                     albumId = c.getLong(albumIdCol),
                     durationMs = c.getLong(durCol),
                     trackNumber = c.getInt(trackCol) % 1000,
+                    discNumber = c.getInt(trackCol) / 1000,
                     year = c.getInt(yearCol),
                     path = c.getString(dataCol) ?: "",
                     relativePath = if (relCol >= 0) c.getString(relCol) ?: "" else "",

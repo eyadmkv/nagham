@@ -696,6 +696,13 @@ class ScreenshotTest {
 
     @Test
     fun album() = shot("07-album") {
+        // The album's own sleeve, numbered from one: the screen is judged on the running order,
+        // so the fixture has to carry one instead of the whole library's ad-hoc numbers.
+        val albumTracks = listOf(
+            t(1, "مريكا وخوف", "مريم صالح", "لخفة", 226_000, 1, "Music/لخفة/").copy(trackNumber = 1),
+            t(7, "لونا", "مريم صالح", "لخفة", 198_000, 2, "Music/لخفة/").copy(trackNumber = 2),
+            t(8, "سهران", "مريم صالح", "لخفة", 244_000, 3, "Music/لخفة/").copy(trackNumber = 3),
+        )
         NaghamScaffold(
             active = Destination.Library,
             player = player,
@@ -707,7 +714,7 @@ class ScreenshotTest {
         ) {
             AlbumScreen(
                 album = library.albums.first(),
-                tracks = tracks,
+                tracks = albumTracks,
                 player = player,
                 arabicDigits = true,
                 onPlay = { _, _ -> },

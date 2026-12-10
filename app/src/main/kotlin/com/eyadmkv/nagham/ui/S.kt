@@ -295,4 +295,14 @@ object S {
     val t_reduce_motion_note: String get() = Localized.str(R.string.t_reduce_motion_note)
     val t_lyrics_online_note: String get() = Localized.str(R.string.t_lyrics_online_note)
     val t_resume_note: String get() = Localized.str(R.string.t_resume_note)
+
+    // The album page, rebuilt to the reference on 10 December 2026.
+    val album_search_hint: String get() = Localized.str(R.string.album_search_hint)
+    val album_sort: String get() = Localized.str(R.string.album_sort)
+    val album_sort_album: String get() = Localized.str(R.string.album_sort_album)
+    val album_sort_az: String get() = Localized.str(R.string.album_sort_az)
+    val album_add: String get() = Localized.str(R.string.album_add)
+    val album_artist: String get() = Localized.str(R.string.album_artist)
+    val album_local_source: String get() = Localized.str(R.string.album_local_source)
+    val album_no_match: String get() = Localized.str(R.string.album_no_match)
 }

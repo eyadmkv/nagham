@@ -1,69 +1,99 @@
 <div class="screen pg">
 
 <style>
+/* Album, rebuilt to the owner's YouTube Music reference (10 Dec 2026):
+   back on its own, then a search / sort / overflow pill, a large cover, the centred title
+   block, shuffle / Play / add, then the numbered track list. Values match AlbumScreen.kt. */
 .pg{display:flex;flex-direction:column}
-.hd{font-size:32px;font-weight:700;line-height:1.1;padding:8px 20px 0;letter-spacing:.01em;flex:none}
-.hd2{font-size:26px;font-weight:700;line-height:1.15;padding:6px 20px 0;letter-spacing:.005em;flex:none}
-.sh{font-size:12px;font-weight:600;color:var(--on-surface-variant);letter-spacing:.03em;padding:16px 20px 8px;flex:none}
-.sh.row{display:flex;align-items:baseline;justify-content:space-between;padding-inline-end:20px}
-.sh.row .r{font-size:11.5px;color:var(--on-surface-variant);opacity:.9;letter-spacing:0}
-.grp{margin:0 16px 4px;border-radius:12px;background:var(--sc-high);overflow:hidden;flex:none}
-.grp .r{display:flex;align-items:center;gap:12px;height:58px;padding:0 14px;position:relative}
-.grp .r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
-.grp img{width:44px;height:44px;border-radius:5px;object-fit:cover;flex:none}
-.grp .tx{flex:1;min-width:0}
-.grp .tx .a{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grp .tx .b{font-size:11.5px;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.grp .d{font-size:11.5px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
-.grp .n{width:16px;font-size:11.5px;color:var(--on-surface-variant);flex:none;text-align:center;font-variant-numeric:tabular-nums}
-.grp .r.on .a{color:var(--primary);font-weight:700}
-.spacer{flex:1}
-.stackpad{height:152px;flex:none}
-.srow{display:flex;align-items:center;gap:14px;height:52px;padding:0 16px;position:relative}
-.srow .tx{flex:1;min-width:0}
-.srow .a{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.srow .b{font-size:11px;color:var(--on-surface-variant);margin-top:1px}
-.srow .v{font-size:12px;color:var(--on-surface-variant);flex:none}
-.srow .ch{color:var(--on-surface-variant);opacity:.6;display:flex;flex:none}
-.srow .ch svg{width:18px;height:18px}
-</style>
-<style>
-
 .hero{position:absolute;top:0;inset-inline:0;height:340px;z-index:0;overflow:hidden}
 .hero img{width:100%;height:100%;object-fit:cover;filter:blur(54px) brightness(.6) saturate(1.2);transform:scale(1.3);opacity:.5}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,19,15,.4),rgba(20,19,15,.82) 58%,var(--surface))}
-.top{position:relative;z-index:2;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none}
-.art{width:164px;height:164px;margin:4px auto 0;border-radius:6px;object-fit:cover;display:block;position:relative;z-index:2;
-  box-shadow:0 26px 50px -26px rgba(0,0,0,.9)}
-.meta{text-align:center;margin-top:14px;padding:0 24px;position:relative;z-index:2}
-.meta .t{font-size:25px;font-weight:700;letter-spacing:-.01em}
-.meta .a{font-size:12.5px;color:var(--on-surface-variant);margin-top:4px}
-.meta .s{font-size:11px;color:var(--on-surface-variant);opacity:.85;margin-top:5px}
-.acts{display:flex;align-items:center;gap:8px;padding:0 16px;margin-top:14px;position:relative;z-index:2}
-.acts .btn{flex:1}
-.tracks{position:relative;z-index:2;flex:none;margin-top:12px}
 
+.top{position:relative;z-index:2;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;flex:none}
+.actions-pill{display:flex;align-items:center;height:40px;border-radius:20px;border:1px solid var(--outline-variant);
+  padding:0 2px;gap:0}
+.actions-pill .ibtn{width:40px;height:40px}
+
+.cover{width:224px;height:224px;margin:16px auto 0;border-radius:8px;object-fit:cover;display:block;
+  position:relative;z-index:2;box-shadow:0 26px 50px -26px rgba(0,0,0,.9)}
+
+.meta{text-align:center;position:relative;z-index:2}
+.meta .t{font-size:26px;line-height:1.23;font-weight:700;letter-spacing:.005em;margin-top:16px;padding:0 24px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .a{font-size:15px;line-height:1.4;font-weight:400;color:var(--on-surface-variant);margin-top:4px;padding:0 24px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .s{font-size:12px;line-height:1.33;font-weight:400;color:var(--on-surface-variant);opacity:.85;margin-top:6px;padding:0 24px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.acts{display:flex;align-items:center;gap:12px;padding:0 16px;margin-top:18px;position:relative;z-index:2;flex:none}
+.cbtn{width:52px;height:52px;border-radius:26px;border:1px solid var(--outline-variant);background:none;
+  color:var(--on-surface);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.cbtn svg{width:22px;height:22px}
+.playpill{flex:1;height:52px;border-radius:26px;background:var(--primary);color:var(--on-primary);border:0;
+  display:flex;align-items:center;justify-content:center;gap:8px;font-family:Cairo;font-size:14px;font-weight:600}
+.playpill svg{width:20px;height:20px;fill:currentColor;stroke:none}
+
+/* The clip box is the card itself, so the visible bottom edge is a rounded corner and never a
+   row sliced in half. One whole 60dp row fits above the chrome at this canvas. */
+.tracks{position:relative;z-index:2;flex:0 1 auto;min-height:0;overflow:hidden;margin:10px 16px 0;
+  border-radius:12px;height:60px;background:var(--sc-high)}
+.grp{margin:0;border-radius:12px;background:var(--sc-high);overflow:hidden}
+.fade{height:40px;flex:none;background:linear-gradient(180deg,rgba(20,19,15,0),var(--surface));position:relative;z-index:2}
+.r{display:flex;align-items:center;gap:12px;height:60px;padding:0 6px 0 14px;position:relative}
+.r+.r::before{content:"";position:absolute;top:0;inset-inline:60px 14px;height:1px;background:var(--outline-variant);opacity:.55}
+.r .n{width:28px;font-size:12px;font-weight:500;color:var(--on-surface-variant);flex:none;text-align:center;
+  font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center}
+.r .tx{flex:1;min-width:0}
+.r .tx .a{font-size:15px;line-height:1.33;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .tx .b{font-size:12px;line-height:1.33;color:var(--on-surface-variant);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r .d{font-size:12px;color:var(--on-surface-variant);flex:none;font-variant-numeric:tabular-nums}
+.r .mo{width:36px;height:36px;border-radius:18px;background:none;border:0;color:var(--on-surface-variant);
+  display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.r .mo svg{width:18px;height:18px}
+.r.on .a{color:var(--primary);font-weight:700}
+
+.spacer{flex:1}
+/* The list ends on a row boundary above the chrome: the chrome is never drawn over a row,
+   and the screen's bottom inset (mini player + nav bar) is what lets the last row scroll clear. */
 </style>
+
 <div class="hero"><img src="../../art/lekhfa.jpg"></div>
 {{STATUS}}
-<div class="top"><button class="ibtn on"><svg class="i"><use href="#i-chevron-right"/></svg></button><button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
-<img class="art" src="../../art/lekhfa.jpg">
-<div class="meta"><div class="t">لِخفة</div><div class="a">مريم صالح، موريس لوقا وتامر أبو غزالة</div><div class="s">٢٠١٧ · ١٠ أغانٍ · ٤٦ دقيقة · جهازي</div></div>
-<div class="acts"><button class="btn filled"><svg><use href="#i-play"/></svg>تشغيل</button>
-<button class="ibtn"><svg class="i"><use href="#i-shuffle"/></svg></button>
-<button class="ibtn"><svg class="i"><use href="#i-list-plus"/></svg></button>
-<button class="ibtn"><svg class="i"><use href="#i-download"/></svg></button></div>
+
+<div class="top">
+  <button class="ibtn on"><svg class="i"><use href="#i-chevron-right"/></svg></button>
+  <div class="actions-pill">
+    <button class="ibtn"><svg class="i"><use href="#i-search"/></svg></button>
+    <button class="ibtn"><svg class="i"><use href="#i-arrow-up-down"/></svg></button>
+    <button class="ibtn"><svg class="i"><use href="#i-ellipsis"/></svg></button>
+  </div>
+</div>
+
+<img class="cover" src="../../art/lekhfa.jpg">
+
+<div class="meta">
+  <div class="t">لِخفة</div>
+  <div class="a">مريم صالح</div>
+  <div class="s">٢٠٢١ · ١٠ أغانٍ · ٤٦ دقيقة · جهازي</div>
+</div>
+
+<div class="acts">
+  <button class="cbtn"><svg class="i"><use href="#i-shuffle"/></svg></button>
+  <button class="playpill"><svg><use href="#i-play"/></svg>تشغيل</button>
+  <button class="cbtn"><svg class="i"><use href="#i-plus"/></svg></button>
+</div>
+
 <div class="tracks"><div class="grp">
-  <div class="r"><div class="n">١</div><div class="tx"><div class="a">كنت رايح</div></div><div class="d" dir="ltr">٤:١٠</div></div>
-  <div class="r"><div class="n">٢</div><div class="tx"><div class="a">نص عقلي</div></div><div class="d" dir="ltr">٤:٢٥</div></div>
-  <div class="r"><div class="n">٣</div><div class="tx"><div class="a">إيقاع مكسور</div></div><div class="d" dir="ltr">٤:٢٩</div></div>
-  <div class="r"><div class="n">٤</div><div class="tx"><div class="a">متحف فنون الغش</div></div><div class="d" dir="ltr">٤:٠٦</div></div>
-  <div class="r on"><div class="n"><div class="eq"><b style="height:4px"></b><b style="height:9px"></b><b style="height:6px"></b><b style="height:11px"></b></div></div><div class="tx"><div class="a">مزيكا وخوف</div></div><div class="d" dir="ltr">٥:٢٦</div></div>
-  <div class="r"><div class="n">٦</div><div class="tx"><div class="a">الشهوة والسعار</div></div><div class="d" dir="ltr">٤:٢٥</div></div>
-  <div class="r"><div class="n">٧</div><div class="tx"><div class="a">تسكر تبكي</div></div><div class="d" dir="ltr">٦:٢٦</div></div>
-  <div class="r"><div class="n">٨</div><div class="tx"><div class="a">وشوش الليل</div></div><div class="d" dir="ltr">٣:٥٦</div></div>
+  <div class="r"><div class="n">١</div><div class="tx"><div class="a">كنت رايح</div></div><div class="d" dir="ltr">٤:١٠</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r"><div class="n">٢</div><div class="tx"><div class="a">نص عقلي</div></div><div class="d" dir="ltr">٤:٢٥</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r"><div class="n">٣</div><div class="tx"><div class="a">إيقاع مكسور</div></div><div class="d" dir="ltr">٤:٢٩</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r"><div class="n">٤</div><div class="tx"><div class="a">متحف فنون الغش</div></div><div class="d" dir="ltr">٤:٠٦</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r on"><div class="n"><div class="eq"><b style="height:4px"></b><b style="height:9px"></b><b style="height:6px"></b><b style="height:11px"></b></div></div><div class="tx"><div class="a">مزيكا وخوف</div></div><div class="d" dir="ltr">٥:٢٦</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r"><div class="n">٦</div><div class="tx"><div class="a">الشهوة والسعار</div></div><div class="d" dir="ltr">٤:٢٥</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+  <div class="r"><div class="n">٧</div><div class="tx"><div class="a">تسكر تبكي</div></div><div class="d" dir="ltr">٦:٢٦</div><button class="mo"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
 </div></div>
-<div class="spacer"></div>
+<div class="fade"></div>
+
 <div class="mini"><div class="bar"><b style="width:38%"></b></div>
 <img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
 <button><svg class="i"><use href="#i-pause"/></svg></button>
@@ -73,10 +103,6 @@
 
 <style>
 .pg{flex:1 1 auto;min-height:0}
-.grp,.sh,.hd,.hd2,.srow,.store,.prem,.hero,.note,.chips,.cards,.sbar,.acts,.tracks,.top{flex:none}
-.line{flex:none}
-.lines{flex:1 1 auto;min-height:0;gap:18px;justify-content:center}
-.ltop,.song,.lbot{flex:none}
-.q .grab,.q .qhead,.q .now{flex:none}
+.grp,.hero,.acts,.top,.cover,.meta{flex:none}
 </style>
 </div>

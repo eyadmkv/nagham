@@ -25,8 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.eyadmkv.nagham.BuildConfig
@@ -332,6 +334,13 @@ private fun NaghamRoot() {
                         arabicDigits = prefs.arabicIndicDigits,
                         onPlay = { tracks, index -> vm.play(tracks, index) },
                         onBack = { nav.popBackStack() },
+                        onAddToPlaylist = { trackId ->
+                            nav.navigate("sheet/albumplaylist/" + album.id + "/" + trackId)
+                        },
+                        onOpenArtist = { name ->
+                            // One path argument, so "AC/DC" cannot break the artist route.
+                            if (name.isNotBlank()) nav.navigate("artist/" + android.net.Uri.encode(name))
+                        },
                         topInset = topInset,
                         bottomPadding = 152.dp + bottomInset,
                     )
@@ -559,17 +568,65 @@ private fun NaghamRoot() {
                     bottomPadding = 152.dp + bottomInset,
                 )
             }
-            composable("sheet/newplaylist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+            composable(
+                "sheet/newplaylist?ids={ids}",
+                arguments = listOf(navArgument("ids") { type = NavType.StringType; defaultValue = "" }),
+                enterTransition = { sheetIn(prefs.reduceMotion) },
+                popExitTransition = { sheetOut(prefs.reduceMotion) },
+                exitTransition = { androidx.compose.animation.ExitTransition.None },
+            ) { entry ->
                 var newName by remember { mutableStateOf("") }
+                // Whatever the caller asked for is what gets seeded, and nothing else: an empty
+                // selection makes an empty playlist instead of quietly picking up whatever the
+                // player happens to hold.
+                val asked = remember(entry) {
+                    entry.arguments?.getString("ids").orEmpty()
+                        .split(',').mapNotNull { it.trim().toLongOrNull() }
+                }
+                // The ids are checked against a library that has finished scanning, so a track
+                // the scan retired is never stored and counted but unshowable. A request that
+                // arrives mid-scan waits for the scan instead of being thrown away.
+                var waitingForScan by remember { mutableStateOf(false) }
+                var waitedFromAttempt by remember { mutableStateOf(0) }
+                // state.loading alone cannot tell a finished scan from one that never ran or
+                // failed; state.scanned is only set by a scan that succeeded.
+                val commit: () -> Unit = {
+                    val known = state.library.tracks
+                    val seeds = asked.filter { id -> known.any { it.id == id } }
+                    vm.createPlaylist(newName, seeds) { id ->
+                        newName = ""
+                        nav.popBackStack()
+                        nav.navigate("playlist/$id")
+                    }
+                }
+                // Watched by state, not by a transition: a scan that fails quickly can go from
+                // loading to not loading between two frames, and a transition effect would never
+                // restart, leaving the request waiting on a scan that already gave up.
+                LaunchedEffect(state.scanned, state.scanAttempts, waitingForScan) {
+                    if (!waitingForScan) return@LaunchedEffect
+                    when (scanWait(state.scanAttempts - waitedFromAttempt, state.scanned)) {
+                        ScanWait.Wait -> Unit
+                        ScanWait.Create -> {
+                            waitingForScan = false
+                            commit()
+                        }
+                        // The attempt this request waited on did not settle as a success, or it
+                        // cannot be told apart from later ones: let the button answer again and
+                        // the next tap retries.
+                        ScanWait.Retry -> waitingForScan = false
+                    }
+                }
                 NewPlaylistSheet(
                     name = newName,
                     onNameChange = { newName = it },
                     onCreate = {
-                        val track = state.library.tracks.firstOrNull { it.title == player.title }
-                        vm.createPlaylist(newName, track?.id) { id ->
-                            newName = ""
-                            nav.popBackStack()
-                            nav.navigate("playlist/$id")
+                        if (asked.isNotEmpty() && !state.scanned) {
+                            // Ask for a scan and let the effect above create once it succeeds.
+                            waitedFromAttempt = state.scanAttempts
+                            waitingForScan = true
+                            if (!state.loading) vm.refresh()
+                        } else {
+                            commit()
                         }
                     },
                     onCancel = { nav.popBackStack() },
@@ -597,6 +654,52 @@ private fun NaghamRoot() {
                     },
                 )
             }
+            // The album page's add button and each row's own menu land here: a track id, or 0
+            // for every track on the release.
+            composable("sheet/albumplaylist/{albumId}/{trackId}", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) { entry ->
+                val albumId = entry.arguments?.getString("albumId")?.toLongOrNull() ?: 0L
+                val trackId = entry.arguments?.getString("trackId")?.toLongOrNull() ?: 0L
+                val release = state.library.albums.firstOrNull { it.id == albumId }
+                // Appended in the sleeve's own running order, not the library's title order.
+                val chosen = state.library.tracks.filter {
+                    it.albumId == albumId && (trackId == 0L || it.id == trackId)
+                }.sortedWith(
+                    compareBy(
+                        { it.discNumber },
+                        { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE },
+                        { it.title.lowercase() },
+                    ),
+                )
+                val line = if (trackId == 0L) {
+                    if (release == null) "" else if (release.artist.isBlank()) release.title else release.title + " · " + release.artist
+                } else {
+                    chosen.firstOrNull()?.let { if (it.artist.isBlank()) it.title else it.title + " · " + it.artist }.orEmpty()
+                }
+                AddToPlaylistSheet(
+                    player = player,
+                    trackLine = line,
+                    playlists = playlists.map { playlist ->
+                        PlaylistChoice(
+                            id = playlist.id,
+                            name = playlist.name,
+                            songCount = com.eyadmkv.nagham.ui.songs(
+                                playlistCounts[playlist.id] ?: 0,
+                                prefs.arabicIndicDigits,
+                            ),
+                            holds = false,
+                        )
+                    },
+                    onToggle = { choice ->
+                        vm.addTracksToPlaylist(choice.id, chosen.map { it.id })
+                        nav.popBackStack()
+                    },
+                    // The selection travels with the request, so a new playlist is seeded with
+                    // this album or track and never with whatever the player happens to hold.
+                    onNew = { nav.navigate("sheet/newplaylist?ids=" + chosen.joinToString(",") { it.id.toString() }) },
+                    onClose = { nav.popBackStack() },
+                    topInset = topInset,
+                )
+            }
             composable("sheet/playlist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 AddToPlaylistSheet(
                     player = player,
@@ -618,7 +721,10 @@ private fun NaghamRoot() {
                         }
                         nav.popBackStack()
                     },
-                    onNew = { nav.navigate("sheet/newplaylist") },
+                    onNew = {
+                        val playing = state.library.tracks.firstOrNull { it.title == player.title }?.id
+                        nav.navigate("sheet/newplaylist?ids=" + (playing?.toString() ?: ""))
+                    },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )

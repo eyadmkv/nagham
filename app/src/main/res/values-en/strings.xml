@@ -314,6 +314,14 @@
     <string name="t_reduce_motion_note">Motion becomes a quick fade instead of a slide.</string>
     <string name="t_lyrics_online_note">Lyrics are fetched online when the file has none.</string>
     <string name="t_resume_note">The app opens on the last song, at the point you left it.</string>
+    <string name="album_search_hint">Search in album</string>
+    <string name="album_sort">Sort</string>
+    <string name="album_sort_album">Album order</string>
+    <string name="album_sort_az">A to Z</string>
+    <string name="album_add">Add to playlist</string>
+    <string name="album_artist">Artist</string>
+    <string name="album_local_source">On this device</string>
+    <string name="album_no_match">Nothing in this album matches</string>
     <string name="t_audio_output">Audio output</string>
     <string name="t_sleep_timer">Sleep timer</string>
 </resources>

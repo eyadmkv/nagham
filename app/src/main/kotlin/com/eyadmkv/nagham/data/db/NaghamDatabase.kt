@@ -60,6 +60,9 @@ interface NaghamDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlaylistTrack(row: PlaylistTrackEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPlaylistTracks(rows: List<PlaylistTrackEntity>)
+
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :id")
     suspend fun clearPlaylistTracks(id: Long)
 
@@ -95,6 +98,9 @@ interface NaghamDao {
 
     @Query("SELECT COALESCE(MAX(position), -1) FROM playlist_tracks WHERE playlistId = :id")
     suspend fun lastPosition(id: Long): Int
+
+    @Query("SELECT COUNT(*) FROM playlists WHERE id = :id")
+    suspend fun playlistExists(id: Long): Int
 
     @Query("SELECT playlistId FROM playlist_tracks WHERE trackId = :trackId")
     suspend fun playlistsHolding(trackId: Long): List<Long>
