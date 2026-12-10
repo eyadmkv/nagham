@@ -16,7 +16,14 @@ import com.eyadmkv.nagham.data.lyrics.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricWord
 import com.eyadmkv.nagham.data.lyrics.Lyrics
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import com.eyadmkv.nagham.data.player.PlaybackPosition
 import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.ui.player.SyncedLyricsPanel
 import com.eyadmkv.nagham.ui.player.PlayerScreen
 import com.eyadmkv.nagham.ui.installNaghamAppUi
 import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
@@ -217,6 +224,50 @@ class PlayerScreenshotTest {
             favourite = true,
             lyrics = creditedLyrics,
         )
+    }
+
+    /**
+     * The pane itself, a word-timed Arabic line held in the middle of its second word.
+     *
+     * This is the case an RTL row used to lose: the swell on the held word and the bloom behind it
+     * are drawn from boxes built between a word's two ends, and on an RTL row the later character
+     * has the smaller x, so every box came out inverted and was skipped.
+     */
+    @Test
+    fun lyricsHoldArabic() = shot("46-lyrics-hold-ar") {
+        val position = PlaybackPosition().apply { report(74_200, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = arabicLyrics.lines,
+                    trackKey = "local:1",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
+    }
+
+    /** The same line laid out left to right, to show nothing regressed on that side. */
+    @Test
+    fun lyricsHoldLtr() = shot("47-lyrics-hold-ltr") {
+        val position = PlaybackPosition().apply { report(74_200, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = arabicLyrics.lines,
+                    trackKey = "local:1",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
     }
 
     @Test
