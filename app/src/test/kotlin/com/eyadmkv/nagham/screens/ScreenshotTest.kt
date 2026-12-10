@@ -106,6 +106,7 @@ import io.mockk.mockk
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import org.junit.AfterClass
 import org.junit.Before
 
