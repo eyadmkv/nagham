@@ -20,7 +20,7 @@ Cairo, M3 roles, the 6dp artwork radius, Arabic-Indic numerals.
 | --- | --- | --- |
 | Status bar | 26dp | transparent |
 | Field | 52dp + 8dp above | pill, 26dp radius, `surface-container-high`, search glyph at the leading edge, hint or query, clear button |
-| Switch | 42dp + 4dp above | `يوتيوب` / `المكتبة` while the field is empty, or the five filters once it is not |
+| Switch | 42dp + 4dp above | `يوتيوب` / `المكتبة` while the field is empty; on YouTube, the five filters once a query is submitted (the library has none) |
 | Recents head | 28/700 + Clear | `آخر ما بحثت عنه` and `مسح` |
 | Recent rows | 64dp each | 52dp artwork, title, second line, 40dp remove button |
 | Section head | 14/600 + 16/6 padding | `أغانٍ`, `ألبومات`, `فنانون`, `قوائم التشغيل` |
@@ -31,7 +31,7 @@ Cairo, M3 roles, the 6dp artwork radius, Arabic-Indic numerals.
 ## The two things that change
 
 **The switch and the filters never share the screen.** While the field is empty the segmented
-control asks which source the search goes to. Once there are results for a query it is the same
+control asks which source the search goes to. Once a YouTube query is submitted it is the same
 control asking how the results are narrowed: `الكل`, `أغانٍ`, `فيديوهات`, `ألبومات`, `فنانون`.
 One control, one row of chrome, and the second question only exists when it can be answered.
 Two options split the track; five scroll with the trailing edge faded, because five Arabic
@@ -80,8 +80,8 @@ then albums, then artists, each under a section head.
 5. **Loading more.** The next page is asked for when the list reaches its end, with a 56dp
    spinner row. The spinner row exists only while a continuation token does.
 6. **Nothing found.** Field keeps the query, the sections disappear, and one centred block
-   appears: `لا توجد نتائج` at 16/600 and `جرّب اسم أغنية أو فنان أو ألبوم` at 13 in
-   `on-surface-variant`. No button: the fix is typing.
+   appears: a 24dp search glyph, then `لا توجد نتائج` at 16/600 and
+   `جرّب اسم أغنية أو فنان أو ألبوم` at 13 in `on-surface-variant`. No button: the fix is typing.
 7. **A search that failed.** The reason, in the same place, from the streaming layer's own
    failure text: offline, needs a fresh token, unavailable. A failed search never looks like
    "no results", which is what makes an app look broken when it is only offline.
@@ -106,12 +106,14 @@ then albums, then artists, each under a section head.
 - Tap the search glyph or the keyboard's search key: runs the query in the current source.
 - Tap the clear button: empties the field, drops the results, and returns to the source switch
   and the recents.
-- Tap a source: switches side and clears the results. The query stays in the field.
+- Tap a source (the switch is on screen only while the field is empty): switches side and
+  clears the results.
 - Tap a filter: asks for that category with its own token, replacing the current page.
 - Tap a recent row: runs that search again and moves it to the top of the history.
 - Tap a recent row's ×: removes that one entry, no confirmation. `مسح` removes all of them.
-- Tap a result row: plays it (song, library track) or re-runs the search under its name (an
-  artist, album or playlist page, until a browse screen exists for those pages).
+- Tap a result row: a song or a library track plays; a library album opens the album screen; a
+  library artist, and a YouTube album, artist or playlist, search their name again until a
+  browse screen exists for those pages.
 - Tap a row's overflow: opens the row sheet.
 - Scroll: the field and the switch stay pinned; only the list scrolls.
 - Back gesture: the platform's own; from the row sheet it closes the sheet.
@@ -135,7 +137,7 @@ then albums, then artists, each under a section head.
 
 ## Strings
 
-`t_search_hint`, `t_search_source_yt`, `t_search_source_lib`, `t_search_all`,
+`t_search_hint`, `t_search_submit`, `t_search_source_yt`, `t_search_source_lib`, `t_search_all`,
 `t_search_videos`, `t_search_artists`, `t_search_recents`, `t_search_clear`,
 `t_search_remove`, `t_search_playlists`, `t_search_remove_download`, plus `s048` (أغانٍ),
 `s052` (ألبومات), `s211` (لا توجد نتائج), `s166` (جرّب اسم أغنية أو فنان أو ألبوم),
