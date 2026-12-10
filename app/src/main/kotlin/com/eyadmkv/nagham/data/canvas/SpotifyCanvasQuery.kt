@@ -82,7 +82,20 @@ object SpotifyCanvasQuery {
             val reason = errors.joinToString("; ").ifBlank { "no data" }
             return Answer.Failed(reason, staleHash = errors.any { it.contains("PersistedQueryNotFound", ignoreCase = true) })
         }
-        val canvas = (data["trackUnion"] as? JsonObject)?.get("canvas") as? JsonObject
+        val track = data["trackUnion"] as? JsonObject
+        if (track == null) {
+            // A null trackUnion with errors attached is the lookup failing, not a track without a
+            // canvas: reporting it as "no canvas" cached the absence and stopped the older route
+            // being tried for a track that was never read.
+            if (errors.isNotEmpty()) {
+                return Answer.Failed(
+                    errors.joinToString("; "),
+                    staleHash = errors.any { it.contains("PersistedQueryNotFound", ignoreCase = true) },
+                )
+            }
+            return Answer.NoCanvas("trackUnion null")
+        }
+        val canvas = track["canvas"] as? JsonObject
             ?: return Answer.NoCanvas("canvas null")
         // The web player itself plays video canvases from `fileId` through its own video player
         // and only reads `url` for images and GIFs, so a video canvas can come back without the
