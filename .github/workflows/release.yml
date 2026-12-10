@@ -74,6 +74,41 @@ jobs:
       - name: Assemble the signed release
         run: ./gradlew :app:assembleRelease --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
+      # R8 renames every class and method, so a report from this build says `wa1.y` and `wg0`
+      # unless the mapping for exactly this build can still be found. That is how 1.0.16's
+      # report reached him. The mapping is checked here first: every @Serializable model in the
+      # app must still have its generated serializer, or the release stops instead of shipping a
+      # crash on open. Then it is named by the r8-map-id a report carries and published beside
+      # the APK, so a report from any version can be read later.
+      - name: Check the R8 mapping, and name it by its map id
+        id: mapping
+        run: |
+          set -euo pipefail
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          out=$(python3 scripts/check_r8_mapping.py \
+            app/build/outputs/mapping/release/mapping.txt --apk "$apk")
+          printf '%s\n' "$out"
+          id=$(printf '%s\n' "$out" | sed -n 's/^map-id=//p')
+          test -n "$id"
+          name="nagham-${{ steps.version.outputs.tag }}-mapping-$id.txt"
+          cp app/build/outputs/mapping/release/mapping.txt "$name"
+          gzip -9 -n -k "$name"
+          ls -l "$name" "$name.gz"
+          echo "plain=$name" >> "$GITHUB_OUTPUT"
+          echo "name=$name.gz" >> "$GITHUB_OUTPUT"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # The gzipped mapping is the durable copy: it is attached to the release, so it outlives this
+      # run, the workflow's artifact retention, and any later rebuild that R8 would not reproduce
+      # name for name. The plain file is here as the convenience copy for the 90 days an artifact
+      # lives, because retrace wants a file, not a stream.
+      - name: Keep the mapping as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-${{ steps.version.outputs.tag }}-${{ steps.mapping.outputs.id }}
+          path: ${{ steps.mapping.outputs.plain }}
+          retention-days: 90
+
       - name: Prove the APK is signed with the release key
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
@@ -98,6 +133,7 @@ jobs:
           files: |
             app/build/outputs/apk/release/*.apk
             nagham-${{ steps.version.outputs.tag }}-source.tar.gz
+            ${{ steps.mapping.outputs.name }}
           body: |
             Signed release APK, built from tag `${{ steps.version.outputs.tag }}`.
 
@@ -106,3 +142,8 @@ jobs:
             The corresponding source for this build is attached as
             `nagham-${{ steps.version.outputs.tag }}-source.tar.gz`. Nagham is
             GPL-3.0: the source is the licence's condition, not an extra.
+
+            The R8 mapping for this build is attached as
+            `${{ steps.mapping.outputs.name }}` (gzipped). A crash report from it carries
+            `r8-map-id-${{ steps.mapping.outputs.id }}`; `python3 scripts/retrace_crash.py`
+            turns its obfuscated frames back into real class names with that file.

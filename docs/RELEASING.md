@@ -66,7 +66,9 @@ a Play app, and that is a decision rather than a gap:
 ```
 
 Release builds run R8 with the Compose and Media3 rules; nothing is disabled to make the build
-pass.
+pass. R8 also renames every class and method, so the mapping it writes at
+`app/build/outputs/mapping/release/mapping.txt` is part of the release, not a build leftover:
+without it a crash report from that APK cannot be read (see *Reading a crash report* below).
 
 ## Checklist before a release
 
@@ -92,13 +94,40 @@ pass.
    update manifest and the lyrics sources, plus streaming when that phase lands. Nothing else.
 4. The source for exactly this build is available to whoever gets it: a public tag, or a
    source archive beside the APK.
-5. Both colour schemes checked on a device, one warm wallpaper and one cool one.
-6. RTL spot-check: transport order, slider direction, times summing to duration. LTR spot-check
+5. The R8 mapping ships with it: `scripts/check_r8_mapping.py` passes (every `@Serializable`
+   model kept, with its `$$serializer`), and `nagham-<tag>-mapping-<map-id>.txt` is attached to
+   the release. A release without it can ship, but nobody can read its crashes.
+6. Both colour schemes checked on a device, one warm wallpaper and one cool one.
+7. RTL spot-check: transport order, slider direction, times summing to duration. LTR spot-check
    in English.
-7. TalkBack pass over the screens.
-8. Changelog written in Arabic (MSA and Egyptian) and English.
-9. The update manifest on the portfolio points at this build, with the correct `versionCode`
-   and `sha256`.
+8. TalkBack pass over the screens.
+9. Changelog written in Arabic (MSA and Egyptian) and English.
+10. The update manifest on the portfolio points at this build, with the correct `versionCode`
+    and `sha256`.
+
+## Reading a crash report
+
+The app writes the last uncaught exception to `crash/last-crash.txt` and shows it on the crash
+screen, where it can be copied or shared. A release build's report names classes and methods the
+way R8 renamed them (`wa1.y`, `yl1.<init>`), and it carries the id of the mapping that can undo
+that: `r8-map-id-<64 hex characters>`.
+
+Every release publishes its mapping as `nagham-<tag>-mapping-<id>.txt.gz` beside the APK. That
+attached file is the durable copy: it outlives the run, the 90-day artifact retention, and any later
+rebuild, because R8 does not reproduce a mapping name for name. The plain `.txt` in the workflow's
+artifact is the convenience copy for the first 90 days; both work with the command below.
+
+```
+python3 scripts/retrace_crash.py crash.txt --mappings /downloads
+```
+
+The script takes the id from the report, finds the mapping published under that id (plain or
+gzipped, unpacking it for the run), and prints the trace with real names. `retrace` comes from the Android SDK (`$ANDROID_HOME/cmdline-tools/latest/bin`
+holds it) or from PATH.
+
+1.0.16 shipped without a published mapping, and the report that came back said
+`Serializer for class 'wg0' is not found`: true, unreadable, and only traceable back to
+`DownloadTask` by rebuilding that tag and resolving the id. That is why this step exists.
 
 ## Hosting
 
