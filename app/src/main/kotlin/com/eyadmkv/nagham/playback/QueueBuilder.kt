@@ -118,8 +118,9 @@ object QueueBuilder {
 
     /**
      * `Kesariya (From "Brahmastra") | Official Video` and `Kesariya` are one
-     * recording as far as a queue is concerned. Remix and cover markers are
-     * deliberately left in — those really are different tracks.
+     * recording as far as a queue is concerned. A bracket that names a version
+     * (remix, live, cover, sped up…) is kept, because that really is a
+     * different track; every other bracket is noise and goes.
      */
     fun normalisedTitle(raw: String): String = raw.lowercase(Locale.ROOT)
         .substringBefore(" | ")
@@ -139,7 +140,7 @@ object QueueBuilder {
     private val NOISE = Regex(
         """\((?:official|lyric|lyrics|lyrical|audio|video|visuali[sz]er|full song|hd|4k)[^)]*\)""" +
             """|\(from[^)]*\)""" +
-            """|\[[^]]*]""" +
+            """|\[(?![^]]*(?:remix|mix|cover|live|acoustic|instrumental|karaoke|reprise|remaster|sped up|slowed|extended|demo|edit))[^]]*]""" +
             """|\b(?:official (?:video|audio|music video)|lyrical video|full video|4k video)\b""",
         RegexOption.IGNORE_CASE,
     )
