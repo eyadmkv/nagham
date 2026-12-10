@@ -172,7 +172,7 @@ fun rememberArtworkTopBandLuminance(
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
 
 @Composable
-private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
+internal fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
     val context = LocalPlatformContext.current
     var seed by remember(imageUrl) { mutableStateOf(imageUrl?.let(seedCache::get)) }
 
@@ -216,11 +216,13 @@ private const val TINT_FADE_MS = 260
  * The raw artwork colours: what the page is mostly made of, its brightest
  * note, and what its bottom edge averages out to.
  */
-private data class Seed(
+internal data class Seed(
     val dominant: Color,
     val vibrant: Color,
     val edge: Color,
     val topBandLuminance: Float,
+    /** The Material You seed for this cover: quantised and scored, not one of BitChord's swatches. */
+    val materialSeed: Int,
 )
 
 private fun seedOf(bitmap: ImageBitmap): Seed? {
@@ -251,6 +253,7 @@ private fun seedOf(bitmap: ImageBitmap): Seed? {
         vibrant = Color(vibrant.rgb),
         edge = bitmap.bottomEdgeColor(),
         topBandLuminance = bitmap.topBandRelativeLuminance(),
+        materialSeed = materialSeedOf(bitmap) ?: dominant.rgb,
     )
 }
 
@@ -263,6 +266,7 @@ private fun ArtworkKeyColors.toSeed() = Seed(
     vibrant = accent,
     edge = background,
     topBandLuminance = relativeLuminance(background.toArgb()),
+    materialSeed = materialSeedOf(background),
 )
 
 private const val SWATCH_COUNT = 24

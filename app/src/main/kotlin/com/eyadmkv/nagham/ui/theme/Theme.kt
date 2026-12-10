@@ -75,10 +75,12 @@ fun NaghamTheme(
     }
     // Arabic-first: the app is RTL on every device for the Arabic locales; English is LTR.
     CompositionLocalProvider(LocalLayoutDirection provides if (com.eyadmkv.nagham.ui.Localized.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-        val artwork = playingArtwork?.takeIf { it.isNotBlank() }?.let {
-            rememberArtworkThemePalette(it, dark, reduceArtworkMotion)
-        }
-        val effective = artwork?.applyTo(scheme) ?: scheme
+        // The artwork theme is Material You seeded from the cover: the same palette derivation
+        // Android uses for wallpaper colours, so every role in the scheme comes from the seed.
+        val artworkScheme = playingArtwork?.takeIf { it.isNotBlank() }
+            ?.let { url -> rememberArtworkSeed(url, com.eyadmkv.nagham.data.player.PLAYER_ART_PX) }
+            ?.let { seed -> materialArtworkScheme(seed.materialSeed, dark) }
+        val effective = artworkScheme ?: scheme
         // An artwork theme can turn the page pale while the app was always dark, so the bar's
         // glyphs follow the surface they sit on instead of a fixed assumption. The player sets
         // its own light glyphs afterwards, because its top band carries a scrim for them.
