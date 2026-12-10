@@ -103,6 +103,7 @@ private fun NaghamRoot() {
     val playlists by vm.playlists.collectAsState()
     val playlistCounts by vm.playlistCounts.collectAsState()
     val words by vm.lyrics.collectAsState()
+    val wordsLookup by vm.lyricsLookup.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setPermission(granted)
@@ -731,6 +732,17 @@ private fun NaghamRoot() {
             }
             composable("sheet/more", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 val cur = state.library.tracks.firstOrNull { it.title == player.title }
+                // What the More sheet offers on the item that is playing. A stream can be kept
+                // offline from here, with the same task the search row queues; the player's own
+                // state carries the video id, so nothing is guessed from the title.
+                val tasks by vm.downloadTasks.collectAsState()
+                val playingId = player.mediaId?.takeIf { player.isStream && it.isNotBlank() }
+                val playingDownloaded = playingId != null && tasks.any {
+                    it.id == playingId && it.state == com.eyadmkv.nagham.download.DownloadState.Done
+                }
+                val playingDownloading = playingId != null && tasks.any {
+                    it.id == playingId && it.state != com.eyadmkv.nagham.download.DownloadState.Done
+                }
                 com.eyadmkv.nagham.ui.screens.sheets.MoreSheet(
                     player = player,
                     onShare = {
@@ -742,6 +754,14 @@ private fun NaghamRoot() {
                         context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                     },
                     onOpenAlbum = cur?.let { track -> { nav.navigate("album/${track.albumId}") } },
+                    // Already down, or on its way: the sheet offers the way back out instead, and
+                    // nothing at all while the task is still running.
+                    onDownload = playingId?.takeIf { !playingDownloaded && !playingDownloading }?.let { id ->
+                        { vm.download(id, player.title, player.artist) }
+                    },
+                    onRemoveDownload = playingId?.takeIf { playingDownloaded }?.let { id ->
+                        { vm.removeDownload(id) }
+                    },
                     onOpenTimer = { nav.navigate("sheet/timer") },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
@@ -888,6 +908,10 @@ private fun NaghamRoot() {
                     onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
                     onMore = { nav.navigate("sheet/more") },
                     lyrics = words,
+                    // The pane ends on a finding when the chain comes back with nothing; without
+                    // this it waits on the placeholder forever, because a null [words] is also
+                    // what it sees while the lookup is still running.
+                    lyricsUnavailable = wordsLookup == LyricsProviderState.NOT_FOUND,
                     topInset = topInset,
                     bottomInset = bottomInset,
                 )

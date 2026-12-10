@@ -225,11 +225,20 @@ fun MoreSheet(
      * has no such button, so the sheet is where it stays reachable.
      */
     onOpenTimer: (() -> Unit)? = null,
+    /**
+     * Keeping the track offline, and undoing it. Only offered for a stream, and only once the
+     * caller knows whether this one is already down: the player screen is where a person decides
+     * they want a song, so the action belongs beside Share rather than only on a search row.
+     */
+    onDownload: (() -> Unit)? = null,
+    onRemoveDownload: (() -> Unit)? = null,
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
     val rows = buildList<Pair<String, () -> Unit>> {
         add(S.t_share to onShare)
+        if (onDownload != null) add(S.t_download_song() to onDownload)
+        if (onRemoveDownload != null) add(S.t_search_remove_download to onRemoveDownload)
         if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)
         if (onOpenTimer != null) add(S.t_sleep_timer to onOpenTimer)
     }

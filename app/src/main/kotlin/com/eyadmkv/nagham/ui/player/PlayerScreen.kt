@@ -52,6 +52,11 @@ fun PlayerScreen(
      * nothing), which the strip under the artist already has a line for.
      */
     lyrics: Lyrics? = null,
+    /**
+     * True once the chain has come back with nothing for this song. The pane draws its own
+     * placeholder while it waits, so a miss has to be said out loud or the placeholder stays up.
+     */
+    lyricsUnavailable: Boolean = false,
     topInset: Dp = 0.dp,
     bottomInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
@@ -138,7 +143,7 @@ fun PlayerScreen(
         // state to fill the picker sheet with, so the sheet shows nothing rather than a guess.
         lyricsProviderStates = emptyMap(),
         onSelectLyricsProvider = {},
-        lyricsUnavailable = false,
+        lyricsUnavailable = lyricsUnavailable,
         lyricsOffsetOpen = false,
         onDismissLyricsOffset = {},
         windowWidth = configuration.screenWidthDp.dp,

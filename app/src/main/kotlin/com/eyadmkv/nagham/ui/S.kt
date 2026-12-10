@@ -262,6 +262,7 @@ object S {
     val t_go_album: String get() = Localized.str(R.string.t_go_album)
     val t_stream_note: String get() = Localized.str(R.string.t_stream_note)
     val t_metrolist_note: String get() = Localized.str(R.string.t_metrolist_note)
+    val t_bitchord_note: String get() = Localized.str(R.string.t_bitchord_note)
     val t_audio_quality: String get() = Localized.str(R.string.t_audio_quality)
     val t_quality_high: String get() = Localized.str(R.string.t_quality_high)
     val t_quality_auto: String get() = Localized.str(R.string.t_quality_auto)

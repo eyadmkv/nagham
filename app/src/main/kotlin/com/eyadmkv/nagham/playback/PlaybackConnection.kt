@@ -39,6 +39,12 @@ data class PlayerUiState(
     val repeat: Int = 0,
     /** The item came from YouTube Music rather than from a file on the phone. */
     val isStream: Boolean = false,
+    /**
+     * The queue entry's own id: the video id for a stream, the MediaStore id for a file. It is what
+     * the player screen hands a menu that acts on the item, so a menu never has to guess the track
+     * back out of its title.
+     */
+    val mediaId: String? = null,
     /** Why the current item will not play, while it will not play. */
     val failure: StreamFailure? = null,
 ) {
@@ -130,6 +136,7 @@ class PlaybackConnection(private val context: Context, private val settings: Set
                 shuffle = c.shuffleModeEnabled,
                 repeat = c.repeatMode,
                 isStream = item?.localConfiguration?.uri?.scheme == StreamingRepository.SCHEME,
+                mediaId = item?.mediaId,
                 failure = PlaybackFailure.current,
             )
         }

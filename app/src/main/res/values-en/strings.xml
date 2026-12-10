@@ -270,6 +270,7 @@
     <string name="t_download_song">Download song</string>
     <string name="t_download_failed">Download did not finish</string>
     <string name="t_metrolist_note">Download and auto-skip rules, commit 6b66f13</string>
+    <string name="t_bitchord_note">Now Playing screen, lyrics pane, queue sheet, audio output sheet and song menu — Kushagra Singh, commit 06b6585</string>
     <string name="t_audio_quality">Audio quality</string>
     <string name="t_quality_high">High</string>
     <string name="t_quality_auto">Automatic</string>

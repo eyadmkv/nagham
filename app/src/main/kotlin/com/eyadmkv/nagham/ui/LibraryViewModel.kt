@@ -72,6 +72,17 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     private val _lyrics = MutableStateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?>(null)
     val lyrics: StateFlow<com.eyadmkv.nagham.data.lyrics.Lyrics?> = _lyrics
 
+    /**
+     * How far the lookup for the track on screen has got.
+     *
+     * [lyrics] on its own cannot say: it is null both while the words are still coming and when
+     * the chain has finished and found none. The player's pane draws those two differently — a
+     * placeholder while it waits, and a plain "no lyrics for this track" once it knows — so it
+     * needs the difference, and this is where it is kept.
+     */
+    private val _lyricsLookup = MutableStateFlow(LyricsProviderState.NOT_FETCHED)
+    val lyricsLookup: StateFlow<LyricsProviderState> = _lyricsLookup
+
     private var lyricsTrackId: Long? = null
 
     /** The words for [track], from the file first and the chain after it. */
@@ -79,11 +90,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         if (track == null) {
             lyricsTrackId = null
             _lyrics.value = null
+            _lyricsLookup.value = LyricsProviderState.NOT_FETCHED
             return
         }
         if (lyricsTrackId == track.id && _lyrics.value != null) return
         lyricsTrackId = track.id
         _lyrics.value = null
+        _lyricsLookup.value = LyricsProviderState.FETCHING
         viewModelScope.launch {
             // A failed cache read or write must not take the process with it: the player opens
             // this lookup every time it is shown, so an error would crash it on every open.
@@ -92,7 +105,14 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 null
             }
-            if (lyricsTrackId == track.id) _lyrics.value = found
+            if (lyricsTrackId == track.id) {
+                // A set with no lines is a miss, not a find: there is nothing to draw from it, and
+                // holding it as found would leave the pane's placeholder up for good.
+                val usable = found?.takeIf { it.lines.isNotEmpty() }
+                _lyrics.value = usable
+                _lyricsLookup.value =
+                    if (usable == null) LyricsProviderState.NOT_FOUND else LyricsProviderState.FOUND
+            }
         }
     }
 
@@ -362,18 +382,27 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
 
     /** Queues [song] for offline use and starts draining. The task id is the video id. */
     fun download(song: com.eyadmkv.nagham.data.streaming.RemoteSong) {
+        download(song.videoId, song.title, song.artist)
+    }
+
+    /**
+     * The same, for a caller that only has the player's own state: the player keeps the video id
+     * and the two lines it draws, which is everything a download is named and looked up by.
+     */
+    fun download(videoId: String, title: String, artist: String) {
+        if (videoId.isBlank()) return
         val dir = java.io.File(
             app.getExternalFilesDir(android.os.Environment.DIRECTORY_MUSIC) ?: app.filesDir,
             "Nagham",
         )
         downloads.enqueue(
             com.eyadmkv.nagham.download.DownloadTask(
-                id = song.videoId,
-                title = song.title,
-                artist = song.artist,
+                id = videoId,
+                title = title,
+                artist = artist,
                 // The video id keeps the path unique: two uploads can share a title and an
                 // artist, and the second one must not land on the first one's file.
-                targetPath = java.io.File(dir, fileName(song) + "-" + song.videoId + ".m4a").path,
+                targetPath = java.io.File(dir, fileName(artist, title, videoId) + "-" + videoId + ".m4a").path,
             ),
         )
         publishDownloads()
@@ -468,12 +497,15 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     }
 
     /** A file name a filesystem will take: the two names, no separators, bounded length. */
-    private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String {
-        val raw = listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" - ")
+    private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String =
+        fileName(song.artist, song.title, song.videoId)
+
+    private fun fileName(artist: String, title: String, videoId: String): String {
+        val raw = listOf(artist, title).filter { it.isNotBlank() }.joinToString(" - ")
         // 60 characters, not 120: Arabic is two bytes a letter in UTF-8, and the id and the
         // temporary suffix have to fit inside the 255-byte limit on a file name as well.
         return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(60)
-            .ifBlank { song.videoId }
+            .ifBlank { videoId }
     }
 
     class Factory(private val app: NaghamApp) : ViewModelProvider.Factory {

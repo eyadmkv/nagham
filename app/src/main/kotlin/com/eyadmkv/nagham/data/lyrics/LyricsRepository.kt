@@ -52,21 +52,28 @@ class LyricsRepository(
         val key = keyOf(track)
         cached(key)?.let { return it }
         if (!onlineEnabled()) return null
-        val query = LyricsQuery(track.title, track.artist, track.album, track.durationMs)
-        // Each provider gets 2.5s and the whole chain 6s, so a slow service never holds the screen.
-        val deadline = System.currentTimeMillis() + 6_000
-        for (provider in providers) {
-            val left = deadline - System.currentTimeMillis()
-            if (left <= 0) break
-            val found = runCatching {
-                withTimeout(minOf(2_500L, left)) { provider.fetch(query) }
-            }.getOrNull() ?: continue
-            if (!matchesRecording(found, track.durationMs)) continue
-            store(key, found, hit = true)
-            return found
+        // Off the main thread, deliberately. Every provider below is a blocking HttpURLConnection
+        // call, and the caller is a viewModelScope launch, which runs on Main: on Main the
+        // connection is refused with NetworkOnMainThreadException, which each provider catches and
+        // reports as "nothing found". That is why every track came back empty and the pane waited
+        // on its placeholder for good, with the online lookup turned on and working fine.
+        return withContext(Dispatchers.IO) {
+            val query = LyricsQuery(track.title, track.artist, track.album, track.durationMs)
+            // Each provider gets 2.5s and the whole chain 6s, so a slow service never holds the screen.
+            val deadline = System.currentTimeMillis() + 6_000
+            for (provider in providers) {
+                val left = deadline - System.currentTimeMillis()
+                if (left <= 0) break
+                val found = runCatching {
+                    withTimeout(minOf(2_500L, left)) { provider.fetch(query) }
+                }.getOrNull() ?: continue
+                if (!matchesRecording(found, track.durationMs)) continue
+                store(key, found, hit = true)
+                return@withContext found
+            }
+            store(key, null, hit = false)
+            null
         }
-        store(key, null, hit = false)
-        return null
     }
 
     /** Cached words, when they are still fresh. */
