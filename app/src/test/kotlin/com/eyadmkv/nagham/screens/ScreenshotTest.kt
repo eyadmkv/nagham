@@ -1015,6 +1015,58 @@ class ScreenshotTest {
 
 
     /**
+     * The artwork palette's output for three different covers, dark and light, drawn from fixed
+     * colours so the derivation can be seen before any screen consumes it. Each block is the page
+     * tint with its own text colour, then the wash, the elevated fill, the accent and the secondary
+     * text colour beside it.
+     */
+    @Test
+    fun artworkPaletteSheet() = shot("102-artwork-palette") {
+        val covers = listOf(
+            Triple("dark sleeve", androidx.compose.ui.graphics.Color(0xFF1B1B2F), androidx.compose.ui.graphics.Color(0xFF3E6BE0)),
+            Triple("warm sleeve", androidx.compose.ui.graphics.Color(0xFF6B3A2E), androidx.compose.ui.graphics.Color(0xFFE0803E)),
+            Triple("grey sleeve", androidx.compose.ui.graphics.Color(0xFF4A4A4A), androidx.compose.ui.graphics.Color(0xFF6E6E6E)),
+        )
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
+        ) {
+            covers.forEach { (label, dominant, vibrant) ->
+                listOf(false, true).forEach { dark ->
+                    val p = com.eyadmkv.nagham.ui.theme.artworkPaletteOf(
+                        dominant = dominant,
+                        vibrant = vibrant,
+                        edge = dominant,
+                        dark = dark,
+                    )
+                    androidx.compose.foundation.layout.Row(
+                        androidx.compose.ui.Modifier.fillMaxWidth().height(96.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.weight(1f).fillMaxHeight().background(p.background),
+                            contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+                        ) {
+                            androidx.compose.material3.Text(
+                                label + if (dark) " / dark" else " / light",
+                                style = com.eyadmkv.nagham.ui.theme.NaghamType.summary,
+                                color = p.onBackground,
+                                modifier = androidx.compose.ui.Modifier.padding(start = 10.dp),
+                            )
+                        }
+                        androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxHeight()) {
+                            listOf(p.wash, p.elevated, p.accent, p.onBackgroundVariant).forEach { c ->
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.width(24.dp).fillMaxHeight().background(c),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * An artist page: the header, then YouTube's own titled shelves, then the top songs - the order
      * BitChord's artist page uses. The sections are handed in, so the render shows what the page
      * draws and never waits on a request.
