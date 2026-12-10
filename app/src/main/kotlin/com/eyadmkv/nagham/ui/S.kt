@@ -258,6 +258,7 @@ object S {
     val t_lang_title: String get() = Localized.str(R.string.t_lang_title)
     fun t_timer_set(vararg a: Any): String = Localized.fmt(R.string.t_timer_set, *a)
     val t_share: String get() = Localized.str(R.string.t_share)
+    val t_audio_output: String get() = Localized.str(R.string.t_audio_output)
     val t_go_album: String get() = Localized.str(R.string.t_go_album)
     val t_stream_note: String get() = Localized.str(R.string.t_stream_note)
     val t_metrolist_note: String get() = Localized.str(R.string.t_metrolist_note)
@@ -276,4 +277,5 @@ object S {
     val t_stream_unavailable: String get() = Localized.str(R.string.t_stream_unavailable)
     val t_stream_gone: String get() = Localized.str(R.string.t_stream_gone)
     val t_stream_no_audio: String get() = Localized.str(R.string.t_stream_no_audio)
+    val t_sleep_timer: String get() = Localized.str(R.string.t_sleep_timer)
 }

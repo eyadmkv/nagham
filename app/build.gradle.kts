@@ -88,6 +88,9 @@ android {
             // them on the unit-test classpath.
             isIncludeAndroidResources = true
             all {
+                // Robolectric with native graphics draws a whole Compose screen; the default
+                // 512m heap cannot hold one.
+                it.maxHeapSize = "1250m"
                 it.testLogging {
                     events("passed", "skipped", "failed")
                 }
@@ -101,6 +104,11 @@ android {
 }
 
 dependencies {
+    // Frosted glass: the lifted player chrome is built on Haze. Apache-2.0; real blur is a
+    // RenderEffect on API 31+, and below that Haze falls back to a translucent scrim, which is
+    // what Nagham draws today anyway. See ui/player/PlayerFrost.kt for the decision.
+    implementation(libs.haze)
+    implementation(libs.haze.materials)
     // Streaming: the protocol lives in InnerTubeX, the app owns the token and the player.
     implementation(libs.innertubex)
     // The library brings ktor-client-core but no engine.
@@ -130,6 +138,8 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.media3.common)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation("androidx.palette:palette-ktx:1.0.0")
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
