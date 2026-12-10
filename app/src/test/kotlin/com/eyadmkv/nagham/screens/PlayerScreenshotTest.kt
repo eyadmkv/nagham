@@ -20,10 +20,15 @@ import com.eyadmkv.nagham.data.lyrics.asPaneLines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.eyadmkv.nagham.data.player.PlaybackPosition
 import com.eyadmkv.nagham.data.player.Song
+import com.eyadmkv.nagham.ui.player.LandscapeLyricsPane
+import com.eyadmkv.nagham.ui.player.LyricsCredit
+import com.eyadmkv.nagham.ui.player.LyricsStatusWithChange
 import com.eyadmkv.nagham.ui.player.SyncedLyricsPanel
 import com.eyadmkv.nagham.ui.player.PlayerScreen
 import com.eyadmkv.nagham.ui.installNaghamAppUi
@@ -261,6 +266,88 @@ class PlayerScreenshotTest {
                 SyncedLyricsPanel(
                     lines = arabicLyrics.asPaneLines(),
                     trackKey = "local:1",
+                    position = position,
+                    looking = false,
+                    isPlaying = true,
+                    onSeekToLine = {},
+                    centerFocus = true,
+                )
+            }
+        }
+    }
+
+    /**
+     * The credit line on its own, which is the composable both layouts draw.
+     *
+     * The player's portrait strip and its plain landscape player do not draw the status line at
+     * all: it lives in the lyrics pane, so a render of the closed player cannot show it. This is
+     * that line, with the provider's name as the only underlined part and nothing else changed.
+     */
+    @Test
+    fun lyricsCreditLine() = shot("48-lyrics-credit-line") {
+        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            LyricsStatusWithChange(
+                status = "lrc.red",
+                onStatusClick = null,
+                credit = LyricsCredit("lrc.red", "https://lrc.red"),
+            )
+        }
+    }
+
+    /** The landscape column the credit actually appears in, drawn as the player draws it. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w780dp-h360dp-480dpi")
+    fun landscapeColumnCredit() = shot("49-landscape-column-credit") {
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            LandscapeLyricsPane(
+                hasLyrics = true,
+                placeholder = "",
+                status = "lrc.red",
+                credit = LyricsCredit("lrc.red", "https://lrc.red"),
+                onStatusClick = null,
+                romanizationToggle = {},
+                translationToggle = {},
+                panel = { m ->
+                    Box(m) {
+                        Text(
+                            "بنمشي ورا اللي فات",
+                            color = Color.White,
+                            style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /** A word-timed Latin line held mid-word: the left-to-right case, where nothing may change. */
+    private val latinTimedLyrics = Lyrics(
+        source = LyricsSource.LrcRed,
+        lines = listOf(
+            LyricLine(
+                startMs = 122_000,
+                endMs = 126_000,
+                text = "Headlights on an empty road",
+                words = listOf(
+                    LyricWord("Headlights", 122_000, 123_100),
+                    LyricWord("on", 123_100, 123_600),
+                    LyricWord("an", 123_600, 124_000),
+                    LyricWord("empty", 124_000, 125_000),
+                    LyricWord("road", 125_000, 126_000),
+                ),
+            ),
+            LyricLine(startMs = 127_000, endMs = 131_000, text = "The night keeps its own time"),
+        ),
+    )
+
+    @Test
+    fun lyricsHoldLatin() = shot("50-lyrics-hold-latin") {
+        val position = PlaybackPosition().apply { report(124_600, isPlaying = true) }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SyncedLyricsPanel(
+                    lines = latinTimedLyrics.asPaneLines(),
+                    trackKey = "local:2",
                     position = position,
                     looking = false,
                     isPlaying = true,
