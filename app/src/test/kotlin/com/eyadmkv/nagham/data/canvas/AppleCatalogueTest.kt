@@ -19,7 +19,7 @@ class AppleCatalogueTest {
 
     @Test
     fun aNameIsComparedWithoutCasePunctuationOrAccents() {
-        assertEquals(AppleCatalogue.matchKey("KR$NA"), AppleCatalogue.matchKey("Krsna"))
+        assertEquals(AppleCatalogue.matchKey("KR\$NA"), AppleCatalogue.matchKey("Krsna"))
         assertEquals(AppleCatalogue.matchKey("Beyonce"), AppleCatalogue.matchKey("Beyonce"))
         assertEquals(
             AppleCatalogue.matchKey("Beyonce"),
