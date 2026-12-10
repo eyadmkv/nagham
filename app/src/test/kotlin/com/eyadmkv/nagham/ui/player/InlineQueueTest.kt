@@ -14,7 +14,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -59,10 +58,9 @@ class InlineQueueTest {
     private lateinit var removeLabel: String
 
     /** The row that offers the swipe's Remove, which is how a row leaves the queue by hand. */
-    private val offersRemove = object : SemanticsMatcher("offers Remove from queue") {
-        override fun matches(node: SemanticsNode): Boolean =
-            node.config.getOrNull(SemanticsActions.CustomActions)
-                ?.any { it.label == removeLabel } == true
+    private val offersRemove = SemanticsMatcher("offers Remove from queue") { node ->
+        node.config.getOrNull(SemanticsActions.CustomActions)
+            ?.any { it.label == removeLabel } == true
     }
 
     @Before
