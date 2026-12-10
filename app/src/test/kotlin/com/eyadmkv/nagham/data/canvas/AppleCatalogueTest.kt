@@ -10,12 +10,17 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * The proof that an Apple artist is the YouTube artist meant, and the clip read out of Apple's
  * page. Both are the guard that keeps a wrong face off an artist header, so they are checked
  * without a network: the lookups themselves are one request each and cannot be run here.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class AppleCatalogueTest {
 
     @Test
@@ -67,8 +72,8 @@ class AppleCatalogueTest {
         val html = """
             <html><head></head><body>
             <script id="serialized-server-data" type="application/json">
-            [{"data":{"artistLogo":{"dictionary":{}},"videoArtwork":{"dictionary":{
-              "motionArtistSquare1x1":{"video":"https://example.test/clip.m3u8"}}}}}]</script>
+            {"data":[{"artistLogo":{"dictionary":{}},"videoArtwork":{"dictionary":{
+              "motionArtistSquare1x1":{"video":"https://example.test/clip.m3u8"}}}}]}</script>
             </body></html>
         """.trimIndent()
         // Step by step, so a failure names the step rather than the whole chain.
@@ -77,7 +82,7 @@ class AppleCatalogueTest {
         val end = html.indexOf("</script>", start)
         assertTrue("marker=$marker start=$start end=$end", marker >= 0 && start > 0 && end > start)
         val body = html.substring(start, end).trim()
-        assertTrue("body=[$body]", body.startsWith("["))
+        assertTrue("body=[$body]", body.startsWith("{"))
         // Parsed here uncaught: if the platform's JSONObject rejects this text, its own message is
         // the answer rather than a bare null from pageData.
         val parsed = org.json.JSONObject("{\"d\":" + body + "}")
@@ -100,7 +105,7 @@ class AppleCatalogueTest {
     fun aPageWithoutTheKeySaysNoClipRatherThanGuessing() {
         val html = """
             <html><body><script id="serialized-server-data" type="application/json">
-            [{"data":{"artistLogo":{"dictionary":{}}}}]</script></body></html>
+            {"data":[{"artistLogo":{"dictionary":{}}}]}</script></body></html>
         """.trimIndent()
         assertNull(AppleArtistArtRepository.clipOf(html))
         assertNull(AppleArtistArtRepository.clipOf("<html><body>nothing here</body></html>"))
