@@ -147,8 +147,10 @@ fun PillNav(
             .height(NAV_BAR_HEIGHT)
             .frost(
                 blur = 26.dp,
-                fill = MaterialTheme.colorScheme.surfaceContainerHigh
-                    .copy(alpha = if (LocalReduceMotion.current) 1f else 0.70f),
+                // The one piece of chrome that was still painting the token flat: without the
+                // backdrop blur the frost drops the fill's alpha, so the pill came out #2C2927
+                // where the mockups composite 70% over the page, #252220.
+                fill = chromeFill(0.70f),
                 shape = RoundedCornerShape(28.dp),
             )
             .border(

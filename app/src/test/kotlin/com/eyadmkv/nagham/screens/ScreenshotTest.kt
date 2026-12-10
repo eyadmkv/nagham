@@ -388,28 +388,34 @@ class ScreenshotTest {
         }
         canvas.drawText("١١:٥٢", bitmap.width - dp(14f), barCentre - (clock.descent() + clock.ascent()) / 2f, clock)
 
-        var x = dp(14f)
-        val icon = dp(13f)
-        // The mockup draws the group in RTL order, so the battery sits nearest the edge.
-        floatArrayOf(0.94f, 0.76f, 0.58f, 0.42f).forEachIndexed { index, height ->
+        // The group is laid out as the mockups draw it: battery nearest the leading edge, then
+        // wifi, then the signal bars, with the same 18.7 / 11.3 / 11.7dp widths and ~6dp gaps
+        // measured off mockups/screens/12-folder-contents.png. The harness used to draw the three
+        // in the opposite order, so every screen carried a mirrored status bar.
+        val battery = RectF(dp(14f), barCentre - dp(5.65f), dp(14f) + dp(18.7f), barCentre + dp(5.65f))
+        canvas.drawRoundRect(battery, dp(3.4f), dp(3.4f), Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.3f) })
+        canvas.drawRoundRect(RectF(battery.left + dp(2f), battery.top + dp(2f), battery.right - dp(4.7f), battery.bottom - dp(2f)), dp(2.1f), dp(2.1f), paint)
+        canvas.drawRect(battery.right + dp(1.4f), barCentre - dp(1.8f), battery.right + dp(2.4f), barCentre + dp(1.8f), paint)
+
+        val wifiX = dp(39.7f)
+        val wifiW = dp(11.3f)
+        val stroke = Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.5f); strokeCap = Paint.Cap.ROUND }
+        canvas.drawArc(RectF(wifiX, barCentre - wifiW * 0.42f, wifiX + wifiW, barCentre + wifiW * 0.58f), 215f, 110f, false, stroke)
+        canvas.drawArc(RectF(wifiX + dp(2.6f), barCentre - wifiW * 0.1f, wifiX + wifiW - dp(2.6f), barCentre + wifiW * 0.5f), 215f, 110f, false, stroke)
+        canvas.drawCircle(wifiX + wifiW / 2f, barCentre + wifiW * 0.34f, dp(1.25f), paint)
+
+        val signalX = dp(57.7f)
+        val pitch = dp(2.9f)
+        val floorY = barCentre + dp(5f)
+        floatArrayOf(0.42f, 0.58f, 0.76f, 0.94f).forEachIndexed { index, height ->
             paint.alpha = if (index == 3) 90 else 255
-            val barHeight = icon * height * 0.72f
+            val barHeight = dp(9.3f) * height
             canvas.drawRoundRect(
-                RectF(x + index * dp(3.7f), barCentre + icon / 2f - barHeight, x + index * dp(3.7f) + dp(2.6f), barCentre + icon / 2f),
+                RectF(signalX + index * pitch, floorY - barHeight, signalX + index * pitch + dp(2.4f), floorY),
                 dp(0.8f), dp(0.8f), paint,
             )
         }
         paint.alpha = 255
-        x += dp(16f)
-        val stroke = Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.5f); strokeCap = Paint.Cap.ROUND }
-        canvas.drawArc(RectF(x, barCentre - icon * 0.42f, x + icon, barCentre + icon * 0.58f), 215f, 110f, false, stroke)
-        canvas.drawArc(RectF(x + dp(2.6f), barCentre - icon * 0.1f, x + icon - dp(2.6f), barCentre + icon * 0.5f), 215f, 110f, false, stroke)
-        canvas.drawCircle(x + icon / 2f, barCentre + icon * 0.34f, dp(1.25f), paint)
-        x += dp(16f)
-        val battery = RectF(x, barCentre - icon * 0.34f, x + dp(18f), barCentre + icon * 0.34f)
-        canvas.drawRoundRect(battery, dp(3.4f), dp(3.4f), Paint(paint).apply { style = Paint.Style.STROKE; strokeWidth = dp(1.3f) })
-        canvas.drawRoundRect(RectF(battery.left + dp(2f), battery.top + dp(2f), battery.left + dp(13.4f), battery.bottom - dp(2f)), dp(2.1f), dp(2.1f), paint)
-        canvas.drawRect(battery.right + dp(1.4f), barCentre - dp(1.8f), battery.right + dp(2.4f), barCentre + dp(1.8f), paint)
 
         val gest = Paint(paint).apply { color = 0x8CE6E2D8.toInt() }
         val centreY = bitmap.height - dp(11f)
