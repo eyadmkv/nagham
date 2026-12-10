@@ -48,13 +48,16 @@ licence with the source link, the credits, and the crash log.
 
 ## Translucency
 
-**الشفافية** is a switch in المظهر, on by default. On, the pill navigation, the mini player
-and the sheets are translucent with a blur; off, they are solid with a 1dp edge. Three things
-stay translucent either way because they are not surfaces: the Now Playing wash, the
-status-bar scrim, and the editorial card's gradient. The system's remove-animations setting is
-honoured regardless; Android exposes no reduce-transparency setting, so this switch is the
-only control. Full rules in `../DESIGN.md` section 19. Renders: `32-settings-after.png` (on),
-`32-settings-after-solid.png` (off).
+**الشفافية is not in this build, and there is no row for it.** The design keeps it as a switch in
+المظهر, on by default: on, the pill navigation, the mini player and the sheets are translucent
+with a blur; off, they are solid with a 1dp edge. The shipped screen has neither the row nor the
+switch, and `32-settings-after.png` does not draw one either. The reason is that this build has no
+backdrop blur to control: `ui/components/Frost.kt` paints a flat fill, and a translucent fill with
+nothing blurred behind it lets the rows underneath read straight through the chrome, which is
+what the 1.1.0 renders showed on Home and Settings. The chrome ships solid; the row returns with
+the blur. Three things stay translucent either way because they are not surfaces: the Now Playing
+wash, the status-bar scrim, and the editorial card's gradient. Full rules in `../DESIGN.md`
+section 19.
 
 ## Palette
 
