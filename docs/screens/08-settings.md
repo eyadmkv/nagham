@@ -128,7 +128,9 @@ Nagham has twelve rows, not ninety.
 
 **استئناف من حيث توقفت is real now.** `PlaybackConnection` asks `prefs.resume` before it puts the
 saved queue back at launch, so off means the app opens with an empty player instead of where it
-left off. It was the one switch worth keeping rather than deleting.
+left off. Off also stops the queue being written down at all, and drops a snapshot saved while it
+was on: a switch that says the app does not keep where you stopped should not keep the tracks and
+URIs either. It was the one switch worth keeping rather than deleting.
 
 **The fold.** The list is longer than one screen — التحديثات and the version line sit below it —
 and it scrolls, which `settingsScrollsToLastRow` proves. `settingsSwitchesAreWired` proves each
