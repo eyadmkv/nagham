@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
@@ -91,7 +92,29 @@ import kotlin.random.Random
  * as the old backdrop draws — would be thirty-six full-screen radial gradients.
  */
 @Immutable
-class ArtworkMesh internal constructor(internal val image: ImageBitmap)
+class ArtworkMesh internal constructor(internal val image: ImageBitmap) {
+    /**
+     * How bright this mesh is on average: 0 for a black sleeve, 1 for a white one.
+     *
+     * The scrim under the player's text is sized from this rather than fixed. A fixed pair of
+     * alphas has to be as heavy as the brightest sleeve it will ever meet, and at the values
+     * that suit a dark sleeve it left white text on a white one; measuring the mesh is what
+     * lets a dark sleeve stay dark and a bright one get the scrim it needs. Read once per mesh,
+     * off a [MESH_TEX]-sized texture, and never in a loop that draws.
+     */
+    internal val luminance: Float by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val pixels = image.toPixelMap()
+        var sum = 0.0
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val colour = pixels[x, y]
+                sum += (0.2126 * colour.red + 0.7152 * colour.green + 0.0722 * colour.blue).toDouble()
+            }
+        }
+        val count = pixels.width * pixels.height
+        if (count == 0) 0f else (sum / count).toFloat()
+    }
+}
 
 /**
  * One pre-blurred bitmap for the full-cover player backdrop.
@@ -505,11 +528,27 @@ internal fun ArtworkMeshBackdrop(
         // more. The old backdrop needed a heavier one because it lightened
         // every colour it drew to a fixed band; these are the sleeve's own,
         // and a sleeve that ends dark should leave a dark screen.
+        //
+        // "Bright" is the drawn mesh's own mean, so those two values still hold
+        // for a dark sleeve and only a bright one gets more. At a fixed
+        // 0.06/0.30 a white sleeve left the track title white on white, which
+        // is the case a single pair of alphas cannot cover and the case this
+        // is measured for. During a fade the brighter of the two meshes sets
+        // it, so the text never dips under a cover on its way out.
+        val brightness = if (outgoing != null && mix != null) {
+            maxOf(
+                outgoing.base?.luminance ?: 0f,
+                outgoing.overlay?.luminance ?: 0f,
+                mix.prepared?.mesh?.luminance ?: 0f,
+            )
+        } else {
+            maxOf(drawn.base?.luminance ?: 0f, drawn.overlay?.luminance ?: 0f)
+        }
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color.Black.copy(alpha = 0.06f),
-                    Color.Black.copy(alpha = 0.30f),
+                    Color.Black.copy(alpha = 0.06f + 0.50f * brightness),
+                    Color.Black.copy(alpha = 0.30f + 0.40f * brightness),
                 ),
             ),
         )
