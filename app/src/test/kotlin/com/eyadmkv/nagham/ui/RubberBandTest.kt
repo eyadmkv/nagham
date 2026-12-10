@@ -7,7 +7,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** DESIGN.md §9.3: overscroll moves the content at 0.3 of the finger and never runs away. */
+/**
+ * DESIGN.md §9.3: overscroll moves the content at 0.3 of the finger and never runs away.
+ *
+ * These run with no dispatcher and no coroutine scope, on purpose. The follow used to be
+ * `scope.launch { offset.snapTo(next) }` and this file used to hand it a CoroutineScope on
+ * Dispatchers.Unconfined, where `launch` runs inline: the suite passed while the real thing lost
+ * travel on a fast drag, because on a real dispatcher the next event reads the value from
+ * whichever snapshot has run rather than the one it asked for. There is nothing left for a
+ * dispatcher to mask now that the follow is a plain float write, and the only suspend part,
+ * the spring back, runs inside onPostFling in the caller's own context.
+ */
 class RubberBandTest {
     private fun state(density: Float = 3f) = RubberBandState(density)
 
