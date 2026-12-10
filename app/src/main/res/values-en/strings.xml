@@ -20,7 +20,6 @@
     <string name="s052">Albums</string>
     <string name="s053">You\'re on the latest version</string>
     <string name="s054">Recently added</string>
-    <string name="s055">Add to favourites</string>
     <string name="s056">Rescan</string>
     <string name="s057">Rescan library</string>
     <string name="s058">Close</string>
@@ -130,7 +129,6 @@
     <string name="s170">Saving settings</string>
     <string name="s171">Save palette</string>
     <string name="s172">Arabic interface font</string>
-    <string name="s173">More options</string>
     <string name="s174">Dark</string>
     <string name="s175">minute</string>
     <string name="s176">2 minutes</string>
@@ -193,7 +191,6 @@
     <string name="s235">Your local library works fully without it</string>
     <string name="s236">Done</string>
     <string name="s237">Completed</string>
-    <string name="s238">An .lrc file next to the song shows up here.</string>
     <string name="s239">File next to the song</string>
     <string name="s240">Fallback LRC files</string>
     <string name="s242">From file</string>
@@ -205,7 +202,6 @@
     <string name="s248">Playlist backup</string>
     <string name="s249">Nagham</string>
     <string name="s251">Nagham is built on other people\'s work. Each item is used under its licence, written beside it.</string>
-    <string name="s252">Nagham reads lyrics from your files. This song has no embedded lyrics.</string>
     <string name="s253">Nagham reads the audio files on your device.</string>
     <string name="s254">Nagham, crash report</string>
     <string name="s255">End of album</string>

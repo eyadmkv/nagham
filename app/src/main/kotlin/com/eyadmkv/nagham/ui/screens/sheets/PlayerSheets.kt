@@ -101,45 +101,6 @@ fun AddToPlaylistSheet(
     }
 }
 
-/**
- * The lyrics sheet when a track carries none: what Nagham reads, and where a .lrc file shows up.
- * Render: mockups/screens/15-sheet-lyrics.png.
- */
-@Composable
-fun LyricsSheetEmpty(
-    player: PlayerUiState,
-    onClose: () -> Unit,
-    topInset: Dp = 0.dp,
-) {
-    PlayerSheet(title = S.s117, player = player, onClose = onClose, sheetHeight = 560.dp, topInset = topInset) {
-        Column(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 32.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Ic(Ic.lyrics, 26.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
-            Text(
-                S.s210,
-                style = NaghamType.rowTitle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Text(
-                S.s252,
-                style = NaghamType.listSub,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            Text(
-                S.s238,
-                style = NaghamType.footLabel,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                modifier = Modifier.padding(top = 18.dp),
-            )
-        }
-    }
-}
 
 /** One sleep-timer choice. */
 data class TimerChoice(val id: String, val label: String, val remaining: String? = null, val selected: Boolean = false)
