@@ -98,7 +98,12 @@ fun PlayerScreen(
     NowPlayingScreen(
         song = song,
         isPlaying = state.isPlaying,
-        isLoading = state.failureText != null,
+        // A track that failed used to be reported through this flag, so a stream that died came
+        // out as a spinner that never stopped — the release notes' "reads as buffering". BitChord's
+        // screen has no failure slot, and the app has no snackbar host to put one in, so the flag
+        // now means only what it says: still resolving, which is a track with no duration yet and
+        // no failure. A failure stops the arc and leaves the transport usable, so play retries.
+        isLoading = state.durationMs <= 0L && state.failureText == null,
         position = position,
         durationMs = state.durationMs,
         audioVersionSwitching = false,
