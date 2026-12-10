@@ -287,7 +287,7 @@ class PlayerScreenshotTest {
     fun lyricsCreditLine() = shot("48-lyrics-credit-line") {
         Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
             LyricsStatusWithChange(
-                status = "lrc.red",
+                status = "الكلمات من lrc.red",
                 onStatusClick = null,
                 credit = LyricsCredit("lrc.red", "https://lrc.red"),
             )
