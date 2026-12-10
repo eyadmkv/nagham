@@ -817,42 +817,6 @@ class ScreenshotTest {
         }
     }
 
-    /**
-     * The digit-first case on its own, with the direction stated each way: what the style's
-     * Content resolution does with it, and what an explicit Rtl does. The first render showed the
-     * number still at the wrong end of the line, so this says whether the mechanism or the
-     * resolution is at fault.
-     */
-    @Test
-    fun textDirectionDigitFirst() {
-        com.eyadmkv.nagham.ui.Localized.locale = com.eyadmkv.nagham.ui.Locales.AR
-        shot("96-text-direction-digit-first") {
-            androidx.compose.foundation.layout.Column(
-                androidx.compose.ui.Modifier
-                    .fillMaxSize()
-                    .background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
-            ) {
-                val line = "52 مليون عملية تشغيل"
-                val cases = listOf(
-                    "Content" to com.eyadmkv.nagham.ui.theme.NaghamType.summary,
-                    "Rtl" to com.eyadmkv.nagham.ui.theme.NaghamType.summary.copy(
-                        textDirection = androidx.compose.ui.text.style.TextDirection.Rtl,
-                    ),
-                    "Ltr" to com.eyadmkv.nagham.ui.theme.NaghamType.summary.copy(
-                        textDirection = androidx.compose.ui.text.style.TextDirection.Ltr,
-                    ),
-                )
-                cases.forEach { (name, style) ->
-                    androidx.compose.material3.Text(
-                        text = name + ": " + line,
-                        style = style,
-                        modifier = androidx.compose.ui.Modifier.padding(8.dp),
-                    )
-                }
-            }
-        }
-    }
-
     /** English is LTR: the same touch maps the other way round, in the bar and in the gesture. */
     @Test
     fun seekFollowsLayoutDirection() {
