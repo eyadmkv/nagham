@@ -72,7 +72,7 @@ fun FolderContentsScreen(
             }
             item {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     crumbs.forEachIndexed { index, crumb ->
@@ -96,11 +96,11 @@ fun FolderContentsScreen(
             }
             item {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp),
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(folderName, style = NaghamType.headline, color = MaterialTheme.colorScheme.onSurface)
+                    Text(folderName, style = NaghamType.folderTitle, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         songs(tracks.size, arabicDigits),
                         style = NaghamType.listSub,
@@ -111,66 +111,78 @@ fun FolderContentsScreen(
             item {
                 Row(
                     Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
+                        .padding(horizontal = 16.dp)
                         .fillMaxWidth()
                         .height(52.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(onClick = onPlayAll)
-                        .padding(horizontal = 4.dp),
+                        .clickable(onClick = onPlayAll),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                        Modifier.size(34.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Ic(Ic.play, 15.dp, MaterialTheme.colorScheme.onPrimary)
+                        Ic(Ic.play, 16.dp, MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    Text(S.s154, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.onSurface)
+                    Text(S.s154, style = NaghamType.rowTitle, color = MaterialTheme.colorScheme.primary)
                 }
             }
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
                 val playing = track.isThePlayingTrack(player)
                 Column(Modifier.fillMaxWidth().clickable { onPlay(tracks, index) }) {
-                    Row(
-                        Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box {
-                            Artwork(uri = track.artUri, size = 48.dp, corner = 6.dp, placeholderGlyph = 16.dp)
-                            if (playing && player.isPlaying) {
-                                Box(
-                                    Modifier.size(48.dp).clip(RoundedCornerShape(6.dp))
-                                        .background(androidx.compose.ui.graphics.Color(0x73151311)),
-                                    contentAlignment = Alignment.Center,
-                                ) { EqualiserBars(height = 14.dp) }
+                    // The mockup's row is 60dp with its hairline inside that height
+                    // (mockups/source/base.css: `.li{height:60px}` with a 1px `::after` at the
+                    // bottom), so the pitch is 60dp. Drawing the divider as a sibling made it
+                    // 65dp and pushed every row after the first down.
+                    Box(Modifier.fillMaxWidth().height(60.dp)) {
+                        Row(
+                            Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box {
+                                Artwork(uri = track.artUri, size = 48.dp, corner = 8.dp, placeholderGlyph = 16.dp)
+                                if (playing && player.isPlaying) {
+                                    Box(
+                                        Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(androidx.compose.ui.graphics.Color(0x73151311)),
+                                        contentAlignment = Alignment.Center,
+                                    ) { EqualiserBars(height = 14.dp) }
+                                }
                             }
-                        }
-                        Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    track.title,
+                                    style = NaghamType.rowTitle,
+                                    color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    if (track.artist.isBlank()) track.album else track.artist,
+                                    style = NaghamType.rowSub,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 1.dp),
+                                )
+                            }
                             Text(
-                                track.title,
-                                style = NaghamType.rowTitle,
-                                color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                if (track.artist.isBlank()) track.album else track.artist,
-                                style = NaghamType.rowSub,
+                                formatDuration(track.durationMs, arabicDigits),
+                                style = NaghamType.duration,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 1.dp),
                             )
                         }
-                        Text(
-                            formatDuration(track.durationMs, arabicDigits),
-                            style = NaghamType.duration,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (index != tracks.lastIndex) {
+                            InsetDivider(
+                                start = 76.dp,
+                                end = 16.dp,
+                                modifier = Modifier.align(Alignment.BottomCenter),
+                            )
+                        }
                     }
-                    if (index != tracks.lastIndex) InsetDivider(start = 76.dp, end = 16.dp)
                 }
             }
             item { Spacer(Modifier.height(bottomPadding)) }
