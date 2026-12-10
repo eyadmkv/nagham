@@ -89,4 +89,80 @@ class MusicShelfParserTest {
 
         assertThat(page.browse.map { it.title }).doesNotContain("A heading with nothing behind it")
     }
+
+    /** A song row as the real search page returns it, with the second column spelled out. */
+    private fun songRow(vararg runs: String, thumbnail: String = ""): String {
+        val second = runs.joinToString(",") { """{"text":"$it"}""" }
+        return """{"contents":{"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{"flexColumns":[{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Ayez Awsal"}]}}},{"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[$second]}}}],"playlistItemData":{"videoId":"CCCCCCCCCCC"}$thumbnail}}]}}}"""
+    }
+
+    /** The row that put the word "Song" under a track title on the phone. */
+    private val typedRow = songRow(
+        "Song", " • ", "Mohamed Ramadan", " • ", "Ayez Awsal", " • ", "3:50",
+        thumbnail = ""","thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[""" +
+            """{"url":"https://img.example/x=w60-h60-l90-rj","width":60,"height":60},""" +
+            """{"url":"https://img.example/x=w226-h226-l90-rj","width":226,"height":226},""" +
+            """{"url":"https://img.example/x=w544-h544-l90-rj","width":544,"height":544}]}}}""",
+    )
+
+    @Test
+    fun `the result type in front of the artist is not read as the artist`() {
+        val song = MusicShelfParser.parse(typedRow).songs.single()
+
+        assertThat(song.artist).isEqualTo("Mohamed Ramadan")
+        assertThat(song.album).isEqualTo("Ayez Awsal")
+        assertThat(song.durationMs).isEqualTo(230_000L)
+    }
+
+    @Test
+    fun `an arabic row drops its type label the same way`() {
+        val song = MusicShelfParser.parse(songRow("أغنية", " • ", "مريم صالح وموريس لوقا")).songs.single()
+
+        assertThat(song.artist).isEqualTo("مريم صالح وموريس لوقا")
+        assertThat(song.album).isNull()
+    }
+
+    @Test
+    fun `a play count is not read as the album`() {
+        val english = MusicShelfParser.parse(songRow("Video", " • ", "Owais Raza Qadri", " • ", "10M views")).songs.single()
+        val arabic = MusicShelfParser.parse(songRow("فيديو", " • ", "مسلم", " • ", "56 مليون مشاهدة")).songs.single()
+
+        assertThat(english.artist).isEqualTo("Owais Raza Qadri")
+        assertThat(english.album).isNull()
+        assertThat(arabic.artist).isEqualTo("مسلم")
+        assertThat(arabic.album).isNull()
+    }
+
+    @Test
+    fun `the type label is recognised in the language it comes back in`() {
+        assertThat(MusicShelfParser.isTypeLabel("Song")).isTrue()
+        assertThat(MusicShelfParser.isTypeLabel(" video ")).isTrue()
+        assertThat(MusicShelfParser.isTypeLabel("أغنية")).isTrue()
+        assertThat(MusicShelfParser.isTypeLabel("فنان")).isTrue()
+        assertThat(MusicShelfParser.isTypeLabel("Amr Diab")).isFalse()
+        assertThat(MusicShelfParser.isCountLabel("7.2 مليون مشاهدة")).isTrue()
+        assertThat(MusicShelfParser.isCountLabel("Nour El Ain")).isFalse()
+    }
+
+    @Test
+    fun `the largest thumbnail is the one taken`() {
+        val song = MusicShelfParser.parse(typedRow).songs.single()
+
+        assertThat(song.thumbnailUrl).isEqualTo("https://img.example/x=w544-h544-l90-rj")
+    }
+
+    @Test
+    fun `a thumbnail smaller than the row is asked for at row size`() {
+        assertThat(MusicShelfParser.upscaleThumbnail("https://img.example/x=w60-h60-l90-rj"))
+            .isEqualTo("https://img.example/x=w544-h544-l90-rj")
+        assertThat(MusicShelfParser.upscaleThumbnail("https://img.example/x=w544-h544-l90-rj", 1200))
+            .isEqualTo("https://img.example/x=w1200-h1200-l90-rj")
+        assertThat(MusicShelfParser.upscaleThumbnail("https://img.example/hqdefault.jpg"))
+            .isEqualTo("https://img.example/hqdefault.jpg")
+    }
+
+    @Test
+    fun `a row with no thumbnail keeps a null cover`() {
+        assertThat(MusicShelfParser.parse(songRow("Amr Diab")).songs.single().thumbnailUrl).isNull()
+    }
 }
