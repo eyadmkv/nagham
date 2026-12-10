@@ -31,26 +31,31 @@ fun Lyrics.asPaneLines(): List<PaneLine> {
     val out = ArrayList<PaneLine>(lines.size + 4)
     var previousEnd = 0L
     var first = true
+    // The user's own nudge for this track. Nagham applies it when it answers "which line is
+    // being sung", so the pane is handed the shifted times rather than the raw stamps.
+    val shift = offsetMs
     for (line in lines) {
         // A blank line already in the source is a gap the parser chose to keep; it is not
         // duplicated, and it still counts as the silence before the next line.
-        if (!first && line.startMs - previousEnd >= GAP_ROW_MS) {
+        val start = line.startMs + shift
+        val end = line.endMs + shift
+        if (!first && start - previousEnd >= GAP_ROW_MS) {
             out += PaneLine(timeMs = previousEnd, text = "")
         }
         first = false
         out += PaneLine(
-            timeMs = line.startMs,
+            timeMs = start,
             text = line.text,
             words = line.words.map { word ->
-                PaneWord(startMs = word.startMs, endMs = word.endMs, text = word.text)
+                PaneWord(startMs = word.startMs + shift, endMs = word.endMs + shift, text = word.text)
             },
-            sungUntilMs = line.endMs.takeIf { it > line.startMs },
+            sungUntilMs = end.takeIf { it > start },
             // No translation track on Nagham, so no sub-line under the original.
             background = null,
             alignment = LyricAlignment.Start,
             timingSource = null,
         )
-        previousEnd = maxOf(previousEnd, line.endMs)
+        previousEnd = maxOf(previousEnd, end)
     }
     return out
 }
