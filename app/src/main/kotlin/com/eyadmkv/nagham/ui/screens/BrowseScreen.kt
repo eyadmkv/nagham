@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -168,7 +167,6 @@ fun BrowseScreen(
     // BitChord's artist page leads with the newest release in the page's own shelves: the MPRE row
     // with the greatest year in its second line, and the later row when two agree.
     val topRelease = if (kind == BrowseKind.ARTIST) sectionList.topRelease() else null
-    val listState = rememberLazyListState()
     val totalMs = songList.sumOf { it.durationMs }
     val facts = buildList {
         if (songList.isNotEmpty()) {

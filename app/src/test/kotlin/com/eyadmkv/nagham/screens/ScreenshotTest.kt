@@ -543,9 +543,9 @@ class ScreenshotTest {
                 clip = { _, _ -> null },
                 // Remembered, and an index the page actually has: a state rebuilt every frame put
                 // the list back at the top, and an index past the end is dropped rather than
-                // clamped. Item 4 is the song row, so the block under it is on screen.
+                // clamped. Item 5 is the song row, so the block under it is on screen.
                 listState = androidx.compose.runtime.remember {
-                    androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 4)
+                    androidx.compose.foundation.lazy.LazyListState(firstVisibleItemIndex = 5)
                 },
                 onPlayStream = { _, _ -> },
                 onOpenBrowse = {},
