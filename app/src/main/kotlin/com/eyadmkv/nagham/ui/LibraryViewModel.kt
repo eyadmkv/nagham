@@ -22,6 +22,11 @@ data class LibraryState(
     val library: Library = Library.Empty,
     /** True only once a scan has actually succeeded, so callers can tell it from "not yet". */
     val scanned: Boolean = false,
+    /**
+     * Completed scan attempts, successful or not. Callers waiting on a scan watch this instead of
+     * the [loading] transition, which Compose can conflate away when an attempt fails quickly.
+     */
+    val scanAttempts: Int = 0,
 )
 
 class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
@@ -107,6 +112,7 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
                     library = result.getOrElse { Library.Empty },
                     loading = false,
                     scanned = result.isSuccess,
+                    scanAttempts = it.scanAttempts + 1,
                 )
             }
         }

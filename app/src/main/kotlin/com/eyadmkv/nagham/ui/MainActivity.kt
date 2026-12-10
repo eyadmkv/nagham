@@ -574,6 +574,7 @@ private fun NaghamRoot() {
                 // the scan retired is never stored and counted but unshowable. A request that
                 // arrives mid-scan waits for the scan instead of being thrown away.
                 var waitingForScan by remember { mutableStateOf(false) }
+                var waitedFromAttempt by remember { mutableStateOf(0) }
                 // state.loading alone cannot tell a finished scan from one that never ran or
                 // failed; state.scanned is only set by a scan that succeeded.
                 val commit: () -> Unit = {
@@ -585,16 +586,21 @@ private fun NaghamRoot() {
                         nav.navigate("playlist/$id")
                     }
                 }
-                LaunchedEffect(state.scanned, waitingForScan) {
-                    if (waitingForScan && state.scanned) {
-                        waitingForScan = false
-                        commit()
+                // Watched by state, not by a transition: a scan that fails quickly can go from
+                // loading to not loading between two frames, and a transition effect would never
+                // restart, leaving the request waiting on a scan that already gave up.
+                LaunchedEffect(state.scanned, state.scanAttempts, waitingForScan) {
+                    if (waitingForScan) {
+                        when {
+                            state.scanned -> {
+                                waitingForScan = false
+                                commit()
+                            }
+                            // The attempt this request waited on settled without succeeding, so
+                            // let the button answer again: the next tap retries the scan.
+                            state.scanAttempts > waitedFromAttempt -> waitingForScan = false
+                        }
                     }
-                }
-                // A scan that failed never sets scanned, so the wait above would sit on nothing.
-                // Let the button answer again instead: the next tap retries the scan.
-                LaunchedEffect(state.loading) {
-                    if (waitingForScan && !state.loading && !state.scanned) waitingForScan = false
                 }
                 NewPlaylistSheet(
                     name = newName,
@@ -602,6 +608,7 @@ private fun NaghamRoot() {
                     onCreate = {
                         if (asked.isNotEmpty() && !state.scanned) {
                             // Ask for a scan and let the effect above create once it succeeds.
+                            waitedFromAttempt = state.scanAttempts
                             waitingForScan = true
                             if (!state.loading) vm.refresh()
                         } else {
