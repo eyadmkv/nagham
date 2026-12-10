@@ -230,6 +230,11 @@ fun LanguageSheet(
 fun MoreSheet(
     player: PlayerUiState,
     onShare: () -> Unit,
+    /**
+     * Adding the song to a playlist. Null when there is no library track behind it to add, which
+     * is the case for a stream: a playlist holds files, so the row is absent rather than dead.
+     */
+    onAddToPlaylist: (() -> Unit)? = null,
     onOpenAlbum: (() -> Unit)?,
     /**
      * The sleep timer. The old player had it on its clock button; the ported player's transport
@@ -248,6 +253,7 @@ fun MoreSheet(
 ) {
     val rows = buildList<Pair<String, () -> Unit>> {
         add(S.t_share to onShare)
+        if (onAddToPlaylist != null) add(S.t_add_to_playlist to onAddToPlaylist)
         if (onDownload != null) add(S.t_download_song() to onDownload)
         if (onRemoveDownload != null) add(S.t_search_remove_download to onRemoveDownload)
         if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)

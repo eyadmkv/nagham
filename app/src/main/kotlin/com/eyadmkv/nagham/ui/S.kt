@@ -260,6 +260,7 @@ object S {
     val t_share: String get() = Localized.str(R.string.t_share)
     val t_audio_output: String get() = Localized.str(R.string.t_audio_output)
     val t_go_album: String get() = Localized.str(R.string.t_go_album)
+    val t_add_to_playlist: String get() = Localized.str(R.string.t_add_to_playlist)
     val t_stream_note: String get() = Localized.str(R.string.t_stream_note)
     val t_metrolist_note: String get() = Localized.str(R.string.t_metrolist_note)
     val t_bitchord_note: String get() = Localized.str(R.string.t_bitchord_note)

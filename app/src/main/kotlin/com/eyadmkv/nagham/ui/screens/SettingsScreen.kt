@@ -72,6 +72,9 @@ fun SettingsScreen(
     onResumeChange: (Boolean) -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onOpenFolders: () -> Unit = {},
+    /** The downloads list. Reachable from here because it is the one place a person looks for
+     * something the app kept for them, and nothing else in the app pointed at the screen. */
+    onOpenDownloads: () -> Unit = {},
     arabicDigits: Boolean = true,
     onToggleDigits: () -> Unit = {},
     digitsLabel: String = S.t_digits_auto,
@@ -145,6 +148,8 @@ fun SettingsScreen(
                 value = folders(state.library.folders.size, arabicDigits),
                 onClick = onOpenFolders,
             )
+            RowDivider()
+            SettingsRow(Ic.download, S.s097, onClick = onOpenDownloads)
             RowDivider()
             SettingsRow(Ic.arrowUpDown, S.s150, value = sortLabel, onClick = onCycleSort)
             RowDivider()

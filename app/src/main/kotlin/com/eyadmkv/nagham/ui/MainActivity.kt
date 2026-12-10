@@ -292,6 +292,9 @@ private fun NaghamRoot() {
                     state = state,
                     arabicDigits = prefs.arabicIndicDigits,
                     onPlay = { tracks, index -> vm.play(tracks, index) },
+                    onOpenFolder = { name ->
+                        if (name.isNotBlank()) nav.navigate("folder/" + android.net.Uri.encode(name))
+                    },
                     onRescan = { vm.refresh() },
                     onBack = { nav.popBackStack() },
                     topInset = topInset,
@@ -317,6 +320,7 @@ private fun NaghamRoot() {
                     onRescan = { vm.refresh() },
                     onOpenAbout = { nav.navigate("about") },
                     onOpenFolders = { nav.navigate("folders") { launchSingleTop = true } },
+                    onOpenDownloads = { nav.navigate("downloads") { launchSingleTop = true } },
                     arabicDigits = prefs.arabicIndicDigits,
                     digitsLabel = when (prefs.digits) { "arab" -> S.t_digits_arab; "latn" -> S.t_digits_latn; else -> S.t_digits_auto },
                     onToggleDigits = { vm.setDigits(when (prefs.digits) { "auto" -> "arab"; "arab" -> "latn"; else -> "auto" }) },
@@ -714,10 +718,27 @@ private fun NaghamRoot() {
                     topInset = topInset,
                 )
             }
-            composable("sheet/playlist", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
+            composable(
+                "sheet/playlist?trackId={trackId}",
+                arguments = listOf(navArgument("trackId") { type = NavType.LongType; defaultValue = 0L }),
+                enterTransition = { sheetIn(prefs.reduceMotion) },
+                popExitTransition = { sheetOut(prefs.reduceMotion) },
+                exitTransition = { androidx.compose.animation.ExitTransition.None },
+            ) { entry ->
+                // The song the sheet acts on: the one the caller named, or the one playing when it
+                // named none. A row sheet names its own track, so the sheet can never add a
+                // different song to the playlist than the one it was opened on.
+                val asked = entry.arguments?.getLong("trackId") ?: 0L
+                val subject = if (asked != 0L) {
+                    state.library.tracks.firstOrNull { it.id == asked }
+                } else {
+                    state.library.tracks.playingTrack(player)
+                }
                 AddToPlaylistSheet(
                     player = player,
-                    trackLine = if (player.artist.isBlank()) player.title else player.title + " · " + player.artist,
+                    trackLine = subject?.let {
+                        if (it.artist.isBlank()) it.title else it.title + " · " + it.artist
+                    }.orEmpty(),
                     playlists = playlists.map { playlist ->
                         PlaylistChoice(
                             id = playlist.id,
@@ -730,14 +751,11 @@ private fun NaghamRoot() {
                         )
                     },
                     onToggle = { choice ->
-                        state.library.tracks.playingTrack(player)?.let { track ->
-                            vm.addToPlaylist(choice.id, track.id)
-                        }
+                        subject?.let { vm.addTracksToPlaylist(choice.id, listOf(it.id)) }
                         nav.popBackStack()
                     },
                     onNew = {
-                        val playing = state.library.tracks.playingTrack(player)?.id
-                        nav.navigate("sheet/newplaylist?ids=" + (playing?.toString() ?: ""))
+                        nav.navigate("sheet/newplaylist?ids=" + (subject?.id?.toString() ?: ""))
                     },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
@@ -767,6 +785,10 @@ private fun NaghamRoot() {
                         context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                     },
                     onOpenAlbum = cur?.let { track -> { nav.navigate("album/${track.albumId}") } },
+                    // A stream has no library track to add, so cur is what decides this row.
+                    onAddToPlaylist = cur?.let { track ->
+                        { nav.navigate("sheet/playlist?trackId=${track.id}") }
+                    },
                     // Already down, or on its way: the sheet offers the way back out instead, and
                     // nothing at all while the task is still running.
                     onDownload = playingId?.takeIf { !playingDownloaded && !playingDownloading }?.let { id ->
@@ -817,6 +839,14 @@ private fun NaghamRoot() {
                                 context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                             },
                         )
+                        if (target.trackId != 0L) {
+                            add(
+                                S.t_add_to_playlist to {
+                                    closeSheet()
+                                    nav.navigate("sheet/playlist?trackId=${target.trackId}")
+                                },
+                            )
+                        }
                         if (target.albumId != 0L) {
                             add(
                                 S.t_go_album to {

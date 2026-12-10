@@ -52,6 +52,12 @@ fun FoldersScreen(
     state: LibraryState,
     arabicDigits: Boolean,
     onPlay: (List<Track>, Int) -> Unit,
+    /**
+     * Opening a folder. The row used to start playing the folder's first track, which left the
+     * folder screen reachable only by typing its route; the folder is a place, so tapping it goes
+     * there. onPlay stays for the callers that still pass it.
+     */
+    onOpenFolder: (String) -> Unit = {},
     onRescan: () -> Unit,
     onBack: () -> Unit,
     onMore: () -> Unit = {},
@@ -120,8 +126,7 @@ fun FoldersScreen(
                     current = index == 0,
                     showDivider = index != shown.lastIndex,
                     onClick = {
-                        val tracks = library.tracks.filter { it.folder == folder.name }
-                        if (tracks.isNotEmpty()) onPlay(tracks, 0)
+                        if (folder.name.isNotBlank()) onOpenFolder(folder.name)
                     },
                 )
             }

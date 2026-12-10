@@ -253,6 +253,7 @@
     <string name="t_timer_set">سيتوقف التشغيل بعد %1$s</string>
     <string name="t_share">مشاركة</string>
     <string name="t_go_album">الانتقال إلى الألبوم</string>
+    <string name="t_add_to_playlist">إضافة إلى قائمة تشغيل</string>
     <string name="t_stream_note">الوصول إلى YouTube Music، الإصدار v0.13.2</string>
     <string name="t_stream_switch">البث من YouTube Music</string>
     <string name="t_stream_search">ابحث في YouTube Music</string>
