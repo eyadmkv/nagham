@@ -238,7 +238,10 @@ private fun withRendition(url: String, match: MatchResult, rendition: String): S
     (url.substring(0, match.range.first) + "/" + rendition + "." + match.groupValues[2] +
         url.substring(match.range.last + 1)).substringBefore('?')
 
-private val SIZE_HINT = Regex("w\\d+-h\\d+")
+// The negative lookahead is the point: a component like `w12-h34A` is not a size hint, and
+// rewriting its `w12-h34` half left a broken path behind. A hint is only a hint when the whole
+// component is one.
+private val SIZE_HINT = Regex("w\\d+-h\\d+(?![\\w])")
 private val PARAM_SIZE_HINT = Regex("=s\\d+")
 
 /** Artwork for a list row, one value for every row so they share a cache entry. */
