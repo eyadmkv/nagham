@@ -76,6 +76,7 @@ object MusicShelfParser {
             subscriberText = header?.let { subscriberCount(it) },
             listenersText = header?.let { runsText(it["monthlyListenerCount"]) },
             description = header?.let { runsText(it["description"]) },
+            pageArtist = header?.let { runsText(it["straplineTextOne"]) },
         )
     }
 
@@ -210,7 +211,9 @@ object MusicShelfParser {
         "view", "views", "viewer", "viewers", "subscriber", "subscribers", "audience",
         "listener", "listeners", "play", "plays",
         "مشاهدة", "مشاهد", "مشاهدات", "مشترك", "مشتركين", "مستمع", "مستمعين",
-        "تشغيل", "عمليات",
+        // "تشغيل" is the word YouTube uses for plays. Only it, not "عمليات" on its own: an artist
+        // can be called "2024 عمليات فنية", and a count is a number and its word, not either half.
+        "تشغيل",
     )
 
     /** True for a play or subscriber count: a fact about the row, never its album. */

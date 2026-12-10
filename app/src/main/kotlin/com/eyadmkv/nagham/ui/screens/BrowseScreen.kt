@@ -129,6 +129,11 @@ fun BrowseScreen(
     var aboutText by remember(browseId) { mutableStateOf(initialPage?.description) }
     var subscriberText by remember(browseId) { mutableStateOf(initialPage?.subscriberText) }
     var listenersText by remember(browseId) { mutableStateOf(initialPage?.listenersText) }
+    // The artist the page itself credits. An album page states it once, in the header, and never on
+    // a row, so a row with no artist of its own is drawn with this one. Kept apart from the page
+    // for the same reason as the artist's numbers above: a continuation carries rows and nothing
+    // else, and a later page must not wipe what the first one said.
+    var pageArtist by remember(browseId) { mutableStateOf(initialPage?.pageArtist) }
     // Only an artist page has the motion header, and only once the page has titles to prove a
     // same-named Apple artist against. A release page never asks.
     LaunchedEffect(browseId, kind, sectionList.size, songList.size) {
@@ -161,6 +166,7 @@ fun BrowseScreen(
                 aboutText = page.description ?: aboutText
                 subscriberText = page.subscriberText ?: subscriberText
                 listenersText = page.listenersText ?: listenersText
+                pageArtist = page.pageArtist ?: pageArtist
             }
             .onFailure { failure = it.toStreamFailure() }
     }
@@ -335,8 +341,9 @@ fun BrowseScreen(
                 val playing = player.title == song.title && player.title.isNotEmpty()
                 SearchResultRow(
                     title = song.title,
-                    subtitle = listOfNotNull(song.artist.takeIf { it.isNotBlank() }, song.album)
-                        .joinToString(" · "),
+                    subtitle = listOfNotNull(
+                        song.artist.takeIf { it.isNotBlank() } ?: pageArtist, song.album,
+                    ).joinToString(" · "),
                     artwork = song.thumbnailUrl ?: artwork,
                     duration = if (song.durationMs > 0) formatDuration(song.durationMs, arabicDigits) else null,
                     playing = playing && player.isPlaying,

@@ -128,7 +128,11 @@ fun AlbumScreen(
         val ordered = if (sortAz) tracks.sortedBy { it.title.lowercase() } else albumOrder
         val q = query.trim()
         if (q.isEmpty()) ordered
-        else ordered.filter { it.title.contains(q, true) || it.artist.contains(q, true) }
+        // The artist the row shows is the one a search for it has to find: a track with no artist
+        // of its own is drawn with the album's, so that is what its line is matched against.
+        else ordered.filter {
+            it.title.contains(q, true) || it.artist.ifBlank { album.artist }.contains(q, true)
+        }
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
