@@ -73,7 +73,13 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         lyricsTrackId = track.id
         _lyrics.value = null
         viewModelScope.launch {
-            val found = app.lyrics.forTrack(track)
+            // A failed cache read or write must not take the process with it: the player opens
+            // this lookup every time it is shown, so an error would crash it on every open.
+            // No lyrics is the answer in that case. Cancellation still stops the coroutine.
+            val found = runCatching { app.lyrics.forTrack(track) }.getOrElse { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                null
+            }
             if (lyricsTrackId == track.id) _lyrics.value = found
         }
     }

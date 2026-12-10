@@ -277,4 +277,5 @@ object S {
     val t_stream_unavailable: String get() = Localized.str(R.string.t_stream_unavailable)
     val t_stream_gone: String get() = Localized.str(R.string.t_stream_gone)
     val t_stream_no_audio: String get() = Localized.str(R.string.t_stream_no_audio)
+    val t_sleep_timer: String get() = Localized.str(R.string.t_sleep_timer)
 }

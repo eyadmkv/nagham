@@ -629,6 +629,7 @@ private fun NaghamRoot() {
                         context.startActivity(android.content.Intent.createChooser(send, S.t_share))
                     },
                     onOpenAlbum = cur?.let { track -> { nav.navigate("album/${track.albumId}") } },
+                    onOpenTimer = { nav.navigate("sheet/timer") },
                     onClose = { nav.popBackStack() },
                     topInset = topInset,
                 )

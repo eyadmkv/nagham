@@ -220,12 +220,18 @@ fun MoreSheet(
     player: PlayerUiState,
     onShare: () -> Unit,
     onOpenAlbum: (() -> Unit)?,
+    /**
+     * The sleep timer. The old player had it on its clock button; the ported player's transport
+     * has no such button, so the sheet is where it stays reachable.
+     */
+    onOpenTimer: (() -> Unit)? = null,
     onClose: () -> Unit,
     topInset: Dp = 0.dp,
 ) {
     val rows = buildList<Pair<String, () -> Unit>> {
         add(S.t_share to onShare)
         if (onOpenAlbum != null) add(S.t_go_album to onOpenAlbum)
+        if (onOpenTimer != null) add(S.t_sleep_timer to onOpenTimer)
     }
     PlayerSheet(title = S.s123, player = player, onClose = onClose, sheetHeight = (96 + rows.size * 52).dp, topInset = topInset) {
         Spacer(Modifier.height(2.dp))
