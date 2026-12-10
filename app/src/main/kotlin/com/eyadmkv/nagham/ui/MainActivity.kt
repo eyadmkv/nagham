@@ -590,16 +590,17 @@ private fun NaghamRoot() {
                 // loading to not loading between two frames, and a transition effect would never
                 // restart, leaving the request waiting on a scan that already gave up.
                 LaunchedEffect(state.scanned, state.scanAttempts, waitingForScan) {
-                    if (waitingForScan) {
-                        when {
-                            state.scanned -> {
-                                waitingForScan = false
-                                commit()
-                            }
-                            // The attempt this request waited on settled without succeeding, so
-                            // let the button answer again: the next tap retries the scan.
-                            state.scanAttempts > waitedFromAttempt -> waitingForScan = false
+                    if (!waitingForScan) return@LaunchedEffect
+                    when (scanWait(state.scanAttempts - waitedFromAttempt, state.scanned)) {
+                        ScanWait.Wait -> Unit
+                        ScanWait.Create -> {
+                            waitingForScan = false
+                            commit()
                         }
+                        // The attempt this request waited on did not settle as a success, or it
+                        // cannot be told apart from later ones: let the button answer again and
+                        // the next tap retries.
+                        ScanWait.Retry -> waitingForScan = false
                     }
                 }
                 NewPlaylistSheet(
