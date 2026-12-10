@@ -127,7 +127,13 @@ private fun NaghamRoot() {
     // Which source another screen asked the search tab for, and the screen's acknowledgement.
     var searchSourceRequest by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
     var playerSharedAxis by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    val currentTrack = state.library.tracks.firstOrNull { it.title == player.title }
+    // The track that is playing, found by the id the player itself holds rather than by its
+    // title: two files can share a name, and matching on the title showed the wrong artist,
+    // artwork and favourite star for the second one. A stream's id is a video id and matches no
+    // library row, so it falls back to nothing rather than to a same-titled file.
+    val currentTrack = player.mediaId?.let { id ->
+        state.library.tracks.firstOrNull { it.id.toString() == id }
+    }
     val currentTrackId = currentTrack?.id
     val cycleSort: () -> Unit = {
         vm.setSortOrder(when (prefs.sortOrder) { "title" -> "artist"; "artist" -> "recent"; else -> "title" })
