@@ -36,9 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -47,7 +45,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.eyadmkv.nagham.data.model.Album
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.playback.PlayerUiState
@@ -134,30 +131,6 @@ fun AlbumScreen(
     }
 
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-        // The cover's colour, washed and blurred behind the header.
-        if (album.artUri.isNotBlank()) {
-            Box(Modifier.fillMaxWidth().height(340.dp)) {
-                AsyncImage(
-                    model = album.artUri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    alpha = 0.32f,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to MaterialTheme.colorScheme.surface.copy(alpha = 0.40f),
-                                0.58f to MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                                1f to MaterialTheme.colorScheme.surface,
-                            ),
-                        ),
-                )
-            }
-        }
-
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = topInset)) {
             Row(
                 Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
@@ -301,7 +274,7 @@ fun AlbumScreen(
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp),
             )
             Text(
                 album.artist,
@@ -312,7 +285,7 @@ fun AlbumScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 24.dp, end = 24.dp, top = 4.dp)
+                    .padding(start = 24.dp, end = 24.dp)
                     .clickable(enabled = album.artist.isNotBlank()) { onOpenArtist(album.artist) },
             )
             Text(
@@ -322,11 +295,11 @@ fun AlbumScreen(
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp),
             )
 
             Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp),
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 15.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
