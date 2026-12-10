@@ -128,9 +128,19 @@ Nagham has twelve rows, not ninety.
 
 **استئناف من حيث توقفت is real now.** `PlaybackConnection` asks `prefs.resume` before it puts the
 saved queue back at launch, so off means the app opens with an empty player instead of where it
-left off. Off also stops the queue being written down at all, and drops a snapshot saved while it
-was on: a switch that says the app does not keep where you stopped should not keep the tracks and
-URIs either. It was the one switch worth keeping rather than deleting.
+left off. It was the one switch worth keeping rather than deleting.
+
+Off also stops the queue being remembered, not only restored: `PlaybackConnection` mirrors the
+switch, `checkpoint` writes nothing while it is off, and turning it off drops a snapshot saved
+while it was on. The reason is that a snapshot kept while the switch is off is one the person
+cannot reach: the player starts empty, so the Queue screen that holds Clear cannot be opened, and
+the tracks and URIs sit on disk with no way to discard them.
+
+**Turning it back on starts from an empty player, not the last song.** That is the intended
+consequence of the paragraph above, not a bug: nothing was written down while the switch was off,
+so there is nothing to come back to. The decision lives in this file; reverting it means keeping
+the write and dropping only the restore, which is one commit (`PlaybackConnection.checkpoint` and
+the `settings.flow` collector beside it).
 
 **The fold.** The list is longer than one screen — التحديثات and the version line sit below it —
 and it scrolls, which `settingsScrollsToLastRow` proves. `settingsSwitchesAreWired` proves each
