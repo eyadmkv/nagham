@@ -43,6 +43,9 @@ import com.eyadmkv.nagham.data.model.Folder
 import com.eyadmkv.nagham.data.model.Library
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.prefs.Prefs
+import com.eyadmkv.nagham.data.prefs.SearchEntry
+import com.eyadmkv.nagham.data.prefs.SearchEntryKind
+import com.eyadmkv.nagham.data.prefs.SearchSource
 import com.eyadmkv.nagham.playback.PlayerUiState
 import com.eyadmkv.nagham.ui.LibraryState
 import com.eyadmkv.nagham.ui.S
@@ -811,6 +814,58 @@ class ScreenshotTest {
                 topInset = 26.dp,
                 bottomPadding = 174.dp,
             )
+        }
+    }
+
+    /**
+     * The idle search, against the approved mockup `55-search-recents.png`.
+     *
+     * The recents are the app's own store, not something the screen is handed, so this seeds it
+     * with exactly the rows the mockup draws - same titles, second lines, kinds and artwork -
+     * and clears it again after the capture. Without the seed the screen draws the same idle
+     * layout with no rows under it, and the comparison would be measuring the fixture rather
+     * than the screen.
+     */
+    @Test
+    fun searchIdle() {
+        val history = com.eyadmkv.nagham.NaghamApp.instance.searchHistory
+        // record() puts each entry at the top, so the mockup's order is seeded from the bottom.
+        listOf(
+            SearchEntry("syrr-fadq", SearchEntryKind.TRACK, SearchSource.YOUTUBE, "الفقد", "مريم صالح", art("syrr")),
+            SearchEntry("omk", SearchEntryKind.ALBUM, SearchSource.YOUTUBE, "أمك", "ألبوم · مريم صالح", art("omk")),
+            SearchEntry("syrr", SearchEntryKind.ALBUM, SearchSource.YOUTUBE, "سِر", "ألبوم · مريم صالح", art("syrr")),
+            SearchEntry("mzika", SearchEntryKind.TRACK, SearchSource.YOUTUBE, "مزيكا وخوف", "مريم صالح", art("lekhfa")),
+            SearchEntry("maryam", SearchEntryKind.ARTIST, SearchSource.YOUTUBE, "مريم صالح", "فنان · ٥٫٢ مليون مستمع شهريًا", art("lekhfa")),
+        ).forEach(history::record)
+        try {
+            shot("03-search-idle") {
+                NaghamScaffold(
+                    active = Destination.Search,
+                    player = player,
+                    onSelect = {},
+                    onTogglePlay = {},
+                    onNext = {},
+                    onOpenPlayer = {},
+                    bottomInset = 22.dp,
+                ) {
+                    SearchScreen(
+                        state = state,
+                        player = player,
+                        arabicDigits = true,
+                        streamingEnabled = true,
+                        onPlayLocal = { _, _ -> },
+                        onPlayStream = { _, _ -> },
+                        onDownload = {},
+                        onOpenAlbum = {},
+                        onOpenBrowse = {},
+                        onMore = {},
+                        topInset = 26.dp,
+                        bottomPadding = 174.dp,
+                    )
+                }
+            }
+        } finally {
+            history.clear()
         }
     }
 
