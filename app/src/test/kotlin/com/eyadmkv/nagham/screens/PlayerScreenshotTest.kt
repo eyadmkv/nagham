@@ -16,6 +16,7 @@ import com.eyadmkv.nagham.data.lyrics.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricWord
 import com.eyadmkv.nagham.data.lyrics.Lyrics
 import com.eyadmkv.nagham.data.lyrics.LyricsSource
+import com.eyadmkv.nagham.data.lyrics.asPaneLines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -239,7 +240,7 @@ class PlayerScreenshotTest {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 SyncedLyricsPanel(
-                    lines = arabicLyrics.lines,
+                    lines = arabicLyrics.asPaneLines(),
                     trackKey = "local:1",
                     position = position,
                     looking = false,
@@ -258,7 +259,7 @@ class PlayerScreenshotTest {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 SyncedLyricsPanel(
-                    lines = arabicLyrics.lines,
+                    lines = arabicLyrics.asPaneLines(),
                     trackKey = "local:1",
                     position = position,
                     looking = false,
