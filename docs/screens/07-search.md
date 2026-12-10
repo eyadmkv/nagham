@@ -68,8 +68,10 @@ then albums, then artists, each under a section head.
 1. **Empty field (the first mockup).** Source switch, then `آخر ما بحثت عنه` with up to twenty
    rows and `مسح`. With no history the head is still there and the list is empty: the screen
    says what it is for rather than showing a blank page under a field.
-2. **Typing, not submitted.** The previous results stay on screen; nothing is thrown away
-   because a letter was added. The keyboard's search key submits.
+2. **Typing, not submitted.** With YouTube selected the previous results stay on screen;
+   nothing is thrown away because a letter was added, and the keyboard's search key submits.
+   With Library selected the results follow every keystroke: it is a filter over what is
+   already on the phone, so there is nothing to submit and nothing to wait for.
 3. **Loading a first page.** The filter row is already there, and a 20dp spinner sits under it
    where the results will be. The list does not jump when they arrive.
 4. **Results (the second mockup).** Sections in this order: songs, albums, artists, playlists.
@@ -99,7 +101,8 @@ then albums, then artists, each under a section head.
 ## Interactions
 
 - Tap the field: keyboard opens, the hint gives way to the caret.
-- Type: the field updates; nothing else moves until the search is submitted.
+- Type: the field updates. With YouTube selected nothing else moves until the search is
+  submitted; with Library selected the results narrow on every keystroke.
 - Tap the search glyph or the keyboard's search key: runs the query in the current source.
 - Tap the clear button: empties the field, drops the results, and returns to the source switch
   and the recents.
