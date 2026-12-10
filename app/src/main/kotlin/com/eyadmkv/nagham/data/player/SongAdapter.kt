@@ -1,6 +1,8 @@
 /*
  * Lifted from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
  * Modified for Nagham on 2026-12-10: written for Nagham: this is the seam, and it has no BitChord original. It turns a MediaStore Track and a RemoteSong into the player's Song.
+ * Nagham modification: the duration text is formatted with Locale.ROOT, so it stays Latin digits on an
+ * Arabic device and parses back through `durationMillis`.
  * Nagham is GPL-3.0 as well, so this file stays under that licence and the corresponding
  * source ships with every build (docs/RELEASING.md).
  */
@@ -8,6 +10,7 @@ package com.eyadmkv.nagham.data.player
 
 import com.eyadmkv.nagham.data.model.Track
 import com.eyadmkv.nagham.data.streaming.RemoteSong
+import java.util.Locale
 
 /**
  * The seam between Nagham's two kinds of track and the player's own [Song].
@@ -109,6 +112,13 @@ object SongAdapter {
         val h = total / 3600
         val m = (total % 3600) / 60
         val s = total % 60
-        return if (h > 0) String.format("%d:%02d:%02d", h, m, s) else String.format("%d:%02d", m, s)
+        // Locale.ROOT, because the doc above says Latin digits and the device locale disagrees:
+        // with ar-EG as the default, "%d" formats 185000ms as ٣:٠٥, and every caller that parses
+        // this string back (durationMillis) then reads it as no duration at all.
+        return if (h > 0) {
+            String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+        } else {
+            String.format(Locale.ROOT, "%d:%02d", m, s)
+        }
     }
 }
