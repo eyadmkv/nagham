@@ -145,6 +145,26 @@ class MusicShelfParserTest {
         assertThat(MusicShelfParser.isCountLabel("Nour El Ain")).isFalse()
         // A name that merely contains one of the words is a name, not a count.
         assertThat(MusicShelfParser.isCountLabel("The Interview Show")).isFalse()
+        assertThat(MusicShelfParser.isCountLabel("The Interview Show 2024")).isFalse()
+    }
+
+    @Test
+    fun `a numeric artist name survives the duration check`() {
+        val withDuration = MusicShelfParser.parse(songRow("Song", " • ", "311", " • ", "3:41")).songs.single()
+        val alone = MusicShelfParser.parse(songRow("311")).songs.single()
+
+        assertThat(withDuration.artist).isEqualTo("311")
+        assertThat(withDuration.album).isNull()
+        assertThat(withDuration.durationMs).isEqualTo(221_000L)
+        assertThat(alone.artist).isEqualTo("311")
+    }
+
+    @Test
+    fun `an album called Live is an album`() {
+        val song = MusicShelfParser.parse(songRow("Amr Diab", " • ", "Live", " • ", "3:41")).songs.single()
+
+        assertThat(song.artist).isEqualTo("Amr Diab")
+        assertThat(song.album).isEqualTo("Live")
     }
 
     @Test

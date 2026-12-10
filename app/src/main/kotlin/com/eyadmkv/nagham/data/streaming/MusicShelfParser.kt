@@ -118,10 +118,17 @@ object MusicShelfParser {
         if (title.isEmpty()) return null
 
         val parts = texts.getOrNull(1).orEmpty().split("•").map { it.trim() }.filter { it.isNotEmpty() }
-        val durationMs = parts.lastOrNull()?.let { duration(it) } ?: 0L
-        // The column opens with the result type ("Song • Amr Diab • Nour El Ain • 3:41"). Read
-        // as it comes, that type is the artist, and the player prints "Song" under the title.
-        val named = parts.filter { duration(it) == null && !isTypeLabel(it) && !isCountLabel(it) }
+        // A duration is the "3:41" that closes the column, and only that: a bare number parses as
+        // seconds, and an artist can be called "311".
+        val durationMs = parts.lastOrNull()?.takeIf { it.contains(':') }?.let { duration(it) } ?: 0L
+        // The kind of result opens the column ("Song • Amr Diab • Nour El Ain • 3:41"), and only
+        // there is a word a label: an album called "Live" is an album. Read as it comes, the label
+        // is the artist, and the player prints "Song" under the title.
+        val named = parts.filterIndexed { index, part ->
+            val closesAsDuration = index == parts.lastIndex && durationMs > 0L
+            val opensAsType = index == 0 && isTypeLabel(part)
+            !closesAsDuration && !opensAsType && !isCountLabel(part)
+        }
         val artist = named.firstOrNull().orEmpty()
         val album = named.getOrNull(1)
 
@@ -178,9 +185,9 @@ object MusicShelfParser {
     /** True for a play or subscriber count: a fact about the row, never its album. */
     fun isCountLabel(value: String): Boolean {
         val text = value.trim().lowercase()
-        // A count always carries a number, and the words on their own are too easy to meet by
-        // accident: a channel called "The Interview Show" contains "view".
-        if (text.none { it.isDigit() }) return false
+        // A count is a number and its word together: "10M views", "56 مليون مشاهدة". Starting
+        // with the number is what keeps a name like "The Interview Show 2024" out of it.
+        if (text.isEmpty() || !text[0].isDigit()) return false
         return countWords.any { text.contains(it) }
     }
 
