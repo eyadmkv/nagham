@@ -888,7 +888,7 @@ private fun NaghamRoot() {
                         add(TimerChoice("45", S.s064))
                         // End of album needs an album. A streamed track has none, so the choice is
                         // absent rather than a row that cannot end anything.
-                        if (player.album.isNotBlank()) add(TimerChoice("album", S.s255))
+                        if (player.album?.isNotBlank() == true) add(TimerChoice("album", S.s255))
                         add(TimerChoice("off", S.s061))
                     }.map { it.copy(selected = sleepChoice == it.id) },
                     onSelect = { choice ->

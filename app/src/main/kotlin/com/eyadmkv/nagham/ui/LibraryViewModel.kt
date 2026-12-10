@@ -297,8 +297,33 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
         }
     }
 
-    fun removeFromPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {
-        app.database.dao().removeTrack(playlistId, trackId)
+    fun addToPlaylist(playlistId: Long, trackId: Long) = addTracksToPlaylist(playlistId, listOf(trackId))
+
+    /**
+     * Appends every track in one transaction. Positions are read and written inside the same
+     * serialized block, so two adds can never allocate the same position and a whole album
+     * lands or none of it does.
+     */
+    fun addTracksToPlaylist(playlistId: Long, trackIds: List<Long>) = viewModelScope.launch {
+        if (trackIds.isEmpty()) return@launch
+        val dao = app.database.dao()
+        app.database.withTransaction {
+            // A playlist deleted between the tap and this write takes nothing with it.
+            if (dao.playlistExists(playlistId) == 0) return@withTransaction
+            var next = dao.lastPosition(playlistId) + 1
+            dao.upsertPlaylistTracks(
+                trackIds.map { trackId ->
+                    com.eyadmkv.nagham.data.db.PlaylistTrackEntity(
+                        playlistId = playlistId,
+                        position = next++,
+                        trackId = trackId,
+                    )
+                },
+            )
+        }
+    }
+
+    fun removeFromPlaylist(playlistId: Long, trackId: Long) = viewModelScope.launch {        app.database.dao().removeTrack(playlistId, trackId)
     }
 
     fun deletePlaylist(id: Long) = viewModelScope.launch {
