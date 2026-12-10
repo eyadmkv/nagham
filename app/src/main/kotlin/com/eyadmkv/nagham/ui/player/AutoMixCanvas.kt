@@ -290,7 +290,12 @@ internal fun rememberAutoMixCanvasPair(
                             ?.nowPlayingRendition(fullWindow) ?: return@launch
                         if (sealed || active !== tracks || !tracks.beforeIncomingDeadline(feed.value)) return@launch
                         tracks.incomingClip = tracks.pinnedClip?.takeIf { it.url == clip.url } ?: clip
-                        if (clip.url == tracks.pinnedClip?.url) tracks.incomingReady = true
+                        // A shared clip means the incoming surface is drawing the outgoing one's
+                        // Canvas: if that surface has stopped, the clip is no longer live and
+                        // sealing on it took a dead surface into the dissolve.
+                        if (clip.url == tracks.pinnedClip?.url && tracks.outgoingReady) {
+                            tracks.incomingReady = true
+                        }
                     }
                 }
                 val tracks = active ?: return@collect
