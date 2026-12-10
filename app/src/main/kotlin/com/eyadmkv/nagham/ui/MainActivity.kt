@@ -905,7 +905,6 @@ private fun NaghamRoot() {
                     onShuffle = { vm.playbackConnection().toggleShuffle() },
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
                     onLyrics = { nav.navigate("sheet/lyrics") },
-                    onQueue = { nav.navigate("queue") },
                     // The lifted queue panel acts on the session's queue by index: a row plays
                     // that entry, a remove or a move edits the queue the session is holding, and
                     // clear stops playback and leaves nothing to resume.

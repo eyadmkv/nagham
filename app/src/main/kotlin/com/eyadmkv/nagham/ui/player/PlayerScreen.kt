@@ -45,7 +45,6 @@ fun PlayerScreen(
     onShuffle: () -> Unit,
     onRepeat: () -> Unit,
     onLyrics: () -> Unit = {},
-    onQueue: () -> Unit = {},
     onJumpToQueue: (Int) -> Unit = {},
     onRemoveFromQueue: (Int) -> Unit = {},
     onMoveInQueue: (Int, Int) -> Unit = { _, _ -> },
