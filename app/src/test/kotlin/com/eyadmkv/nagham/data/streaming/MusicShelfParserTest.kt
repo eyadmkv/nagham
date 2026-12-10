@@ -143,9 +143,30 @@ class MusicShelfParserTest {
         assertThat(MusicShelfParser.isCountLabel("7.2 مليون مشاهدة")).isTrue()
         assertThat(MusicShelfParser.isCountLabel("113 ألف مشاهدة")).isTrue()
         assertThat(MusicShelfParser.isCountLabel("Nour El Ain")).isFalse()
+        assertThat(MusicShelfParser.isCountLabel("106 مليون مشاهد شهريًا")).isTrue()
+        assertThat(MusicShelfParser.isCountLabel("12.6M monthly audience")).isTrue()
         // A name that merely contains one of the words is a name, not a count.
         assertThat(MusicShelfParser.isCountLabel("The Interview Show")).isFalse()
         assertThat(MusicShelfParser.isCountLabel("The Interview Show 2024")).isFalse()
+        assertThat(MusicShelfParser.isCountLabel("2024 Interview Show")).isFalse()
+    }
+
+    @Test
+    fun `a name that starts with a number is still the artist`() {
+        val song = MusicShelfParser.parse(songRow("2024 Interview Show", " • ", "3:41")).songs.single()
+
+        assertThat(song.artist).isEqualTo("2024 Interview Show")
+        assertThat(song.album).isNull()
+        assertThat(song.durationMs).isEqualTo(221_000L)
+    }
+
+    @Test
+    fun `a track that has not started yet still closes the column`() {
+        val song = MusicShelfParser.parse(songRow("Amr Diab", " • ", "0:00")).songs.single()
+
+        assertThat(song.artist).isEqualTo("Amr Diab")
+        assertThat(song.album).isNull()
+        assertThat(song.durationMs).isEqualTo(0L)
     }
 
     @Test
