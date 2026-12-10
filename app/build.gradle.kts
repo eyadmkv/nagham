@@ -20,16 +20,21 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-// The commit the screenshot harness stamps its renders with. A render set that cannot say which
-// commit drew it is one the conformance script refuses to check, so an unknown answer has to be
-// sayable rather than silently absent.
+// The commit the screenshot harness stamps its renders with, and whether the tree it drew from
+// was clean. A render set that cannot say which commit drew it is one the conformance script
+// refuses to check, so an unknown answer has to be sayable rather than silently absent.
 val gitSha: String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrDefault("")
-val gitDirty: Boolean = runCatching {
-    providers.exec { commandLine("git", "status", "--porcelain") }
-        .standardOutput.asText.get().trim().isNotEmpty()
-}.getOrDefault(false)
+// Three answers, not two: a status read that fails must not look like a clean tree. Untracked
+// files are asked for explicitly, because status.showUntrackedFiles=no in someone's config would
+// otherwise hide a new source file and stamp the renders clean.
+val gitState: String = runCatching {
+    val status = providers.exec {
+        commandLine("git", "status", "--porcelain", "--untracked-files=all")
+    }.standardOutput.asText.get().trim()
+    if (status.isEmpty()) "clean" else "dirty"
+}.getOrDefault("unknown")
 
 android {
     namespace = "com.eyadmkv.nagham"
@@ -118,7 +123,13 @@ android {
                 // from was clean. Empty means git could not be read, which the stamp says out
                 // loud instead of guessing a revision.
                 it.systemProperty("nagham.gitSha", gitSha)
-                it.systemProperty("nagham.gitDirty", gitDirty.toString())
+                it.systemProperty("nagham.gitState", gitState)
+                // The screenshots are a declared output, so deleting build/screens makes the task
+                // out of date and draws them again instead of leaving the check with no stamp.
+                it.outputs.dir(it.project.layout.buildDirectory.dir("screens"))
+                // And the task is never restored from cache: a cached run would hand the check a
+                // stamp from whichever commit filled the cache.
+                it.outputs.cacheIf { false }
             }
         }
     }

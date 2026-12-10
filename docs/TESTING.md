@@ -34,10 +34,16 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   the tree was clean, and the list of screens it drew. `--check` refuses a render set it cannot
   tie to HEAD, and says which case it hit, because a render drawn at an earlier revision can sit
   inside the pixel threshold and pass while showing the wrong screen. The cases are: no stamp,
-  an unreadable stamp, a dirty tree, an unreadable git, or a different commit. Each message says
-  to run the tests again rather than printing a diff. `--allow-stale-renders` measures anyway
-  and prints that the result proves nothing about HEAD; it is for a local look at a tree that is
-  not ready to commit.
+  an unreadable stamp, a dirty tree, a tree whose cleanliness could not be read, an unreadable
+  git, or a different commit. Each message says to run the tests again rather than printing a
+  diff. `--allow-stale-renders` measures anyway and prints that the result proves nothing about
+  HEAD; it is for a local look at a tree that is not ready to commit.
+- Cleanliness has three answers, not two. `git status --porcelain --untracked-files=all` is asked
+  for untracked files explicitly, because a `status.showUntrackedFiles=no` config would otherwise
+  hide a new source file, and a status read that fails is stamped as unknown rather than clean.
+- `build/screens` is a declared output of the test task, so deleting it makes the task out of
+  date instead of leaving the check with no stamp, and the task is never restored from the build
+  cache: a cached run would hand the check a stamp from whichever commit filled the cache.
 - `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
   reference for that screen, measures the share of pixels that differ by more than 10 levels on
   any channel, and writes a side-by-side, a diff and the numbers into

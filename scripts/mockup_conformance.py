@@ -88,7 +88,8 @@ def render_stamp_refusal():
     if not os.path.exists(STAMP):
         return (
             "the renders carry no stamp: nothing recorded which commit drew them. Run the "
-            "screenshot tests again, then check."
+            "screenshot tests again, then check. If you have just deleted the renders, Gradle "
+            "may still consider the test task up to date: force it with --rerun-tasks."
         )
     try:
         with open(STAMP, encoding="utf-8") as f:
@@ -100,8 +101,16 @@ def render_stamp_refusal():
         )
 
     commit = (stamp.get("commit") or "").strip()
+    dirty = stamp.get("dirty")
     head = git_head()
-    if stamp.get("dirty"):
+    if dirty is None:
+        return (
+            "the renders do not say whether the tree they were drawn from was clean: git status "
+            "could not be read when the tests ran, so a local change cannot be ruled out. Run the "
+            "screenshot tests again from a working git checkout, or pass --allow-stale-renders "
+            "for a local look that proves nothing about HEAD."
+        )
+    if dirty:
         return (
             "the renders were drawn from a working tree with uncommitted changes%s, so they are "
             "no revision's screens and nothing here can be checked against HEAD. Commit them and "

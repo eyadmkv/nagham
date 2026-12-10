@@ -222,13 +222,19 @@ class ScreenshotTest {
         @AfterClass
         fun writeRenderStamp() {
             val commit = System.getProperty("nagham.gitSha").orEmpty()
-            val dirty = System.getProperty("nagham.gitDirty") == "true"
+            // clean, dirty, or unknown: a status read that failed is its own answer and is
+            // stamped as null rather than as a clean tree.
+            val dirtyJson = when (System.getProperty("nagham.gitState").orEmpty()) {
+                "clean" -> "false"
+                "dirty" -> "true"
+                else -> "null"
+            }
             val commitJson = if (commit.isEmpty()) "null" else "\"$commit\""
             val shots = synchronized(drawn) { drawn.toList() }.sorted()
             val stamp = buildString {
                 appendLine("{")
                 appendLine("  \"commit\": $commitJson,")
-                appendLine("  \"dirty\": $dirty,")
+                appendLine("  \"dirty\": $dirtyJson,")
                 appendLine("  \"drawn_at\": \"${java.time.Instant.now()}\",")
                 appendLine("  \"shots\": [${shots.joinToString(", ") { "\"$it\"" }}]")
                 appendLine("}")
