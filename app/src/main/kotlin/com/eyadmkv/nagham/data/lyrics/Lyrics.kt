@@ -32,6 +32,21 @@ enum class LyricsSource(val id: String, val label: String, val creditUrl: String
     Megalobiz("megalobiz", "Megalobiz", "megalobiz.com"),
     BetterLyrics("betterlyrics", "Better Lyrics", null),
     LyricsPlus("lyricsplus", "LyricsPlus", null),
+    ;
+
+    companion object {
+        /** The providers in the order the listener put them, any new one slotted in place. */
+        fun ordered(saved: List<LyricsSource>): List<LyricsSource> {
+            val offered = entries
+            val result = saved.filter { it in offered }.distinct().toMutableList()
+            offered.forEachIndexed { index, source ->
+                if (source in result) return@forEachIndexed
+                val before = offered.subList(0, index).lastOrNull { it in result }
+                result.add(before?.let { result.indexOf(it) + 1 } ?: 0, source)
+            }
+            return result
+        }
+    }
 }
 
 /**

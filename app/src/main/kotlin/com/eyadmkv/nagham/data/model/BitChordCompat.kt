@@ -18,20 +18,12 @@ typealias LikeStatus = com.eyadmkv.nagham.data.player.LikeStatus
 typealias PlaybackSourceType = com.eyadmkv.nagham.data.player.PlaybackSourceType
 typealias PlayerTheme = com.eyadmkv.nagham.data.player.PlayerTheme
 typealias LastPlayerScreen = com.eyadmkv.nagham.data.player.LastPlayerScreen
-typealias LyricLine = com.eyadmkv.nagham.data.lyrics.LyricLine
+typealias LyricLine = com.eyadmkv.nagham.data.lyrics.pane.LyricLine
 typealias LyricsSource = com.eyadmkv.nagham.data.lyrics.LyricsSource
 
 /** The artwork sizes the copied screens ask for, at the names they were written against. */
-val PLAYER_ART_PX: Int = com.eyadmkv.nagham.data.player.PLAYER_ART_PX
-val ROW_ART_PX: Int = com.eyadmkv.nagham.data.player.ROW_ART_PX
-val CARD_ART_PX: Int = com.eyadmkv.nagham.data.player.CARD_ART_PX
-val PLAYER_ART_MEMORY_CACHE_KEY_EXTRA: String =
+const val PLAYER_ART_PX: Int = com.eyadmkv.nagham.data.player.PLAYER_ART_PX
+const val ROW_ART_PX: Int = com.eyadmkv.nagham.data.player.ROW_ART_PX
+const val CARD_ART_PX: Int = com.eyadmkv.nagham.data.player.CARD_ART_PX
+const val PLAYER_ART_MEMORY_CACHE_KEY_EXTRA: String =
     com.eyadmkv.nagham.data.player.PLAYER_ART_MEMORY_CACHE_KEY_EXTRA
-
-/**
- * Kotlin cannot alias an extension function, so these forward to Nagham's own. One implementation,
- * two names.
- */
-fun Song.artworkAt(px: Int): String? = com.eyadmkv.nagham.data.player.artworkAt(this, px)
-
-fun Song.durationMillis(): Long = com.eyadmkv.nagham.data.player.durationMillis(this)

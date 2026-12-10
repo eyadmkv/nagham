@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource as androidPainterResource
+import androidx.compose.ui.res.vectorResource
 
 @Composable
 fun painterResource(id: Int): Painter = androidPainterResource(id)

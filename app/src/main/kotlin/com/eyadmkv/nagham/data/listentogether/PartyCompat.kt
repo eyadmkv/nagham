@@ -12,4 +12,6 @@ data class PartyMember(
     /** BitChord's name for [id]; the members sheet reads it. */
     val memberId: String = id,
     val avatarUrl: String? = null,
+    /** Whether the member is holding a socket. Nagham has no party server, so never. */
+    val connected: Boolean = false,
 )

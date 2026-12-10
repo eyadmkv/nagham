@@ -49,12 +49,12 @@ data class MixBlend(
      * — after any beatmatch stretch and the listener's own speed — or 0 when
      * neither track's tempo is known.
      */
-    val beatMs: Float,
+    override val beatMs: Float,
     /** A `System.nanoTime()` at which a beat landed; with [beatMs], places every other one. */
-    val beatAnchorNanos: Long,
+    override val beatAnchorNanos: Long,
     /** Whether the blend is playing rather than paused; a paused blend holds still. */
-    val playing: Boolean,
-)
+    override val playing: Boolean,
+) : com.eyadmkv.nagham.data.player.MixBlend
 
 /**
  * One side of an Automix blend as the mix popup draws it: the track's card and

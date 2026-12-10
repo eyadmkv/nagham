@@ -51,7 +51,7 @@ import coil3.size.Scale
 import com.eyadmkv.nagham.data.model.CARD_ART_PX
 import com.eyadmkv.nagham.data.model.QueueEntryIdentity
 import com.eyadmkv.nagham.data.model.ROW_ART_PX
-import com.eyadmkv.nagham.data.model.artworkAt
+import com.eyadmkv.nagham.data.player.artworkAt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

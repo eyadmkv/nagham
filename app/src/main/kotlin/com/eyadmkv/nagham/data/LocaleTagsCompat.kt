@@ -18,4 +18,8 @@ object LocaleTags {
             else -> t.ifBlank { "en" }
         }
     }
+
+    /** Whether a tag names Chinese at all, which the lyrics pane treats differently. */
+    fun isChineseTag(tag: String): Boolean =
+        tag.trim().replace('_', '-').lowercase().startsWith("zh")
 }

@@ -25,7 +25,7 @@ import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import com.eyadmkv.nagham.data.model.CARD_ART_PX
-import com.eyadmkv.nagham.data.model.artworkAt
+import com.eyadmkv.nagham.data.player.artworkAt
 import com.eyadmkv.nagham.ui.player.PlayerPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -18,6 +18,9 @@ import androidx.compose.ui.unit.dp
 /** The page inset every list and sheet keeps to. */
 val PAGE_GUTTER = 16.dp
 
+/** The width of one card in a shelf. */
+val SHELF_CARD_WIDTH = 150.dp
+
 /** Share of the row a page of tracks takes, so the next page peeks in past it. */
 private const val TRACK_COLUMN_FRACTION = 0.88f
 

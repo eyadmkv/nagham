@@ -65,10 +65,14 @@ data class Song(
     val setVideoId: String? = null,
     /** The source's own quality label, which Nagham's stream picker does not report. */
     val sourceQuality: String? = null,
+    /** Whether the source called its stream the hi-res tier, which Nagham does not report. */
+    val sourceHiRes: Boolean = false,
     /** Names the album, which [albumId] alone cannot. */
     val albumName: String? = null,
     /** A music-video upload rather than a catalogue track. */
     val isVideo: Boolean = false,
+    /** Whether this row came from a video; Nagham only knows whether it plays as one. */
+    val isVideoOrigin: Boolean = isVideo,
     /** Which queue tier this track belongs to in the playback timeline. */
     val queueTier: QueueTier = QueueTier.CONTEXT,
     /** Queue-entry identity assigned when the track entered the queue; preserved across restores. */
