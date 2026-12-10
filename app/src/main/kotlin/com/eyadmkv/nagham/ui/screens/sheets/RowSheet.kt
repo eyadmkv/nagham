@@ -65,7 +65,9 @@ fun RowSheet(
     topInset: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+    // No surface of its own: the sheet is drawn over the search results, which stay visible
+    // through the scrim, the way the reference shows them.
+    Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(top = topInset)) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),

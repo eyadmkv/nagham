@@ -649,11 +649,10 @@ private fun NaghamRoot() {
                             it.state == com.eyadmkv.nagham.download.DownloadState.Done
                     }
                     // Every action closes the sheet first: the sheet is a route, so an action
-                    // that navigates has to leave it before it pushes anything.
-                    val closeSheet: () -> Unit = {
-                        rowTarget = null
-                        nav.popBackStack()
-                    }
+                    // that navigates has to leave it before it pushes anything. The target is
+                    // left as it is: clearing it here recomposes the sheet with nothing to show
+                    // while it animates out, and its own effect pops a second time.
+                    val closeSheet: () -> Unit = { nav.popBackStack() }
                     val actions = buildList<Pair<String, () -> Unit>> {
                         if (song != null && !downloaded) {
                             add(S.t_download_song() to { closeSheet(); vm.download(song) })
@@ -687,10 +686,7 @@ private fun NaghamRoot() {
                     RowSheet(
                         target = target,
                         actions = actions,
-                        onClose = {
-                            rowTarget = null
-                            nav.popBackStack()
-                        },
+                        onClose = { nav.popBackStack() },
                         topInset = topInset,
                     )
                 }

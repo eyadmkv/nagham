@@ -410,7 +410,9 @@ class LibraryViewModel(private val app: NaghamApp) : ViewModel() {
     /** A file name a filesystem will take: the two names, no separators, bounded length. */
     private fun fileName(song: com.eyadmkv.nagham.data.streaming.RemoteSong): String {
         val raw = listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString(" - ")
-        return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(120)
+        // 60 characters, not 120: Arabic is two bytes a letter in UTF-8, and the id and the
+        // temporary suffix have to fit inside the 255-byte limit on a file name as well.
+        return raw.replace(Regex("""[/\\:*?"<>|\u0000-\u001F]"""), "_").trim().take(60)
             .ifBlank { song.videoId }
     }
 

@@ -71,7 +71,9 @@ class SearchHistory(private val context: Context) {
     private val key = stringPreferencesKey("recent")
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = ListSerializer(SearchEntry.serializer())
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // One writer at a time, in the order the taps happened: two jobs on the shared IO pool can
+    // reach DataStore in either order, and a remove followed by a record would then be undone.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     private val _recent = MutableStateFlow<List<SearchEntry>>(emptyList())
 

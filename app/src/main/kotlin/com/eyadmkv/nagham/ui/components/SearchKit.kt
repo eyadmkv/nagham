@@ -1,6 +1,7 @@
 package com.eyadmkv.nagham.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -171,7 +173,9 @@ fun PillSegmentedControl(
         // the track's own fill would be eaten away with it.
         // The fade only when there is something past the edge: with the five filters fitting at
         // 360dp the row is not scrolling, and a fade would dim a label that is fully visible.
-        val overflow = scrolls && (scrollState.canScrollForward || scrollState.canScrollBackward)
+        // Only while there is more in the trailing direction. At the end of the scroll the last
+        // label is fully in view and must not be dimmed by a mask for content that is behind it.
+        val overflow = scrolls && scrollState.canScrollForward
         Box(Modifier.fillMaxSize().then(if (overflow) Modifier.fadeTrailing(28.dp) else Modifier)) {
             Row(
                 Modifier
@@ -205,7 +209,13 @@ fun PillSegmentedControl(
                             .height(34.dp)
                             .clip(RoundedCornerShape(17.dp))
                             .background(fill)
-                            .clickable { if (!on) onSelect(index) }
+                            // Selectable rather than clickable: the selected option is then part
+                            // of what a screen reader announces, not just a different colour.
+                            .selectable(
+                                selected = on,
+                                role = Role.Tab,
+                                onClick = { if (!on) onSelect(index) },
+                            )
                             // 9dp, not 18: the search screen's five filters have to be all
                             // visible at 360dp, and the scroll below is the fallback for labels
                             // that are longer than Arabic's, not the way to reach the fifth.

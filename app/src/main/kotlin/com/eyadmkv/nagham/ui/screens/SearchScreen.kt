@@ -41,6 +41,7 @@ import com.eyadmkv.nagham.data.prefs.SearchSource
 import com.eyadmkv.nagham.data.streaming.BrowseKind
 import com.eyadmkv.nagham.data.streaming.RemoteBrowse
 import com.eyadmkv.nagham.data.streaming.RemotePage
+import com.eyadmkv.nagham.data.streaming.LocalFirst
 import com.eyadmkv.nagham.data.streaming.RemoteSong
 import com.eyadmkv.nagham.data.streaming.SearchFilter
 import com.eyadmkv.nagham.data.streaming.StreamFailure
@@ -185,7 +186,7 @@ fun SearchScreen(
         }
     }
 
-    fun run(text: String, next: SearchFilter = currentFilter) {
+    fun run(text: String, next: SearchFilter = currentFilter, on: Source = activeSource) {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         keyboard?.hide()
@@ -196,7 +197,7 @@ fun SearchScreen(
         generation += 1
         val mine = generation
         loadingMore = false
-        if (activeSource == Source.LIBRARY) {
+        if (on == Source.LIBRARY) {
             busy = false
             page = null
             return
@@ -219,10 +220,12 @@ fun SearchScreen(
         // The field shows what was tapped, and the entry is replayed on the side it came from:
         // a YouTube row found on YouTube, a library row from the phone.
         query = entry.title
-        if (streamingEnabled) {
-            source = if (entry.source == SearchSource.YOUTUBE) Source.YOUTUBE else Source.LIBRARY
-        }
-        run(entry.title)
+        val on = if (!streamingEnabled) Source.LIBRARY
+        else if (entry.source == SearchSource.YOUTUBE) Source.YOUTUBE else Source.LIBRARY
+        source = on
+        // `source` changes for the next frame; this call has to be told, because the value the
+        // composition is holding is still the one the tap started on.
+        run(entry.title, currentFilter, on)
     }
 
     // Coming back to a screen the system rebuilt: the field and the filter survive in the saved
@@ -297,6 +300,11 @@ fun SearchScreen(
                         failure = null
                         rowFailure = null
                         filter = SearchFilter.ALL.name
+                        // Nothing is being asked for any more: a reply from the old search must
+                        // not put its spinner or its error over the recents list.
+                        generation += 1
+                        busy = false
+                        loadingMore = false
                     }
                 },
                 onSubmit = { run(query) },
@@ -319,6 +327,9 @@ fun SearchScreen(
                         page = null
                         failure = null
                         submitted = ""
+                        generation += 1
+                        busy = false
+                        loadingMore = false
                     },
                 )
             }
@@ -576,11 +587,10 @@ fun SearchScreen(
                                     playGeneration += 1
                                     val mine = playGeneration
                                     // A song the phone already has plays from the phone: a stream
-                                    // is the fallback, not the first answer.
-                                    val local = library.tracks.firstOrNull {
-                                        it.title.equals(song.title, true) &&
-                                            (song.artist.isBlank() || it.artist.equals(song.artist, true))
-                                    }
+                                    // is the fallback, not the first answer. The match is
+                                    // LocalFirst's, the same one the player makes, so the two
+                                    // cannot disagree about which file a result is.
+                                    val local = LocalFirst.match(song, library.tracks)
                                     if (local != null) {
                                         history.record(
                                             SearchEntry(
@@ -592,7 +602,12 @@ fun SearchScreen(
                                                 artwork = song.thumbnailUrl,
                                             ),
                                         )
-                                        onPlayLocal(listOf(local), 0)
+                                        // The library stays the queue: the file that was picked
+                                        // is played where it sits in it, not on its own.
+                                        onPlayLocal(
+                                            library.tracks,
+                                            library.tracks.indexOf(local).coerceAtLeast(0),
+                                        )
                                         return@SearchResultRow
                                     }
                                     pendingId = song.videoId
