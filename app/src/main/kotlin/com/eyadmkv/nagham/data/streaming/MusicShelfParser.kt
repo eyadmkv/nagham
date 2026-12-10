@@ -178,6 +178,9 @@ object MusicShelfParser {
     /** True for a play or subscriber count: a fact about the row, never its album. */
     fun isCountLabel(value: String): Boolean {
         val text = value.trim().lowercase()
+        // A count always carries a number, and the words on their own are too easy to meet by
+        // accident: a channel called "The Interview Show" contains "view".
+        if (text.none { it.isDigit() }) return false
         return countWords.any { text.contains(it) }
     }
 
