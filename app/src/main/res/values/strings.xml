@@ -20,7 +20,6 @@
     <string name="s052">ألبومات</string>
     <string name="s053">أنت على آخر إصدار</string>
     <string name="s054">أُضيف حديثًا</string>
-    <string name="s055">إضافة للمفضلة</string>
     <string name="s056">إعادة المسح</string>
     <string name="s057">إعادة مسح المكتبة</string>
     <string name="s058">إغلاق</string>
@@ -130,7 +129,6 @@
     <string name="s170">حفظ الإعدادات</string>
     <string name="s171">حفظ اللوحة</string>
     <string name="s172">خط الواجهة العربية</string>
-    <string name="s173">خيارات أخرى</string>
     <string name="s174">داكن</string>
     <string name="s175">دقيقة</string>
     <string name="s176">دقيقتان</string>
@@ -193,7 +191,6 @@
     <string name="s235">مكتبتك المحلية تعمل كاملة بدونه</string>
     <string name="s236">مكتمل</string>
     <string name="s237">مكتملة</string>
-    <string name="s238">ملف .lrc بجانب الأغنية يظهر هنا.</string>
     <string name="s239">ملف بجانب الأغنية</string>
     <string name="s240">ملفات LRC احتياطية</string>
     <string name="s242">من الملف</string>
@@ -205,7 +202,6 @@
     <string name="s248">نسخة احتياطية للقوائم</string>
     <string name="s249">نغم</string>
     <string name="s251">نغم مبني على عمل أشخاص آخرين. كل بند هنا مستخدم تحت رخصته، والرخصة مكتوبة بجانبه.</string>
-    <string name="s252">نغم يقرأ الكلمات من ملفاتك. هذه الأغنية لا تحتوي على كلمات مضمّنة.</string>
     <string name="s253">نغم يقرأ الملفات الصوتية الموجودة على جهازك.</string>
     <string name="s254">نغم — تقرير عطل</string>
     <string name="s255">نهاية الألبوم</string>

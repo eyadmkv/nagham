@@ -47,7 +47,6 @@ import com.eyadmkv.nagham.ui.screens.RadioStation
 import com.eyadmkv.nagham.ui.screens.FirstRunScreen
 import com.eyadmkv.nagham.ui.screens.FolderContentsScreen
 import com.eyadmkv.nagham.ui.screens.FoldersScreen
-import com.eyadmkv.nagham.ui.screens.LyricsScreen
 import com.eyadmkv.nagham.ui.screens.HomeScreen
 import com.eyadmkv.nagham.ui.screens.LibraryScreen
 import com.eyadmkv.nagham.data.player.SongAdapter
@@ -63,7 +62,6 @@ import com.eyadmkv.nagham.ui.screens.BrowseScreen
 import com.eyadmkv.nagham.ui.screens.SearchScreen
 import com.eyadmkv.nagham.ui.screens.SettingsScreen
 import com.eyadmkv.nagham.ui.screens.sheets.AddToPlaylistSheet
-import com.eyadmkv.nagham.ui.screens.sheets.LyricsSheetEmpty
 import com.eyadmkv.nagham.ui.screens.sheets.NewPlaylistSheet
 import com.eyadmkv.nagham.ui.screens.sheets.RowSheet
 import com.eyadmkv.nagham.ui.screens.sheets.RowTarget
@@ -588,36 +586,6 @@ private fun NaghamRoot() {
             // switches on it (autoplay queue, mix with YouTube) cannot work without it. The route
             // was unreachable and its Start button and station rows had no handlers, so it goes
             // until streaming lands rather than sitting there doing nothing.
-            composable("lyrics") {
-                val current = state.library.tracks.playingTrack(player)
-                androidx.compose.runtime.LaunchedEffect(current?.id, player.mediaId, player.isStream) {
-                    // A stream is not a library row: its media id is a video id, so the lookup is
-                    // built from the player instead of from a Track. Handing loadLyrics null left
-                    // the pane on its placeholder for the whole track.
-                    when {
-                        current != null -> vm.loadLyrics(current)
-                        player.isStream -> vm.loadLyricsForStream(player)
-                        else -> vm.loadLyrics(null)
-                    }
-                }
-                LyricsScreen(
-                    title = player.title,
-                    artist = player.artist,
-                    album = current?.album.orEmpty(),
-                    artUri = player.artUri,
-                    lyrics = words,
-                    positionMs = player.positionMs,
-                    durationMs = player.durationMs,
-                    arabicDigits = prefs.arabicIndicDigits,
-                    onSeek = { vm.playbackConnection().seekToFraction(it) },
-                    onBack = { nav.popBackStack() },
-                    favourite = currentTrackId?.let { prefs.favourites.contains(it.toString()) } == true,
-                    onFavourite = { currentTrackId?.let { vm.toggleFavourite(it) } },
-                    onMore = { nav.navigate("sheet/more") },
-                    onOpenSource = { openUrl(context, if (it.startsWith("http")) it else "https://$it") },
-                    topInset = topInset,
-                )
-            }
             composable("folder/{name}") { entry ->
                 val name = entry.arguments?.getString("name").orEmpty()
                 val folderTracks = state.library.tracks.filter { it.folder == name }
@@ -927,9 +895,6 @@ private fun NaghamRoot() {
                     )
                 }
             }
-            composable("sheet/lyrics", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
-                LyricsSheetEmpty(player = player, onClose = { nav.popBackStack() }, topInset = topInset)
-            }
             composable("sheet/language", enterTransition = { sheetIn(prefs.reduceMotion) }, popExitTransition = { sheetOut(prefs.reduceMotion) }, exitTransition = { androidx.compose.animation.ExitTransition.None }) {
                 com.eyadmkv.nagham.ui.screens.sheets.LanguageSheet(
                     player = player,
@@ -1011,7 +976,6 @@ private fun NaghamRoot() {
                     onSeek = { vm.playbackConnection().seekToFraction(it) },
                     onShuffle = { vm.playbackConnection().toggleShuffle() },
                     onRepeat = { vm.playbackConnection().cycleRepeat() },
-                    onLyrics = { nav.navigate("sheet/lyrics") },
                     // The lifted queue panel acts on the session's queue by index: a row plays
                     // that entry, a remove or a move edits the queue the session is holding, and
                     // clear stops playback and leaves nothing to resume.
