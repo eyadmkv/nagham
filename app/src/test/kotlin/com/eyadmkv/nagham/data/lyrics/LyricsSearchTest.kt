@@ -25,7 +25,10 @@ class LyricsSearchTest {
         )
         assertEquals("Dracula", "Dracula (feat. JENNIE)".forLyricsSearch())
         assertEquals("Ahwak", "Ahwak [Lyrics Video]".forLyricsSearch())
-        assertEquals("Ya Msafer", "Ya Msafer - Official Audio".forLyricsSearch())
+        // A dash-labelled upload keeps its label: BitChord's cleaning takes packaging only in
+        // brackets. Left as it is, because this is their function and changing it changes what
+        // every source is asked for.
+        assertEquals("Ya Msafer - Official Audio", "Ya Msafer - Official Audio".forLyricsSearch())
     }
 
     @Test

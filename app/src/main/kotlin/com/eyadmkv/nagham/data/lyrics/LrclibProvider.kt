@@ -9,16 +9,20 @@
  * Lifted from BitChord, commit 06b6585, shared/src/jvmSharedMain/kotlin/com/music/bitchord/
  * data/lyrics/LrcLib.kt. Modifications: returns Nagham's [Lyrics] parsed by Nagham's own
  * [LrcParser] rather than BitChord's LyricLine list; the request goes through Nagham's
- * [LyricsHttp] so every provider identifies itself the same way; okhttp and kotlinx-serialization
- * replaced by HttpURLConnection and org.json, which is what the rest of Nagham's providers use;
- * the word-run and gap handling stays in the parser that already does it. The two-step exact-then-
- * fuzzy request, the title and artist cleaning and the closest-duration choice are BitChord's.
+ * [LyricsHttp] so every provider identifies itself the same way; okhttp replaced by
+ * HttpURLConnection; the word-run and gap handling stays in the parser that already does it. The
+ * JSON is read with kotlinx-serialization, as BitChord reads it. The two-step exact-then-fuzzy
+ * request, the title and artist cleaning and the closest-duration choice are BitChord's.
  * Date: 2026-12-10.
  */
 package com.eyadmkv.nagham.data.lyrics
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlin.math.abs
 
 /**
@@ -57,8 +61,9 @@ class LrclibProvider(private val timeoutMs: Int = 6_000) : LyricsProvider {
             if (seconds > 0) append("&duration=").append(seconds)
         }
         val body = LyricsHttp.get(url, timeoutMs) ?: return null
-        val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
-        return json.optString("syncedLyrics").takeIf { it.isNotBlank() }
+        val hit = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return null
+        return (hit["syncedLyrics"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
     }
 
     /**
@@ -77,17 +82,24 @@ class LrclibProvider(private val timeoutMs: Int = 6_000) : LyricsProvider {
         return bestSynced(body, seconds)
     }
 
-    companion object {
+    private companion object {
+        /**
+         * Read the way BitChord reads it (kotlinx-serialization), which is also what lets the
+         * selection below be tested on the JVM: android.jar's org.json throws "not mocked" there.
+         */
+        val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
         /** The `syncedLyrics` of the hit closest in length to [seconds], for a search response. */
         internal fun bestSynced(body: String, seconds: Int): String? {
-            val hits = runCatching { JSONArray(body) }.getOrNull() ?: return null
+            val hits = runCatching { json.parseToJsonElement(body) as? JsonArray }.getOrNull()
+                ?: return null
             var best: String? = null
             var bestDistance = Double.MAX_VALUE
-            for (index in 0 until hits.length()) {
-                val hit = hits.optJSONObject(index) ?: continue
-                val lrc = hit.optString("syncedLyrics")
+            for (hit in hits) {
+                val row = hit as? JsonObject ?: continue
+                val lrc = (row["syncedLyrics"] as? JsonPrimitive)?.contentOrNull.orEmpty()
                 if (lrc.isBlank()) continue
-                val duration = hit.optDouble("duration", 0.0)
+                val duration = (row["duration"] as? JsonPrimitive)?.doubleOrNull ?: 0.0
                 val distance = if (seconds <= 0) 0.0 else abs(duration - seconds)
                 if (distance < bestDistance) {
                     bestDistance = distance
