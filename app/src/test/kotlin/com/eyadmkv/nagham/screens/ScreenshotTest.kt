@@ -1015,6 +1015,38 @@ class ScreenshotTest {
 
 
     /**
+     * The chrome over a list that reaches under it: twelve rows, so the last few sit behind the
+     * capsule and the pill. This is the frame that showed a track's clipped title reading through
+     * the capsule, level with its second line, before the scrim covered the whole stack.
+     */
+    @Test
+    fun chromeScrim() = shot("100-chrome-scrim") {
+        val many = (1..12).map { i ->
+            t(i, "track " + i, "مريم صالح", "لخفة", 200_000 + i, i, "Music/لخفة/").copy(trackNumber = i)
+        }
+        NaghamScaffold(
+            active = Destination.Library,
+            player = player,
+            onSelect = {},
+            onTogglePlay = {},
+            onNext = {},
+            onOpenPlayer = {},
+            bottomInset = 22.dp,
+        ) {
+            AlbumScreen(
+                album = library.albums.first(),
+                tracks = many,
+                player = player,
+                arabicDigits = true,
+                onPlay = { _, _ -> },
+                onBack = {},
+                topInset = 26.dp,
+                bottomPadding = 152.dp,
+            )
+        }
+    }
+
+    /**
      * An artist page: the header, then YouTube's own titled shelves, then the top songs - the order
      * BitChord's artist page uses. The sections are handed in, so the render shows what the page
      * draws and never waits on a request.
