@@ -1,7 +1,7 @@
 /*
  * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
- * Modified for Nagham on 2026-12-10: package renamed; the reduce-motion setting now comes from
- * Nagham's own LocalReduceMotion instead of BitChord's settings host; the artwork size constant is
+ * Modified for Nagham on 2026-12-10: package renamed; the reduce-motion flag is passed in by
+ * Nagham's own theme instead of read from BitChord's settings host; the artwork size constant is
  * Nagham's PLAYER_ART_PX; ColorUtils and the pixel helpers come from Nagham's own packages, which
  * already carry BitChord's palette helpers. The palette derivation itself is unmodified.
  * Nagham is GPL-3.0 as well, so this stays under that licence and the corresponding source ships
@@ -13,7 +13,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,64 +74,6 @@ data class ArtworkPalette(
     val onBackgroundVariant: Color,
     val divider: Color,
 )
-
-/**
- * Colours that came with the artwork rather than from decoding it — Apple
- * Music publishes a background and a text colour for every artist photograph.
- */
-@Immutable
-data class ArtworkKeyColors(val background: Color, val accent: Color)
-
-/**
- * Pulls [ArtworkPalette] out of the artwork at [imageUrl], or out of
- * [keyColors] when the source already supplied them and there is nothing to
- * decode.
- *
- * Artwork that has already been read once is tinted on the very first frame,
- * off [seedCache] — a sheet opened from a page it shares a cover with, or a
- * page opened twice, has nothing to wait for and nothing to fade. Only a sleeve
- * genuinely being seen for the first time starts from the theme's own colours
- * and warms into the artwork's, so it never flashes a placeholder tint.
- * "Reduce animation" turns that crossfade into a cut.
- */
-@Composable
-fun rememberArtworkPalette(
-    imageUrl: String?,
-    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
-    /**
-     * The artwork size to read, which should be whichever one the surface
-     * already has on screen, matching the backdrop drawn from it.
-     *
-     * A quantiser cares about a thumbnail's resolution no more than a blur
-     * does, so the only thing this choice decides is whether the read comes
-     * out of the cache or off the network.
-     */
-    artPx: Int = PLAYER_ART_PX,
-    keyColors: ArtworkKeyColors? = null,
-): ArtworkPalette {
-    val scheme = MaterialTheme.colorScheme
-    val reduceAnimation = LocalReduceMotion.current
-    // Always asked, so the composable call is unconditional; handed nothing to
-    // read when the colours are already in hand.
-    val decoded = rememberArtworkSeed(if (keyColors == null) imageUrl else null, artPx)
-    val seed = keyColors?.toSeed() ?: decoded
-    // Whether the colours were there from the first frame. If they were, there
-    // is nothing to crossfade *from* and animating would only put a delay in
-    // front of a surface that could already be right.
-    val knownUpFront = remember(imageUrl) { decoded != null }
-
-    val target = seed?.toPalette(dark) ?: ArtworkPalette(
-        background = scheme.background,
-        wash = scheme.background,
-        elevated = scheme.surfaceVariant,
-        accent = scheme.primary,
-        onBackground = scheme.onBackground,
-        onBackgroundVariant = scheme.onSurfaceVariant,
-        divider = scheme.outline,
-    )
-
-    return animateArtworkPalette(target, reduceAnimation || knownUpFront)
-}
 
 /** The app theme keeps the exact selected fallback until an artwork seed exists. */
 @Composable
@@ -197,8 +138,8 @@ internal fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
  *
  * Reading them again costs a decode and a quantise for an answer that cannot
  * have changed — the artwork at a URL is the artwork at that URL. Access is
- * from composition and from the resumption of [rememberArtworkPalette]'s
- * effect, both on the main thread, so it needs no locking of its own.
+ * from composition and from the resumption of [rememberArtworkSeed]'s effect,
+ * both on the main thread, so it needs no locking of its own.
  */
 private val seedCache = object : LinkedHashMap<String, Seed>(0, 0.75f, true) {
     override fun removeEldestEntry(eldest: Map.Entry<String, Seed>) = size > SEED_CACHE_ENTRIES
@@ -256,18 +197,6 @@ private fun seedOf(bitmap: ImageBitmap): Seed? {
         materialSeed = materialSeedOf(bitmap) ?: dominant.rgb,
     )
 }
-
-/**
- * A seed with every note taken from the supplied colours: the page is the
- * background from top to edge, and the accent is the supplied one.
- */
-private fun ArtworkKeyColors.toSeed() = Seed(
-    dominant = background,
-    vibrant = accent,
-    edge = background,
-    topBandLuminance = relativeLuminance(background.toArgb()),
-    materialSeed = materialSeedOf(background),
-)
 
 private const val SWATCH_COUNT = 24
 
@@ -349,9 +278,8 @@ private const val PLAYER_STATUS_SCRIM_MAX_ALPHA = 0.65f
 /**
  * The palette for colours already in hand, with nothing to decode.
  *
- * [rememberArtworkPalette] uses this on the path where the artwork has already been read; it is
- * also how the colours can be produced from a fixed cover, which is what lets the derivation be
- * rendered and compared without a network or an image.
+ * It is how the colours can be produced from a fixed cover, which is what lets the derivation be
+ * rendered and compared without a network or an image, and what the contrast gate reads.
  */
 internal fun artworkPaletteOf(
     dominant: Color,

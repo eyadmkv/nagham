@@ -17,6 +17,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import com.eyadmkv.nagham.ui.graphics.paletteSwatches
 import com.eyadmkv.nagham.ui.graphics.smootherStep
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
+import com.eyadmkv.nagham.ui.theme.LocalArtworkTheme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.nagham.ui.graphics.ColorUtils
@@ -66,6 +68,29 @@ private val FallbackColors = listOf(
     Color(0xFF2B5876),
     Color(0xFFFFAF7B),
 )
+
+/**
+ * What the mesh draws when there is no sleeve to take colours from.
+ *
+ * BitChord's four colours are the app's default look, so they stay for everyone with the artwork
+ * theme off. With it on, a coverless track would otherwise stand on another app's purple
+ * gradient, so the fallback is the scheme's own surface ladder: no artwork, no invented colour.
+ */
+@Composable
+private fun meshFallbackColors(): List<Color> {
+    if (!LocalArtworkTheme.current) return FallbackColors
+    val scheme = MaterialTheme.colorScheme
+    // Remembered so the list has one identity: it is a remember key in the callers, and a fresh
+    // list on every recomposition would rebuild the held ambient colours every frame.
+    return remember(scheme) {
+        listOf(
+            scheme.surfaceContainerLow,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+            scheme.surfaceContainerHighest,
+        )
+    }
+}
 
 /** The four mesh colours, wrapped so the backdrop can skip recomposition. */
 @Immutable
@@ -143,16 +168,17 @@ internal fun MeshGradientBackground(
     directStill: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val fallback = meshFallbackColors()
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
-    val held = remember(mix) {
+    val held = remember(mix, fallback) {
         if (mix == null) null else lastDrawn.colors ?: run {
             val slots = (cachedArtworkPalette(mix.outgoingUrl)
-                ?: if (currentIsOutgoing) palette else MeshPalette(FallbackColors)).tunedSlots()
+                ?: if (currentIsOutgoing) palette else MeshPalette(fallback)).tunedSlots(fallback)
             LegacyAmbientColors(slots, slots.first().dimmed())
         }
     }
-    val tuned = held?.slots ?: palette.tunedSlots()
+    val tuned = held?.slots ?: palette.tunedSlots(fallback)
 
     // Each colour slot crossfades independently when the track (palette) changes,
     // unless "reduce animation" is on, in which case colours snap straight to target.
@@ -164,7 +190,7 @@ internal fun MeshGradientBackground(
         slots to animateColorAsState(held?.base ?: tuned.first().dimmed(), colorSpec, label = "meshBase")
     }
     val target = remember(mix) {
-        mix?.prepared?.palette?.tunedSlots()?.let { LegacyAmbientColors(it, it.first().dimmed()) }
+        mix?.prepared?.palette?.tunedSlots(fallback)?.let { LegacyAmbientColors(it, it.first().dimmed()) }
     }
 
     // Read in the draw lambda, not here: an Animatable read during draw
@@ -274,8 +300,8 @@ internal fun MeshGradientBackground(
 private class LastLegacyAmbientColors(var colors: LegacyAmbientColors? = null)
 private class LegacyAmbientColors(val slots: List<Color>, val base: Color)
 
-private fun MeshPalette.tunedSlots(): List<Color> =
-    (colors.ifEmpty { FallbackColors } + FallbackColors).take(4).map { it.tuned() }
+private fun MeshPalette.tunedSlots(fallback: List<Color> = FallbackColors): List<Color> =
+    (colors.ifEmpty { fallback } + fallback).take(4).map { it.tuned() }
 
 private fun ambientColor(from: Color, to: Color?, e: Float): Color = when {
     to == null || e <= 0f -> from
@@ -355,7 +381,8 @@ internal fun rememberArtworkColors(
     imageUrl: String?, canvasFrame: ImageBitmap?, seed: MeshPalette?, clipKey: Any? = imageUrl,
 ): MeshPalette {
     val context = LocalPlatformContext.current
-    var palette by remember(imageUrl, clipKey) { mutableStateOf(seed ?: MeshPalette(FallbackColors)) }
+    val fallback = meshFallbackColors()
+    var palette by remember(imageUrl, clipKey, fallback) { mutableStateOf(seed ?: MeshPalette(fallback)) }
     // A frame palette outranks the still one. Both effects write the same state, so whichever
     // finished last won: a still decode that landed after a frame replaced the clip's colours
     // with the sleeve's and left them there, because the frame effect does not run again while
@@ -366,7 +393,7 @@ internal fun rememberArtworkColors(
         if (imageUrl == null || seed != null) return@LaunchedEffect
         val next = cachedArtworkPalette(imageUrl) ?: run {
             val bitmap = loadArtworkPaletteBitmap(context, imageUrl) ?: return@LaunchedEffect
-            withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap)) }
+            withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap, fallback)) }
         }
         artworkPaletteCache[imageUrl] = next
         palette = next
@@ -378,7 +405,7 @@ internal fun rememberArtworkColors(
         // ExoPlayer decodes real content).  A dark sleeve will still exceed the
         // threshold because compression noise pushes mean luminance above ~12.
         if (isLikelyBlackFrame(frame)) return@LaunchedEffect
-        val colors = withContext(Dispatchers.Default) { paletteOf(frame) }
+        val colors = withContext(Dispatchers.Default) { paletteOf(frame, fallback) }
         framePalette = MeshPalette(colors)
     }
     return framePalette ?: palette
@@ -433,7 +460,7 @@ fun artworkMeshColors(bitmap: ImageBitmap): List<Color> = paletteOf(bitmap)
  * purple. So the whole swatch list is read instead, and any shortfall is
  * derived from the art's own colours rather than borrowed.
  */
-private fun paletteOf(bitmap: ImageBitmap): List<Color> {
+private fun paletteOf(bitmap: ImageBitmap, fallback: List<Color> = FallbackColors): List<Color> {
     fun swatchesOf(clearFilters: Boolean): List<Color> =
         paletteSwatches(bitmap, 24, clearFilters)
             .sortedByDescending { it.population }
@@ -447,7 +474,7 @@ private fun paletteOf(bitmap: ImageBitmap): List<Color> {
 
     val distinct = found.distinctEnough()
     return when {
-        distinct.isEmpty() -> FallbackColors
+        distinct.isEmpty() -> fallback
         distinct.size >= 4 -> distinct.take(4)
         else -> distinct.expandedToFour()
     }
