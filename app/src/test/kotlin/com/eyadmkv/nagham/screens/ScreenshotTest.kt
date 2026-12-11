@@ -25,13 +25,17 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -290,7 +294,11 @@ class ScreenshotTest {
         val canvas = Canvas(bitmap)
         val density = 3f
         fun dp(value: Float): Float = value * density
-        val ink = 0xFFE6E2D8.toInt()
+        // The stand-in is drawn over whatever surface the screen has, so its glyphs have to read
+        // against that surface rather than against an assumed dark one: an artwork theme can make
+        // the page pale, and light glyphs on a pale page are invisible. Sampled from the top band
+        // of the frame itself, which is the band the status bar sits on.
+        val ink = if (topBandIsLight(bitmap)) 0xFF2A2320.toInt() else 0xFFE6E2D8.toInt()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
         val barCentre = dp(13f)
 
@@ -324,12 +332,31 @@ class ScreenshotTest {
         canvas.drawRoundRect(RectF(battery.left + dp(2f), battery.top + dp(2f), battery.left + dp(13.4f), battery.bottom - dp(2f)), dp(2.1f), dp(2.1f), paint)
         canvas.drawRect(battery.right + dp(1.4f), barCentre - dp(1.8f), battery.right + dp(2.4f), barCentre + dp(1.8f), paint)
 
-        val gest = Paint(paint).apply { color = 0x8CE6E2D8.toInt() }
+        val gest = Paint(paint).apply {
+            color = if (topBandIsLight(bitmap)) 0x8C2A2320.toInt() else 0x8CE6E2D8.toInt()
+        }
         val centreY = bitmap.height - dp(11f)
         canvas.drawRoundRect(
             RectF(bitmap.width / 2f - dp(52f), centreY - dp(2f), bitmap.width / 2f + dp(52f), centreY + dp(2f)),
             dp(2f), dp(2f), gest,
         )
+    }
+
+    /** Whether the frame's own status-bar band is light, so the stand-in can draw against it. */
+    private fun topBandIsLight(bitmap: Bitmap): Boolean {
+        val band = (bitmap.height * 0.03f).toInt().coerceAtLeast(1)
+        var total = 0.0
+        var samples = 0
+        for (y in 0 until band) {
+            for (x in 0 until bitmap.width step 8) {
+                val pixel = bitmap.getPixel(x, y)
+                total += 0.2126 * ((pixel shr 16) and 0xFF) +
+                    0.7152 * ((pixel shr 8) and 0xFF) +
+                    0.0722 * (pixel and 0xFF)
+                samples++
+            }
+        }
+        return samples > 0 && total / samples > 140.0
     }
 
     /** The screen a sheet opens over: the player, so the scrim and the sheet read as they do. */
@@ -1127,6 +1154,229 @@ class ScreenshotTest {
         }
     }
 
+
+    @Test fun artworkCoolDark() = artworkAlbum("103-artwork-cool-dark", 0xFF20295C, 0xFF507AFF, true)
+    @Test fun artworkWarmDark() = artworkAlbum("104-artwork-warm-dark", 0xFF783629, 0xFFF18232, true)
+    @Test fun artworkGreyDark() = artworkAlbum("105-artwork-grey-dark", 0xFF4A4A4A, 0xFF888888, true)
+    @Test fun artworkCoolLight() = artworkAlbum("106-artwork-cool-light", 0xFF20295C, 0xFF507AFF, false)
+    @Test fun artworkWarmLight() = artworkAlbum("107-artwork-warm-light", 0xFF783629, 0xFFF18232, false)
+    @Test fun artworkGreyLight() = artworkAlbum("108-artwork-grey-light", 0xFF4A4A4A, 0xFF888888, false)
+
+    @Test fun artworkSaturatedBlueDark() = artworkContrastFrame("113-artwork-saturated-blue-dark", true)
+    @Test fun artworkSaturatedBlueLight() = artworkContrastFrame("114-artwork-saturated-blue-light", false)
+
+    private fun artworkContrastFrame(name: String, dark: Boolean) {
+        val cover = artworkFixture(name, 0xFF0000FF, 0xFF0000FF)
+        val ready = java.util.concurrent.atomic.AtomicBoolean(false)
+        rule.setContent {
+            NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
+                val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+                androidx.compose.runtime.SideEffect { ready.set(scheme.primary.blue > scheme.primary.red + 0.05f) }
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize().background(scheme.surface).padding(horizontal = 20.dp, vertical = 38.dp),
+                ) {
+                    ArtworkContrastBlock("على الخلفية", scheme.surface)
+                    ArtworkContrastBlock("على البطاقة", scheme.surfaceContainerHigh)
+                }
+            }
+        }
+        rule.waitUntil(timeoutMillis = 15_000) { ready.get() }
+        capture(name)
+    }
+
+    @Composable
+    private fun ArtworkContrastBlock(title: String, surface: Color) {
+        val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().background(surface).padding(18.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            androidx.compose.material3.Text(title, style = com.eyadmkv.nagham.ui.theme.NaghamType.headline, color = scheme.onSurface)
+            androidx.compose.material3.Text("الأغنية الحالية", style = com.eyadmkv.nagham.ui.theme.NaghamType.listTitle, color = scheme.primary)
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+            ) {
+                com.eyadmkv.nagham.ui.components.IconBtn(
+                    com.eyadmkv.nagham.ui.components.Ic.heart, "المفضلة", {}, tint = scheme.primary,
+                )
+                com.eyadmkv.nagham.ui.components.NaghamChip("الأغاني", selected = true, onClick = {})
+                com.eyadmkv.nagham.ui.components.FilledButton("تشغيل", com.eyadmkv.nagham.ui.components.Ic.play, {})
+            }
+        }
+    }
+
+    private fun artworkAlbum(name: String, base: Long, detail: Long, dark: Boolean) {
+        val cover = artworkFixture(name, base, detail)
+        val track = tracks.first()
+        val fixturePlayer = player.copy(artUri = cover)
+        val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
+        // Material You gives the artwork scheme its own neutral surface tone, so the shot waits
+        // for that scheme to land rather than for a lightness BitChord used to choose.
+        val baseSurface = (if (dark) {
+            androidx.compose.material3.darkColorScheme()
+        } else {
+            androidx.compose.material3.lightColorScheme()
+        }).surface
+        rule.setContent {
+            NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
+                val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                // Don't draw an untinted first frame while the quantizer is still running.
+                androidx.compose.runtime.SideEffect {
+                    tinted.set(surface != baseSurface)
+                    if (base == 0xFF4A4A4AL && tinted.get()) {
+                        // A grey sleeve seeds a neutral palette, so the surface stays grey. The
+                        // tolerance covers Material's low-chroma neutral and still catches a hue.
+                        org.junit.Assert.assertEquals(surface.red, surface.green, 0.05f)
+                        org.junit.Assert.assertEquals(surface.green, surface.blue, 0.05f)
+                    }
+                }
+                NaghamScaffold(
+                    active = Destination.Library,
+                    player = fixturePlayer,
+                    onSelect = {}, onTogglePlay = {}, onNext = {}, onOpenPlayer = {},
+                    bottomInset = 22.dp,
+                    reduceMotion = true,
+                ) {
+                    AlbumScreen(
+                        album = library.albums.first().copy(artUri = cover),
+                        tracks = listOf(track), player = fixturePlayer, arabicDigits = true,
+                        onPlay = { _, _ -> }, onBack = {}, topInset = 26.dp, bottomPadding = 174.dp,
+                    )
+                }
+            }
+        }
+        rule.waitUntil(timeoutMillis = 15_000) { tinted.get() }
+        capture(name)
+    }
+
+    private fun artworkFixture(name: String, base: Long, detail: Long): String {
+        val file = File(rule.activity.cacheDir, "$name.png")
+        val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(base.toInt())
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = detail.toInt(); strokeWidth = 10f }
+        canvas.drawCircle(168f, 94f, 44f, paint)
+        canvas.drawLine(26f, 212f, 228f, 212f, paint)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        return file.toURI().toString()
+    }
+
+    @Test
+    fun artworkFollowsCurrentTrackAndRestoresPresetWithoutCover() {
+        val cool = artworkFixture("transition-cool", 0xFF20295C, 0xFF507AFF)
+        val warm = artworkFixture("transition-warm", 0xFF783629, 0xFFF18232)
+        val preset = "radix"
+        val expected = Palettes.scheme(preset, Color(0xFF29A383)).surface
+        val session = androidx.compose.runtime.mutableStateOf(player.copy(artUri = cool))
+        val enabled = androidx.compose.runtime.mutableStateOf(true)
+        val displayed = java.util.concurrent.atomic.AtomicReference<Color>()
+        val primaryShown = java.util.concurrent.atomic.AtomicReference<Color>()
+        rule.setContent {
+            val now = session.value
+            NaghamTheme(
+                dynamic = false, palette = preset,
+                playingArtwork = com.eyadmkv.nagham.ui.theme.currentThemeArtwork(enabled.value, now.artUri, null),
+            ) {
+                val current = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                val primary = androidx.compose.material3.MaterialTheme.colorScheme.primary
+                androidx.compose.runtime.SideEffect {
+                    displayed.set(current)
+                    primaryShown.set(primary)
+                }
+                Box(Modifier.fillMaxSize().background(current))
+            }
+        }
+        fun update(change: () -> Unit) {
+            rule.runOnIdle(change)
+            rule.mainClock.advanceTimeBy(500)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        rule.waitUntil(timeoutMillis = 15_000) {
+            displayed.get()?.let { it != expected } == true &&
+                primaryShown.get()?.let { it.blue > it.red } == true
+        }
+        capture("110-artwork-transition-cool")
+        update { session.value = session.value.copy(mediaId = "warm", artUri = warm) }
+        rule.waitUntil(timeoutMillis = 15_000) {
+            displayed.get()?.let { it != expected } == true &&
+                primaryShown.get()?.let { it.red > it.blue } == true
+        }
+        capture("111-artwork-transition-warm")
+        update { session.value = session.value.copy(mediaId = "no-cover", artUri = null) }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() == expected }
+        capture("112-artwork-transition-coverless")
+        update { session.value = session.value.copy(mediaId = "cool-again", artUri = cool) }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() != expected }
+        update { enabled.value = false }
+        rule.waitUntil(timeoutMillis = 15_000) { displayed.get() == expected }
+    }
+
+    @Test
+    fun artworkThemeSetting() = shot("109-artwork-theme-setting") {
+        NaghamScaffold(
+            active = Destination.Settings, player = player,
+            onSelect = {}, onTogglePlay = {}, onNext = {}, onOpenPlayer = {}, bottomInset = 22.dp,
+        ) {
+            SettingsScreen(
+                prefs = Prefs(followArtwork = true), state = state, onBack = {}, onRescan = {},
+                topInset = 26.dp, bottomPadding = 174.dp,
+            )
+        }
+    }
+
+    /**
+     * The artwork palette's output for three different covers, dark and light, drawn from fixed
+     * colours so the derivation can be seen before any screen consumes it. Each block is the page
+     * tint with its own text colour, then the wash, the elevated fill, the accent and the secondary
+     * text colour beside it.
+     */
+    @Test
+    fun artworkPaletteSheet() = shot("102-artwork-palette") {
+        val covers = listOf(
+            Triple("dark sleeve", androidx.compose.ui.graphics.Color(0xFF1B1B2F), androidx.compose.ui.graphics.Color(0xFF3E6BE0)),
+            Triple("warm sleeve", androidx.compose.ui.graphics.Color(0xFF6B3A2E), androidx.compose.ui.graphics.Color(0xFFE0803E)),
+            Triple("grey sleeve", androidx.compose.ui.graphics.Color(0xFF4A4A4A), androidx.compose.ui.graphics.Color(0xFF6E6E6E)),
+        )
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surface),
+        ) {
+            covers.forEach { (label, dominant, vibrant) ->
+                listOf(false, true).forEach { dark ->
+                    val p = com.eyadmkv.nagham.ui.theme.artworkPaletteOf(
+                        dominant = dominant,
+                        vibrant = vibrant,
+                        edge = dominant,
+                        dark = dark,
+                    )
+                    androidx.compose.foundation.layout.Row(
+                        androidx.compose.ui.Modifier.fillMaxWidth().height(96.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            androidx.compose.ui.Modifier.weight(1f).fillMaxHeight().background(p.background),
+                            contentAlignment = androidx.compose.ui.Alignment.CenterStart,
+                        ) {
+                            androidx.compose.material3.Text(
+                                label + if (dark) " / dark" else " / light",
+                                style = com.eyadmkv.nagham.ui.theme.NaghamType.summary,
+                                color = p.onBackground,
+                                modifier = androidx.compose.ui.Modifier.padding(start = 10.dp),
+                            )
+                        }
+                        androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxHeight()) {
+                            listOf(p.wash, p.elevated, p.accent, p.onBackgroundVariant).forEach { c ->
+                                androidx.compose.foundation.layout.Box(
+                                    androidx.compose.ui.Modifier.width(24.dp).fillMaxHeight().background(c),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * The chrome over a list that reaches under it: twelve rows, so the last few sit behind the
