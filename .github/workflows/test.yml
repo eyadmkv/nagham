@@ -18,6 +18,10 @@ jobs:
     name: unit + Robolectric
     runs-on: ubuntu-latest
     steps:
+      # The merge revision, on purpose: this is the code that would land, so a failure that only
+      # appears when the branch meets the target shows up here. The renders are drawn in the
+      # screens job, on the head commit, because a render set has to be attributable to a commit
+      # someone can check out.
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
@@ -40,17 +44,6 @@ jobs:
       - name: Unit and Robolectric tests
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 
-      # Every screen the harness draws, so a reviewer can put the build beside the
-      # mockup without a device. Comparison itself is still a human call.
-      - name: Upload rendered screens
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screens-${{ github.sha }}
-          path: app/build/screens
-          if-no-files-found: warn
-          retention-days: 14
-
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -59,6 +52,78 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest
             app/build/test-results/testDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 14
+
+  screens:
+    name: screens on the head commit
+    # After the suite, not beside it: the two jobs share the Gradle and Robolectric caches, and
+    # starting both cold made them fetch the same Robolectric runtime at once, which Maven Central
+    # answered with 429. Waiting for the suite means one cold download, then a warm restore.
+    #
+    # Waiting is not depending: a suite that fails on the merge revision is exactly when someone
+    # wants to see what the head renders, so this runs whatever the suite concluded, and only a
+    # cancelled run stops it.
+    needs: unit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      # The harness stamps every render with the commit it drew from, and the conformance script
+      # refuses a render set it cannot tie to a commit. On a pull_request event the default
+      # checkout is the merge commit, which lives only as a merge ref: a render set drawn from it
+      # could never be attributed to a commit anyone can fetch, and no baseline could be written
+      # from it. Drawing on the head commit keeps the screens the branch's own; the unit job above
+      # still tests the merge revision, so integration failures are not lost.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Robolectric runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
+      - name: Draw the screens
+        run: >-
+          ./gradlew :app:testDebugUnitTest --stacktrace
+          --tests "com.eyadmkv.nagham.screens.ScreenshotTest"
+          --tests "com.eyadmkv.nagham.screens.PlayerScreenshotTest"
+
+      # The gate, on the renders the step above just drew. Not a report and not a warning: a
+      # screen that has drifted past its baseline, a render set that cannot be tied to this
+      # commit, a reference that moved without the baseline being re-recorded, or a measured
+      # screen the run did not draw all fail here, and the build is red. The script is the same
+      # one run by hand, so a local `--check` and CI agree.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the conformance script's dependencies
+        run: python3 -m pip install --disable-pip-version-check numpy pillow
+
+      - name: Compare the renders to the approved mockups
+        run: python3 scripts/mockup_conformance.py --check
+
+      # Every screen the harness draws, so a reviewer can put the build beside the mockup without
+      # a device, and the side-by-side and diff sheets from the comparison above so a red run
+      # shows where the screen moved rather than only that it did.
+      - name: Upload rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            app/build/screens
+            app/build/mockup-conformance
           if-no-files-found: warn
           retention-days: 14
 

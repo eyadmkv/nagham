@@ -16,6 +16,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.eyadmkv.nagham.data.settings.LastPlayerScreen
+import com.eyadmkv.nagham.ui.player.PlayerSettings
 import com.eyadmkv.nagham.data.lyrics.LyricLine
 import com.eyadmkv.nagham.data.lyrics.LyricWord
 import com.eyadmkv.nagham.data.lyrics.Lyrics
@@ -44,6 +46,7 @@ import com.eyadmkv.nagham.ui.player.installNaghamPlayerHost
 import com.eyadmkv.nagham.ui.player.PlayerScreenState
 import com.eyadmkv.nagham.ui.theme.NaghamTheme
 import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +62,12 @@ class PlayerScreenshotTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
+
+    /** Every capture starts in the app's own language, whatever the test before it left behind. */
+    @Before
+    fun everyCaptureStartsInTheAppLanguage() {
+        HarnessLocale.reset()
+    }
 
     private fun art(name: String): String =
         File(File("../mockups/art"), "$name.jpg").absoluteFile.toURI().toString()
@@ -141,9 +150,14 @@ class PlayerScreenshotTest {
         ),
     )
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String,
+        before: () -> Unit = {},
+        content: @Composable () -> Unit,
+    ) {
         installNaghamPlayerHost(rule.activity.applicationContext)
         installNaghamAppUi()
+        before()
         // The strip under the artist keeps a frame clock running for as long as the track is
         // playing, so the compose clock never falls idle and waitForIdle would time out. The
         // render is taken by advancing the clock by hand instead.
@@ -188,6 +202,37 @@ class PlayerScreenshotTest {
             favourite = true,
             lyrics = arabicLyrics,
         )
+    }
+
+    /**
+     * The lyrics surface that ships. The standalone LyricsScreen is still routed from
+     * MainActivity but nothing navigates to it any more: the words live in the player's own
+     * panel, on the same screen as the transport, so this is the picture the lyrics page needs.
+     */
+    @Test
+    fun playerLyricsPanel() {
+        try {
+            shot(
+                "44-player-lyrics",
+                before = { PlayerSettings.setLastPlayerScreen(LastPlayerScreen.LYRICS) },
+            ) {
+                PlayerScreen(
+                    state = arabic,
+                    arabicDigits = true,
+                    onClose = {},
+                    onToggle = {},
+                    onNext = {},
+                    onPrevious = {},
+                    onSeek = {},
+                    onShuffle = {},
+                    onRepeat = {},
+                    favourite = true,
+                    lyrics = arabicLyrics,
+                )
+            }
+        } finally {
+            PlayerSettings.setLastPlayerScreen(LastPlayerScreen.MAIN)
+        }
     }
 
     /** The same state with the layout forced left-to-right, to check the transport mirrors back. */

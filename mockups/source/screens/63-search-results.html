@@ -1,0 +1,74 @@
+<div class="screen srch">
+<style>
+/* ---- search: library results for a query ---- */
+/* The idle state (55-search-recents) with a query in the field and the library side selected:
+   section headings by type, 52dp art rows with the duration and the overflow, the mini player
+   and the nav unchanged. Drawn in the artwork-seeded scheme, not the app's fixed warm one. */
+.srch{--primary:#F7BC70;--on-primary:#462A00;--primary-container:#643F00;--on-primary-container:#FFDDB6;
+  --secondary:#DEC2A2;--on-secondary:#3F2D17;--secondary-container:#57432B;--on-secondary-container:#FCDEBC;
+  --tertiary:#BACD9F;--on-tertiary:#263514;--tertiary-container:#3C4C28;--on-tertiary-container:#D6E9B9;
+  --surface:#18120C;--surface-dim:#18120C;--surface-bright:#403830;
+  --sc-lowest:#130D07;--sc-low:#211A13;--sc:#251E17;--sc-high:#302921;--sc-highest:#3B332B;
+  --on-surface:#EDE0D4;--on-surface-variant:#D4C4B4;--outline:#9C8E80;--outline-variant:#504539}
+
+.qfw{padding:8px 16px 0;flex:none}
+.qfield{height:52px;border-radius:26px;background:var(--sc-high);display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;color:var(--on-surface-variant)}
+.qfield svg.i{width:20px;height:20px;flex:none}
+.qfield .qq{flex:1;display:flex;align-items:center;font-size:15px;font-weight:500;color:var(--on-surface);white-space:nowrap;overflow:hidden}
+.qcaret{width:1.5px;height:18px;background:var(--primary);border-radius:1px;margin-inline-start:2px;flex:none}
+.qclear{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex:none}
+.qclear svg{width:18px;height:18px}
+
+.qsegw{padding:6px 16px 0;flex:none}
+.qseg{height:42px;border-radius:21px;background:var(--sc-high);display:flex;padding:4px;overflow:hidden}
+.qopt{flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--on-surface);white-space:nowrap}
+.qopt.on{background:var(--secondary-container);color:var(--on-secondary-container);font-weight:600;border-radius:17px}
+
+.qres{flex:none;margin-top:10px}
+.qsh{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 4px;flex:none}
+.qsh .t{font-size:15px;font-weight:700;color:var(--on-surface)}
+.qsh .c{font-size:12px;color:var(--on-surface-variant);font-variant-numeric:tabular-nums}
+.qrow{display:flex;align-items:center;padding-block:6px;padding-inline:16px;position:relative}
+.qrow.sep::after{content:"";position:absolute;bottom:0;inset-inline:82px 16px;height:1px;background:var(--outline-variant)}
+.qrow img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none;background:var(--sc-highest)}
+.qrow .ph{width:52px;height:52px;border-radius:6px;flex:none;background:var(--sc-highest);
+  display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant)}
+.qrow .ph svg{width:22px;height:22px;opacity:.75}
+.qrow .qtx{flex:1;min-width:0;margin-inline-start:14px}
+.qrow .qa{font-size:16px;font-weight:600;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .qb{font-size:14px;color:var(--on-surface-variant);line-height:1.43;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .qd{font-size:12px;font-weight:500;color:var(--on-surface-variant);flex:none;margin-inline-start:10px;font-variant-numeric:tabular-nums}
+.qrow .qm{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:var(--on-surface-variant);flex:none;margin-inline-start:2px;margin-inline-end:-6px}
+.qrow .qm svg{width:18px;height:18px}
+</style>
+{{STATUS}}
+
+<div class="qfw">
+  <div class="qfield">
+    <svg class="i"><use href="#i-search"/></svg>
+    <div class="qq">مريم<i class="qcaret"></i></div>
+    <div class="qclear"><svg class="i"><use href="#i-x"/></svg></div>
+  </div>
+</div>
+
+<div class="qres">
+  <div class="qsh"><div class="t">أغانٍ</div></div>
+  <div class="qrow sep"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">مزيكا وخوف</div><div class="qb">مريم صالح · لِخفة</div></div><div class="qd" dir="ltr">٣:٤٦</div><div class="qm"><svg class="i"><use href="#i-ellipsis"/></svg></div></div>
+  <div class="qrow"><img src="../../art/syrr.jpg"><div class="qtx"><div class="qa">سِر</div><div class="qb">مريم صالح · سِر</div></div><div class="qd" dir="ltr">٠:٢١</div><div class="qm"><svg class="i"><use href="#i-ellipsis"/></svg></div></div>
+
+  <div class="qsh"><div class="t">ألبومات</div></div>
+  <div class="qrow"><img src="../../art/lekhfa.jpg"><div class="qtx"><div class="qa">لِخفة</div><div class="qb">مريم صالح</div></div><div class="qm"><svg class="i"><use href="#i-ellipsis"/></svg></div></div>
+
+  <div class="qsh"><div class="t">فنانون</div></div>
+  <div class="qrow"><div class="ph"><svg class="i"><use href="#i-music-2"/></svg></div><div class="qtx"><div class="qa">مريم صالح</div><div class="qb">٢ ألبومان</div></div><div class="qm"><svg class="i"><use href="#i-ellipsis"/></svg></div></div>
+</div>
+
+<div style="flex:1"></div>
+
+<div class="mini"><div class="bar"><b style="width:38%"></b></div>
+<img src="../../art/lekhfa.jpg"><div class="txt"><div>مزيكا وخوف</div><div>لِخفة</div></div>
+<button><svg class="i"><use href="#i-pause"/></svg></button>
+<button><svg class="i"><use href="#i-skip-forward"/></svg></button></div>
+{{NAV search}}
+{{GEST}}
+</div>

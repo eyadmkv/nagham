@@ -20,6 +20,7 @@ mockup. Where a file and a render disagree, the render is right and the file get
 | First run | [13-first-run.md](13-first-run.md) | `../../mockups/screens/13-first-run.png` |
 | Add to playlist (sheet) | [14-sheet-add-to-playlist.md](14-sheet-add-to-playlist.md) | `../../mockups/screens/14-sheet-add-to-playlist.png` |
 | Lyrics (sheet) | [15-sheet-lyrics.md](15-sheet-lyrics.md) | `../../mockups/screens/15-sheet-lyrics.png` |
+| Lyrics (player panel) | [23-lyrics.md](23-lyrics.md) | `../../mockups/screens/61-lyrics-player-real.png` |
 | Sleep timer (sheet) | [16-sheet-timer.md](16-sheet-timer.md) | `../../mockups/screens/16-sheet-timer.png` |
 | About — عن التطبيق | [17-about.md](17-about.md) | `../../mockups/screens/33-about.png`, `34-credits.png` |
 

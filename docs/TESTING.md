@@ -41,13 +41,24 @@ This is the part that keeps the build honest against `../mockups/screens/`.
 - Cleanliness has three answers, not two. `git status --porcelain --untracked-files=all` is asked
   for untracked files explicitly, because a `status.showUntrackedFiles=no` config would otherwise
   hide a new source file, and a status read that fails is stamped as unknown rather than clean.
+  The conformance script asks the same question the same way, and refuses a render set when its
+  own status read fails: a corrupt index makes `git status` exit non-zero while `rev-parse` and
+  `ls-tree` still answer, and a failed status there is not a clean tree.
 - `build/screens` is a declared output of the test task, so deleting it makes the task out of
   date instead of leaving the check with no stamp, and the task is never restored from the build
   cache: a cached run would hand the check a stamp from whichever commit filled the cache.
+- What counts as a render source is the list in `scripts/mockup_conformance.py`, and the artwork
+  under `mockups/art/` is on it. The harness loads every sleeve from there while it draws, so a
+  commit that changes only a sleeve changes the pixels and has to move the tree hash that ties a
+  render set to a commit. The mockup screens themselves stay off the list: redrawing one changes
+  what a render is compared against, not the render.
 - `scripts/mockup_conformance.py` puts each render beside the mockup that is the approved
   reference for that screen, measures the share of pixels that differ by more than 10 levels on
   any channel, and writes a side-by-side, a diff and the numbers into
   `app/build/mockup-conformance/`, with `summary.md` ranked by how far off each screen is.
+  It reads each reference and the reference mapping once: the digest it records in the baseline
+  is the digest of the bytes it decoded and measured, so a mockup replaced mid-run cannot be
+  recorded with a number taken from the one before it.
 - Which mockup is the reference is a record per screen in
   `mockups/conformance-references.json`: the file, the language, the state the render shows,
   and why a screen is pending. A screen whose approved design is being replaced is marked
@@ -57,12 +68,23 @@ This is the part that keeps the build honest against `../mockups/screens/`.
   landed. `--check` fails when a screen drifts more than one percentage point past its
   baseline, so a change that moves a screen away from its mockup is a failing build. Nothing
   else regenerates the baseline: a design change updates the mockup and the baseline in the
-  same commit. `--check` and `--write-baseline` are separate runs, and the script refuses to
+  same commit. **A design change and its baseline re-record ship in the same pull request.**
+  The check runs in CI on the renders the run itself drew, so a mockup that changes without the
+  re-record turns the build red: the recorded digest no longer matches the file on disk, and
+  the check refuses rather than measuring against a target the numbers were not taken from.
+  That is the intended behaviour, not a flake. `--check` and `--write-baseline` are separate
+  runs, and the script refuses to
   do both at once: a check that could rewrite the file it compares against would leave a
   passing number behind on a failing run. The write swaps a finished file in, so an
   interrupted update leaves the old baseline readable.
 - A second run with the cool scheme (`-b` renders) checks that no screen has a hardcoded
   colour: anything that does not re-theme shows up as a diff.
+- The script's own behaviour is tested by `scripts/test_mockup_conformance.py`, which needs no
+  renders and no Gradle build: `python3 scripts/test_mockup_conformance.py`. Each case builds a
+  throwaway git repository and a one-screen render set, and states the behaviour rather than the
+  source: an artwork-only commit moves the render tree, a commit that changes only a mockup
+  screen does not, a status that failed is refused, and the recorded digest belongs to the
+  reference that was decoded.
 
 ## 3. RTL checks
 
@@ -91,7 +113,7 @@ Five workflows in `.github/workflows/`, each with one job that can fail on its o
 | --- | --- | --- |
 | `build.yml` | push to main, every pull request | debug assembles, and release assembles with minification on |
 | `lint.yml` | push to main, every pull request | `lintDebug` clean, report uploaded even on failure |
-| `test.yml` | push to main, every pull request | `testDebugUnitTest`: plain JUnit plus Robolectric; report uploaded |
+| `test.yml` | push to main, every pull request | `testDebugUnitTest`: plain JUnit plus Robolectric, then the conformance check on the screens that job just drew; reports and renders uploaded |
 | `icons.yml` | push to main, every pull request | no Unicode character stands in for an icon |
 | `release.yml` | a `v*` tag, or by hand | the APK is signed with the release key and the source ships with it |
 
@@ -101,8 +123,14 @@ Five workflows in `.github/workflows/`, each with one job that can fail on its o
   between runs, keyed on `gradle/libs.versions.toml`.
 - **Instrumented tests** run on an emulator in `test.yml` on main and on request, not on every
   pull request: they need KVM, and the pull request loop should stay fast.
-- **The screenshot suite** (Paparazzi) joins the `test.yml` job when the first screen lands; its
-  diff images upload as artifacts so a regression is visible, not just red.
+- **The screenshot suite** is the Robolectric harness in `test.yml`: the `screens` job draws every
+  screen on the head commit, and the comparison step right after it is the gate.
+- **The conformance check is a gate in CI**, not a local ritual. `python3
+  scripts/mockup_conformance.py --check` runs on the renders the `screens` job just drew, with
+  numpy and pillow installed on the runner, and it fails the build. A red run uploads the
+  side-by-side and diff sheets with the renders, so the failure shows where a screen moved.
+  Because the check measures only the set that run drew, it also proves the render set is the
+  head commit's rather than something left on a runner.
 - **Lint is a gate**, not advice: hardcoded strings and any added permission fail it, so the
   no-network rule cannot be broken quietly.
 - **The icon check** is `scripts/check_no_unicode_icons.py` and it runs locally too:
