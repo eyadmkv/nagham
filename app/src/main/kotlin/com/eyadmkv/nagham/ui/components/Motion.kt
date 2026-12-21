@@ -88,9 +88,13 @@ class RubberBandState(private val density: Float) {
                 available: androidx.compose.ui.unit.Velocity,
             ): androidx.compose.ui.unit.Velocity {
                 if (offset.value != 0f) {
+                    // Spring back from the pull that is already there. The endpoints were the other
+                    // way round, so a 60px pull animated out to 18 and then snapped to zero
+                    // instead of coming back, and the band read as stretching as the finger left.
+                    val pulled = offset.value
                     androidx.compose.animation.core.animate(
-                        initialValue = 0f,
-                        targetValue = offset.value,
+                        initialValue = pulled,
+                        targetValue = 0f,
                         animationSpec = androidx.compose.animation.core.spring(
                             dampingRatio = 0.9f,
                             stiffness = 400f,

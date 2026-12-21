@@ -94,15 +94,21 @@ class NavBarChainTest {
             available = pull,
             source = NestedScrollSource.UserInput,
         )
+        // The framework hands the outer connection what the inner one left, as both consumed and
+        // available: passing Offset.Zero here models a chain that does not exist, and the real one
+        // gives the signal the band's consumption to read.
         signal.connection.onPostScroll(
-            consumed = Offset.Zero,
+            consumed = bandConsumed,
             available = pull - bandConsumed,
             source = NestedScrollSource.UserInput,
         )
 
+        // One 12px pull is under the 36px the bar needs (12dp at density 3), so the bar stays
+        // down. It is not starved forever: the signal now reads the pull, and repeated pulls
+        // accumulate until it comes back. What the order costs is the pull itself, every time.
         assertTrue(
-            "with the band inside, the signal is handed zero and the bar stays down: this is the " +
-                "bug, and it is what the modifier order in NaghamScaffold has to prevent",
+            "with the band inside, the signal only sees what the band left and the bar stays " +
+                "down for that pull: the order is what NaghamScaffold has to keep",
             signal.collapsed,
         )
     }
