@@ -1,8 +1,11 @@
 /*
  * Copied from BitChord (github.com/kushagrasinghx/BitChord), commit 06b6585, GPL-3.0.
- * Modified for Nagham on 2026-12-10: package and imports rewritten, and its data calls wired
- * to Nagham's own. Nagham is GPL-3.0 as well, so this file stays under that licence and the
- * corresponding source ships with every build (docs/RELEASING.md).
+ * Modified for Nagham on 2026-12-10: package renamed; the reduce-motion flag is passed in by
+ * Nagham's own theme instead of read from BitChord's settings host; the artwork size constant is
+ * Nagham's PLAYER_ART_PX; ColorUtils and the pixel helpers come from Nagham's own packages, which
+ * already carry BitChord's palette helpers. The palette derivation itself is unmodified.
+ * Nagham is GPL-3.0 as well, so this stays under that licence and the corresponding source ships
+ * with every build (docs/RELEASING.md).
  */
 package com.eyadmkv.nagham.ui.theme
 
@@ -10,7 +13,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,17 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import coil3.compose.LocalPlatformContext
-import com.eyadmkv.nagham.ui.graphics.ColorUtils
+import androidx.core.graphics.ColorUtils
 import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import com.eyadmkv.nagham.ui.graphics.paletteSwatches
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import com.eyadmkv.nagham.data.model.CARD_ART_PX
+import com.eyadmkv.nagham.data.player.PLAYER_ART_PX
 import com.eyadmkv.nagham.data.player.artworkAt
-import com.eyadmkv.nagham.ui.player.PlayerPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.pow
@@ -75,62 +75,16 @@ data class ArtworkPalette(
     val divider: Color,
 )
 
-/**
- * Colours that came with the artwork rather than from decoding it — Apple
- * Music publishes a background and a text colour for every artist photograph.
- */
-@Immutable
-data class ArtworkKeyColors(val background: Color, val accent: Color)
-
-/**
- * Pulls [ArtworkPalette] out of the artwork at [imageUrl], or out of
- * [keyColors] when the source already supplied them and there is nothing to
- * decode.
- *
- * Artwork that has already been read once is tinted on the very first frame,
- * off [seedCache] — a sheet opened from a page it shares a cover with, or a
- * page opened twice, has nothing to wait for and nothing to fade. Only a sleeve
- * genuinely being seen for the first time starts from the theme's own colours
- * and warms into the artwork's, so it never flashes a placeholder tint.
- * "Reduce animation" turns that crossfade into a cut.
- */
+/** The app theme keeps the exact selected fallback until an artwork seed exists. */
 @Composable
-fun rememberArtworkPalette(
-    imageUrl: String?,
-    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
-    /**
-     * The artwork size to read, which should be whichever one the surface
-     * already has on screen, matching the backdrop drawn from it.
-     *
-     * A quantiser cares about a thumbnail's resolution no more than a blur
-     * does, so the only thing this choice decides is whether the read comes
-     * out of the cache or off the network.
-     */
-    artPx: Int = CARD_ART_PX,
-    keyColors: ArtworkKeyColors? = null,
-): ArtworkPalette {
-    val scheme = MaterialTheme.colorScheme
-    val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
-    // Always asked, so the composable call is unconditional; handed nothing to
-    // read when the colours are already in hand.
-    val decoded = rememberArtworkSeed(if (keyColors == null) imageUrl else null, artPx)
-    val seed = keyColors?.toSeed() ?: decoded
-    // Whether the colours were there from the first frame. If they were, there
-    // is nothing to crossfade *from* and animating would only put a delay in
-    // front of a surface that could already be right.
-    val knownUpFront = remember(imageUrl) { decoded != null }
+internal fun rememberArtworkThemePalette(imageUrl: String, dark: Boolean, reduceMotion: Boolean): ArtworkPalette? {
+    val seed = rememberArtworkSeed(imageUrl, PLAYER_ART_PX) ?: return null
+    return animateArtworkPalette(seed.toPalette(dark), reduceMotion)
+}
 
-    val target = seed?.toPalette(dark) ?: ArtworkPalette(
-        background = scheme.background,
-        wash = scheme.background,
-        elevated = scheme.surfaceVariant,
-        accent = scheme.primary,
-        onBackground = scheme.onBackground,
-        onBackgroundVariant = scheme.onSurfaceVariant,
-        divider = scheme.outline,
-    )
-
-    val spec: AnimationSpec<Color> = if (reduceAnimation || knownUpFront) {
+@Composable
+private fun animateArtworkPalette(target: ArtworkPalette, snapColours: Boolean): ArtworkPalette {
+    val spec: AnimationSpec<Color> = if (snapColours) {
         snap()
     } else {
         tween(TINT_FADE_MS)
@@ -155,11 +109,11 @@ fun rememberArtworkPalette(
 @Composable
 fun rememberArtworkTopBandLuminance(
     imageUrl: String?,
-    artPx: Int = CARD_ART_PX,
+    artPx: Int = PLAYER_ART_PX,
 ): Float? = rememberArtworkSeed(imageUrl, artPx)?.topBandLuminance
 
 @Composable
-private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
+internal fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
     val context = LocalPlatformContext.current
     var seed by remember(imageUrl) { mutableStateOf(imageUrl?.let(seedCache::get)) }
 
@@ -184,8 +138,8 @@ private fun rememberArtworkSeed(imageUrl: String?, artPx: Int): Seed? {
  *
  * Reading them again costs a decode and a quantise for an answer that cannot
  * have changed — the artwork at a URL is the artwork at that URL. Access is
- * from composition and from the resumption of [rememberArtworkPalette]'s
- * effect, both on the main thread, so it needs no locking of its own.
+ * from composition and from the resumption of [rememberArtworkSeed]'s effect,
+ * both on the main thread, so it needs no locking of its own.
  */
 private val seedCache = object : LinkedHashMap<String, Seed>(0, 0.75f, true) {
     override fun removeEldestEntry(eldest: Map.Entry<String, Seed>) = size > SEED_CACHE_ENTRIES
@@ -203,11 +157,13 @@ private const val TINT_FADE_MS = 260
  * The raw artwork colours: what the page is mostly made of, its brightest
  * note, and what its bottom edge averages out to.
  */
-private data class Seed(
+internal data class Seed(
     val dominant: Color,
     val vibrant: Color,
     val edge: Color,
     val topBandLuminance: Float,
+    /** The Material You seed for this cover: quantised and scored, not one of BitChord's swatches. */
+    val materialSeed: Int,
 )
 
 private fun seedOf(bitmap: ImageBitmap): Seed? {
@@ -238,19 +194,9 @@ private fun seedOf(bitmap: ImageBitmap): Seed? {
         vibrant = Color(vibrant.rgb),
         edge = bitmap.bottomEdgeColor(),
         topBandLuminance = bitmap.topBandRelativeLuminance(),
+        materialSeed = materialSeedOf(bitmap) ?: dominant.rgb,
     )
 }
-
-/**
- * A seed with every note taken from the supplied colours: the page is the
- * background from top to edge, and the accent is the supplied one.
- */
-private fun ArtworkKeyColors.toSeed() = Seed(
-    dominant = background,
-    vibrant = accent,
-    edge = background,
-    topBandLuminance = relativeLuminance(background.toArgb()),
-)
 
 private const val SWATCH_COUNT = 24
 
@@ -328,6 +274,25 @@ internal fun topBandScrimAlpha(artworkLuminance: Float?): Float {
 
 private const val PLAYER_STATUS_SCRIM_MIN_ALPHA = 0.16f
 private const val PLAYER_STATUS_SCRIM_MAX_ALPHA = 0.65f
+
+/**
+ * The palette for colours already in hand, with nothing to decode.
+ *
+ * It is how the colours can be produced from a fixed cover, which is what lets the derivation be
+ * rendered and compared without a network or an image, and what the contrast gate reads.
+ */
+internal fun artworkPaletteOf(
+    dominant: Color,
+    vibrant: Color,
+    edge: Color,
+    dark: Boolean,
+): ArtworkPalette = Seed(
+    dominant = dominant,
+    vibrant = vibrant,
+    edge = edge,
+    topBandLuminance = 0f,
+    materialSeed = materialSeedOf(dominant),
+).toPalette(dark)
 
 private fun Seed.toPalette(dark: Boolean): ArtworkPalette = if (dark) {
     ArtworkPalette(

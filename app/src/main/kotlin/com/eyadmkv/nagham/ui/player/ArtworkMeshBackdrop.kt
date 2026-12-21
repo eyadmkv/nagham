@@ -17,6 +17,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +44,7 @@ import com.eyadmkv.nagham.ui.graphics.argbPixels
 import com.eyadmkv.nagham.ui.graphics.forPixelAccess
 import com.eyadmkv.nagham.ui.graphics.imageBitmapOf
 import com.eyadmkv.nagham.ui.graphics.toImageBitmap
+import com.eyadmkv.nagham.ui.theme.LocalArtworkTheme
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -266,7 +268,7 @@ internal fun FullArtworkBlurBackdrop(
     image: ImageBitmap?, modifier: Modifier, mix: AutoMixAmbientMix?, currentIsOutgoing: Boolean,
     immediate: Boolean = false,
 ) {
-    Box(modifier = modifier.fillMaxSize().background(FallbackBackdrop)) {
+    Box(modifier = modifier.fillMaxSize().background(artworkMeshFallback())) {
         val history = remember { BlurLayers() }
         val heldTarget = remember(mix) {
             if (mix == null) null else history.target ?: cachedFullArtworkBlur(mix.outgoingUrl)
@@ -279,7 +281,7 @@ internal fun FullArtworkBlurBackdrop(
                     ?: listOfNotNull((cachedFullArtworkBlur(mix.outgoingUrl)
                         ?: image.takeIf { currentIsOutgoing })?.let { it to 1f })
             }
-            // Two translucent layers over FallbackBackdrop let the dark fallback through at the
+            // Two translucent layers over the fallback let the dark fallback through at the
             // midpoint of a cover-to-cover fade, which dips the landscape player's brightness.
             // The older layer stays opaque under the one fading in. A fade to the fallback is
             // unaffected: then there is only the one layer and it keeps its animated alpha.
@@ -450,14 +452,14 @@ fun ArtworkMeshBackdrop(
      */
     seam: () -> Dp = { 0.dp },
     /** What the surface is before any artwork has been read. */
-    fallback: Color = FallbackBackdrop,
+    fallback: Color = artworkMeshFallback(),
 ) {
     ArtworkMeshBackdrop(mesh, modifier, seam, fallback, mix = null)
 }
 
 @Composable
 internal fun ArtworkMeshBackdrop(
-    mesh: ArtworkMesh?, modifier: Modifier, seam: () -> Dp, fallback: Color = FallbackBackdrop,
+    mesh: ArtworkMesh?, modifier: Modifier, seam: () -> Dp, fallback: Color = artworkMeshFallback(),
     mix: AutoMixAmbientMix?, currentIsOutgoing: Boolean = false,
     directSelection: Pair<Long, QueueEntryIdentity>? = null, directStill: Boolean = false,
 ) {
@@ -640,6 +642,17 @@ private val FullArtworkScrim = Brush.verticalGradient(
 
 /** Drawn only until an artwork has been read — never a colour anyone chose. */
 private val FallbackBackdrop = Color(0xFF121212)
+
+/**
+ * What the player's backdrop is before an artwork gives it a colour.
+ *
+ * BitChord's near-black is the app's default look and stays for everyone with the artwork theme
+ * off. While it is on, the first frame of a coverless track takes the scheme's own surface
+ * instead, so the player opens on the theme he approved rather than flashing another app's grey.
+ */
+@Composable
+internal fun artworkMeshFallback(): Color =
+    if (LocalArtworkTheme.current) MaterialTheme.colorScheme.surface else FallbackBackdrop
 
 /** A screen cannot recover detail discarded here; small is the performance feature. */
 private const val FULL_BLUR_SOURCE_PX = 128

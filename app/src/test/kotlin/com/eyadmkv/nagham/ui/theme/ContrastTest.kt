@@ -1,6 +1,7 @@
 package com.eyadmkv.nagham.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -9,6 +10,8 @@ import kotlin.math.pow
  * The contrast gate from DESIGN.md: 4.5:1 for text, 3:1 for large type and outlines, on every
  * surface a colour is actually drawn against. A palette that fails here fails the build.
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [34])
 class ContrastTest {
 
     private fun luminance(color: Color): Double {
@@ -58,5 +61,24 @@ class ContrastTest {
         containers.forEach { text("onSurfaceVariant", Cool.onSurfaceVariant, it) }
         text("onPrimary", Cool.onPrimary, Cool.primary)
         graphic("primary", Cool.primary, Cool.surface)
+    }
+    @Test
+    fun saturatedBlueArtworkKeepsForegroundTextAndControlsReadable() {
+        // The scheme NaghamTheme actually builds from a cover, not an adapter nothing calls.
+        val blue = 0xFF0000FF.toInt()
+        listOf(true, false).forEach { dark ->
+            val scheme = materialArtworkScheme(blue, dark)
+            val label = if (dark) "dark" else "light"
+            assertTrue("preserve a blue accent", scheme.primary.blue > scheme.primary.red)
+            listOf(scheme.surface, scheme.surfaceContainer, scheme.surfaceContainerHigh).forEachIndexed { index, surface ->
+                text("$label primary text / surface $index", scheme.primary, surface)
+                graphic("$label primary control / surface $index", scheme.primary, surface)
+                text("$label surface text / surface $index", scheme.onSurface, surface)
+                text("$label secondary text / surface $index", scheme.onSurfaceVariant, surface)
+                val selected = scheme.primary.copy(alpha = 0.18f).compositeOver(surface)
+                text("$label selected chip text / surface $index", scheme.primary, selected)
+            }
+            text("$label filled button label", scheme.onPrimary, scheme.primary)
+        }
     }
 }
