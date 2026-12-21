@@ -95,22 +95,26 @@ def main(argv):
 
     print("# mapping " + mapping + " (sha256 " + sha256(mapping) + ")")
 
-    # The release asset is gzipped; retrace wants a plain file, so it is unpacked for the run.
-    if mapping.endswith(".gz"):
-        plain = tempfile.mkdtemp(prefix="nagham-mapping-") + "/mapping.txt"
-        with gzip.open(mapping, "rb") as source, open(plain, "wb") as target:
-            shutil.copyfileobj(source, target)
-        mapping = plain
-
     retrace = find_retrace()
     if retrace is None:
         print("retrace not found: set ANDROID_HOME, or put retrace on PATH "
               "(cmdline-tools or build-tools ships it)", file=sys.stderr)
         return 1
-    # retrace takes the mapping as its first positional argument. It has no --mapping option:
-    # it reads the flag itself as the file name and fails before retracing anything, which is
-    # how both documented ways of choosing a mapping ended up blocked.
-    return subprocess.call(retrace + [mapping, args.report])
+
+    # The release asset is gzipped; retrace wants a plain file, so it is unpacked for the run. The
+    # directory is a TemporaryDirectory, so it goes when the retrace has finished whether retrace
+    # ran, failed or the report was never read: an unpacked mapping is the whole app in names, and
+    # a mkdtemp left one behind on every invocation.
+    with tempfile.TemporaryDirectory(prefix="nagham-mapping-") as scratch:
+        if mapping.endswith(".gz"):
+            plain = os.path.join(scratch, "mapping.txt")
+            with gzip.open(mapping, "rb") as source, open(plain, "wb") as target:
+                shutil.copyfileobj(source, target)
+            mapping = plain
+        # retrace takes the mapping as its first positional argument. It has no --mapping option:
+        # it reads the flag itself as the file name and fails before retracing anything, which is
+        # how both documented ways of choosing a mapping ended up blocked.
+        return subprocess.call(retrace + [mapping, args.report])
 
 
 if __name__ == "__main__":
