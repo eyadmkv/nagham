@@ -2,7 +2,7 @@ package com.eyadmkv.nagham.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import com.eyadmkv.nagham.R
 import com.eyadmkv.nagham.data.streaming.StreamFailure
 
@@ -31,4 +31,4 @@ fun streamFailureRes(failure: StreamFailure): Int = when (failure) {
 
 @Composable
 fun streamFailureText(failure: StreamFailure): String =
-    LocalContext.current.getString(streamFailureRes(failure))
+    stringResource(streamFailureRes(failure))

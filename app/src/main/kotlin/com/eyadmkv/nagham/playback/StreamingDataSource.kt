@@ -24,6 +24,7 @@ import java.io.IOException
  * that is not our scheme (a local file, an artwork request) is passed through untouched, so this
  * replaces nothing that already worked.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class StreamingDataSourceFactory(
     private val repository: StreamingRepository,
     /**
@@ -48,6 +49,7 @@ class StreamingDataSourceFactory(
     override fun createDataSource(): DataSource = SwitchingDataSource(repository, upstream)
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class SwitchingDataSource(
     private val repository: StreamingRepository,
     private val upstream: DataSource.Factory,
