@@ -107,8 +107,10 @@ def main(argv):
         print("retrace not found: set ANDROID_HOME, or put retrace on PATH "
               "(cmdline-tools or build-tools ships it)", file=sys.stderr)
         return 1
-    command = retrace + ["--mapping", mapping, args.report]
-    return subprocess.call(command)
+    # retrace takes the mapping as its first positional argument. It has no --mapping option:
+    # it reads the flag itself as the file name and fails before retracing anything, which is
+    # how both documented ways of choosing a mapping ended up blocked.
+    return subprocess.call(retrace + [mapping, args.report])
 
 
 if __name__ == "__main__":
