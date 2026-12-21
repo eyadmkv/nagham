@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by Nagham: package and imports rewritten; see third_party/material-color-utilities/PROVENANCE.md.
 package com.eyadmkv.nagham.mcu.quantize
 
 internal interface Quantizer {

@@ -3,7 +3,8 @@
 Source: https://github.com/material-foundation/material-color-utilities
 Tree: `kotlin/` at commit e7dd2e6b54aa20d9a820aa11598a020e04ff9aa1 (2026-12-10).
 Licence: Apache License 2.0, see LICENSE in this directory. Every file keeps Google's
-original header.
+original header, followed by a one-line notice that Nagham rewrote its package and imports
+(Apache 2.0 section 4(b)).
 
 Modification: only the package declarations and the imports between these files were
 rewritten, from the upstream bare packages (`hct`, `palettes`, `dynamiccolor`, `scheme`,
