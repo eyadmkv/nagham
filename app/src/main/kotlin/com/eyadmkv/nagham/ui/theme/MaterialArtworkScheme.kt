@@ -10,6 +10,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import com.eyadmkv.nagham.mcu.dynamiccolor.DynamicColor
@@ -54,8 +57,16 @@ private fun rolesOf(scheme: DynamicScheme, dark: Boolean): ColorScheme {
     val colors = MaterialDynamicColors()
     fun role(color: DynamicColor): Color = Color(color.getArgb(scheme))
     val base = if (dark) darkColorScheme() else lightColorScheme()
+    val surfaces = listOf(
+        role(colors.surface),
+        role(colors.surfaceContainer),
+        role(colors.surfaceContainerHigh),
+    )
     return base.copy(
-        primary = role(colors.primary),
+        // Material guarantees its own text roles, not a label sitting on a chip tinted with the
+        // accent: in light mode that lands at 4.34:1. Move the accent toward the scheme's ink
+        // only as far as the app's 4.5 gate needs, the same rule the BitChord palette followed.
+        primary = readableAccent(role(colors.primary), role(colors.onBackground), surfaces),
         onPrimary = role(colors.onPrimary),
         primaryContainer = role(colors.primaryContainer),
         onPrimaryContainer = role(colors.onPrimaryContainer),
@@ -92,4 +103,26 @@ private fun rolesOf(scheme: DynamicScheme, dark: Boolean): ColorScheme {
         surfaceContainerHigh = role(colors.surfaceContainerHigh),
         surfaceContainerHighest = role(colors.surfaceContainerHighest),
     )
+}
+
+/**
+ * [accent] itself when it already clears the gate as text and as a chip label, otherwise the
+ * nearest blend toward [ink] that does. Never invents a colour: every step stays on the line
+ * between the accent Material chose and the scheme's own ink.
+ */
+private fun readableAccent(accent: Color, ink: Color, surfaces: List<Color>): Color {
+    fun clears(candidate: Color) = surfaces.all { surface ->
+        val chip = candidate.copy(alpha = 0.18f).compositeOver(surface)
+        contrast(candidate, surface) >= 4.5f && contrast(candidate, chip) >= 4.5f
+    }
+    if (clears(accent)) return accent
+    return (1..32).asSequence()
+        .map { step -> lerp(accent, ink, step / 32f) }
+        .firstOrNull { clears(it) } ?: ink
+}
+
+private fun contrast(a: Color, b: Color): Float {
+    val first = a.luminance()
+    val second = b.luminance()
+    return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
 }
