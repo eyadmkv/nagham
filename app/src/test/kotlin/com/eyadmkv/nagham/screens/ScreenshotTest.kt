@@ -1448,11 +1448,13 @@ class ScreenshotTest {
         val tinted = java.util.concurrent.atomic.AtomicBoolean(false)
         // Material You gives the artwork scheme its own neutral surface tone, so the shot waits
         // for that scheme to land rather than for a lightness BitChord used to choose.
-        val baseSurface = (if (dark) {
-            androidx.compose.material3.darkColorScheme()
+        // Dark starts on NaghamTheme's own fallback (the warm scheme), not Material's default
+        // dark surface, or the wait returns on the untinted first frame.
+        val baseSurface = if (dark) {
+            com.eyadmkv.nagham.ui.theme.Warm.surface
         } else {
-            androidx.compose.material3.lightColorScheme()
-        }).surface
+            androidx.compose.material3.lightColorScheme().surface
+        }
         rule.setContent {
             NaghamTheme(dynamic = false, playingArtwork = cover, reduceArtworkMotion = true, dark = dark) {
                 val surface = androidx.compose.material3.MaterialTheme.colorScheme.surface
