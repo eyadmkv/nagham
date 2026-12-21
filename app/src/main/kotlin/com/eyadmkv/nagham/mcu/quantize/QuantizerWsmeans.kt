@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by Nagham: package and imports rewritten; see third_party/material-color-utilities/PROVENANCE.md.
 package com.eyadmkv.nagham.mcu.quantize
 
 import com.eyadmkv.nagham.mcu.utils.ColorUtils
@@ -121,9 +122,10 @@ object QuantizerWsmeans {
         val sortedDistances = distanceMatrix[previousClusterIndex]
         val maximumDistance = 4 * previousDistance
         for (j in 0 until clusterCount) {
-          // The distances are sorted, so once one reaches the maximum, all the following ones do.
+          // Rank j is not cluster j, so a far entry only rules out that one rank: keep scanning,
+          // as the reference implementation does, or a close cluster behind a far rank is missed.
           if (sortedDistances[j] >= maximumDistance) {
-            break
+            continue
           }
           val dL = pointL - clusters[j * 3]
           val dA = pointA - clusters[j * 3 + 1]

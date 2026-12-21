@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// Modified by Nagham: package and imports rewritten; see third_party/material-color-utilities/PROVENANCE.md.
 package com.eyadmkv.nagham.mcu.dynamiccolor
 
 import com.eyadmkv.nagham.mcu.contrast.Contrast
@@ -21,6 +22,7 @@ import com.eyadmkv.nagham.mcu.dynamiccolor.ToneDeltaPair.DeltaConstraint
 import com.eyadmkv.nagham.mcu.dynamiccolor.ToneDeltaPair.TonePolarity
 import com.eyadmkv.nagham.mcu.hct.Hct
 import com.eyadmkv.nagham.mcu.palettes.TonalPalette
+import com.eyadmkv.nagham.mcu.utils.MathUtils
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -1825,9 +1827,9 @@ open class ColorSpec2025 : ColorSpec2021() {
           }
         DeltaConstraint.FARTHER ->
           if (relativeDelta > 0) {
-            selfTone = selfTone.coerceIn(referenceTone + relativeDelta, 100.0)
+            selfTone = MathUtils.clampDouble(referenceTone + relativeDelta, 100.0, selfTone)
           } else {
-            selfTone = selfTone.coerceIn(0.0, referenceTone + relativeDelta)
+            selfTone = MathUtils.clampDouble(0.0, referenceTone + relativeDelta, selfTone)
           }
       }
       val background = color.background?.invoke(scheme)
