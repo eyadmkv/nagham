@@ -1487,6 +1487,34 @@ class ScreenshotTest {
         capture(name)
     }
 
+    /**
+     * A cover that cannot be read leaves the app on the theme he chose rather than on a
+     * half-applied artwork scheme: no seed means no scheme, and the surface stays the fallback.
+     * This is the case that put a light status bar over a dark page on the other app.
+     */
+    @Test
+    fun unreadableArtworkKeepsTheFallbackTheme() {
+        val artworkTheme = java.util.concurrent.atomic.AtomicBoolean(true)
+        val surface = java.util.concurrent.atomic.AtomicReference<androidx.compose.ui.graphics.Color>()
+        rule.setContent {
+            NaghamTheme(
+                dynamic = false,
+                playingArtwork = "file:///nowhere/missing-cover.png",
+                dark = true,
+            ) {
+                artworkTheme.set(com.eyadmkv.nagham.ui.theme.LocalArtworkTheme.current)
+                surface.set(androidx.compose.material3.MaterialTheme.colorScheme.surface)
+            }
+        }
+        rule.waitForIdle()
+        Thread.sleep(500)
+        rule.waitForIdle()
+        assert(!artworkTheme.get()) { "a cover that cannot be read switched the artwork theme on" }
+        assert(surface.get() == com.eyadmkv.nagham.ui.theme.Warm.surface) {
+            "surface ${surface.get()} is not the fallback ${com.eyadmkv.nagham.ui.theme.Warm.surface}"
+        }
+    }
+
     private fun artworkFixture(name: String, base: Long, detail: Long): String {
         val file = File(rule.activity.cacheDir, "$name.png")
         val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
