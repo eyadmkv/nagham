@@ -117,13 +117,15 @@ class MediaStoreRepository(private val context: Context) {
         fun trackUri(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
 
         /**
-         * A track's own uri. On API 29 and later the scan knows the volume the file is on, so a
+         * A track's own uri. On API 30 and later the scan knows the volume the file is on, so a
          * song on a card gets a uri that names the card instead of the primary volume, where the
-         * file is not.
+         * file is not. The volume-aware overload is API 30, not 29: on 29 the provider has no
+         * such method, so the guard has to be R rather than Q or the call throws on that one
+         * release.
          */
         fun trackUri(track: Track): Uri {
             val volume = track.volumeName
-            return if (volume != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            return if (volume != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(volume, track.id), track.id)
             } else {
                 trackUri(track.id)
