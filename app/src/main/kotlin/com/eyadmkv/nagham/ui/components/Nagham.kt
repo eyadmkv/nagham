@@ -569,9 +569,14 @@ fun RowGlyph(playing: Boolean, onSurface: Color, primary: Color, onClick: () -> 
 
 /** Divider used by plain (non-grouped) lists: inset past the artwork, 16dp at the end. */
 @Composable
-fun InsetDivider(start: Dp = 76.dp, end: Dp = 16.dp, alpha: Float = 0.6f) {
+fun InsetDivider(
+    start: Dp = 76.dp,
+    end: Dp = 16.dp,
+    alpha: Float = 0.6f,
+    modifier: Modifier = Modifier,
+) {
     Box(
-        Modifier
+        modifier
             .padding(start = start, end = end)
             .fillMaxWidth()
             .height(1.dp)

@@ -74,6 +74,7 @@ object NaghamType {
     val rowSub = cairo(12f, FontWeight.Normal, 16f)
     val listTitle = cairo(15f, FontWeight.SemiBold, 20f)
     val listSub = cairo(12f, FontWeight.Normal, 16f)
+    val folderTitle = cairo(16f, FontWeight.Bold, 20f)
     val duration = cairo(11.5f, FontWeight.Normal, 15f, tabular = true)
     val counter = cairo(12f, FontWeight.Medium, 16f, tabular = true)
 
