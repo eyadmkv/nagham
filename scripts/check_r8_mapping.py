@@ -141,9 +141,13 @@ def main(argv):
         if generated[0] != name + "$$serializer":
             problems.append(name + "$$serializer was renamed to " + generated[0])
         kept = [member for member, _ in generated[1]]
-        for needed in ("getDescriptor(", "serialize(", "deserialize("):
-            if not any(needed in member for member in kept):
-                problems.append(name + "$$serializer lost " + needed[:-1] + "()")
+        # A substring test is not enough: "serialize(" sits inside "deserialize(", so a mapping
+        # that lost serialize() but kept deserialize() passed. The name has to start a token, and
+        # the lookbehind allows the line-number prefix a mapping entry carries.
+        for needed in ("getDescriptor", "serialize", "deserialize"):
+            pattern = re.compile(r"(?<![A-Za-z0-9_$])" + needed + r"\(")
+            if not any(pattern.search(member) for member in kept):
+                problems.append(name + "$$serializer lost " + needed + "()")
 
     for name in sorted(models):
         print("mapped  " + name + " -> " + classes.get(name, ("missing", []))[0])
