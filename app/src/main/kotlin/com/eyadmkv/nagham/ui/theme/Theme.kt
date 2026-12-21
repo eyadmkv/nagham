@@ -1,17 +1,14 @@
 package com.eyadmkv.nagham.ui.theme
 
 import android.os.Build
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -88,7 +85,10 @@ fun NaghamTheme(
     // Android uses for wallpaper colours, so every role in the scheme comes from the seed.
     val artworkScheme = playingArtwork?.takeIf { it.isNotBlank() }
         ?.let { url -> rememberArtworkSeed(url, com.eyadmkv.nagham.data.player.PLAYER_ART_PX) }
-        ?.let { seed -> materialArtworkScheme(seed.materialSeed, dark) }
+        ?.let { seed ->
+            // Playback publishes a sample every 500 ms; the seed, not the sample, is the input.
+            remember(seed.materialSeed, dark) { materialArtworkScheme(seed.materialSeed, dark) }
+        }
     val effective = artworkScheme ?: scheme
     // Arabic-first: the app is RTL on every device for the Arabic locales; English is LTR.
     CompositionLocalProvider(
@@ -103,44 +103,6 @@ fun NaghamTheme(
     }
 }
 
-internal fun ArtworkPalette.applyTo(base: ColorScheme): ColorScheme {
-    // BitChord's accent is a palette output, not a contrast guarantee for Nagham's text,
-    // controls, and selected chips. Move it toward the theme's readable ink only as needed.
-    val surfaces = listOf(background, wash, elevated)
-    val readableAccent = (0..32).asSequence()
-        .map { step -> lerp(accent, onBackground, step / 32f) }
-        .firstOrNull { candidate ->
-            surfaces.all { surface ->
-                artworkContrast(candidate, surface) >= 4.5f &&
-                    artworkContrast(candidate, candidate.copy(alpha = 0.18f).compositeOver(surface)) >= 4.5f
-            }
-        } ?: onBackground
-    val accentInk = if (readableAccent.luminance() > 0.179f) Color.Black else Color.White
-    return base.copy(
-        primary = readableAccent,
-        onPrimary = accentInk,
-        primaryContainer = elevated,
-        onPrimaryContainer = onBackground,
-        background = background,
-        onBackground = onBackground,
-        surface = background,
-        onSurface = onBackground,
-        surfaceVariant = elevated,
-        onSurfaceVariant = onBackgroundVariant,
-        surfaceContainerLowest = background,
-        surfaceContainerLow = wash,
-        surfaceContainer = wash,
-        surfaceContainerHigh = elevated,
-        surfaceContainerHighest = elevated,
-        outlineVariant = divider,
-    )
-}
-
-private fun artworkContrast(a: Color, b: Color): Float {
-    val first = a.luminance()
-    val second = b.luminance()
-    return (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
-}
 
 /** The artwork input is the current session item, never the album being browsed. */
 internal fun currentThemeArtwork(enabled: Boolean, sessionArt: String?, localArt: String?): String? =

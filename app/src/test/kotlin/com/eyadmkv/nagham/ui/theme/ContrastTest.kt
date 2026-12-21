@@ -2,8 +2,6 @@ package com.eyadmkv.nagham.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.pow
@@ -66,22 +64,21 @@ class ContrastTest {
     }
     @Test
     fun saturatedBlueArtworkKeepsForegroundTextAndControlsReadable() {
-        val blue = Color(0xFF0000FF)
+        // The scheme NaghamTheme actually builds from a cover, not an adapter nothing calls.
+        val blue = 0xFF0000FF.toInt()
         listOf(true, false).forEach { dark ->
-            val palette = artworkPaletteOf(blue, blue, blue, dark)
-            val adapted = palette.applyTo(if (dark) darkColorScheme() else lightColorScheme())
+            val scheme = materialArtworkScheme(blue, dark)
             val label = if (dark) "dark" else "light"
-            if (dark) assertTrue("fixture must reproduce unreadable source accent", ratio(palette.accent, palette.elevated) < 3.0)
-            assertTrue("preserve a blue accent", adapted.primary.blue > adapted.primary.red)
-            listOf(adapted.surface, adapted.surfaceContainer, adapted.surfaceContainerHigh).forEachIndexed { index, surface ->
-                text("$label primary text / surface $index", adapted.primary, surface)
-                graphic("$label primary control / surface $index", adapted.primary, surface)
-                text("$label surface text / surface $index", adapted.onSurface, surface)
-                text("$label secondary text / surface $index", adapted.onSurfaceVariant, surface)
-                val selected = adapted.primary.copy(alpha = 0.18f).compositeOver(surface)
-                text("$label selected chip text / surface $index", adapted.primary, selected)
+            assertTrue("preserve a blue accent", scheme.primary.blue > scheme.primary.red)
+            listOf(scheme.surface, scheme.surfaceContainer, scheme.surfaceContainerHigh).forEachIndexed { index, surface ->
+                text("$label primary text / surface $index", scheme.primary, surface)
+                graphic("$label primary control / surface $index", scheme.primary, surface)
+                text("$label surface text / surface $index", scheme.onSurface, surface)
+                text("$label secondary text / surface $index", scheme.onSurfaceVariant, surface)
+                val selected = scheme.primary.copy(alpha = 0.18f).compositeOver(surface)
+                text("$label selected chip text / surface $index", scheme.primary, selected)
             }
-            text("$label filled button label", adapted.onPrimary, adapted.primary)
+            text("$label filled button label", scheme.onPrimary, scheme.primary)
         }
     }
 }
